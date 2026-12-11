@@ -21,9 +21,10 @@ const Sfx = (() => {
     // Alex (js/07b-alex.js) and the hero screen
     alexStepCut: 1.4, alexLance: 1.6, alexMark: 1.3, alexGuard: 1.5, alexCounter: 1.3, alexRift: 0.9,
     alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4, heroSpawn: 1.2,
-    // ORIOS, the boss of the cave (js/07c-boss.js)
+    // THE REAPER, the boss (js/07c-boss.js)
     bossQuake: 1.3, bossRise: 1.1, bossScream: 1.2, bossLaugh: 1.5, bossLaugh2: 1.5, bossCharge: 1.2, bossDash: 1.3, bossLand: 1.2, bossHit: 1.1,
     // the fall into the abyss (js/07d-fall.js)
+    bloodSplash: 1.3,
     fallRumble: 1.3, fallCrack: 1.2, fallBreak: 1.3, fallScream: 1.5, fallWind: 1.1, fallImpact: 1.4, fallSword: 1.1,
   };
   let level = 1;
@@ -644,9 +645,15 @@ const Sfx = (() => {
       noise({ dur: 0.6, gain: 0.5, type: 'lowpass', f0: 1200, f1: 120, q: 0.8, rev: 0.5 });
       for (let i = 0; i < 6; i++) noise({ t: 0.08 + i * 0.06 + rand(0, 0.04), dur: 0.05, gain: 0.12, type: 'bandpass', f0: rand(600, 2000), q: 3 });
     },
-    bossHit(pan) {                               // a blade through a ghost: a cold ring
-      tone({ type: 'sine', f0: 1320, f1: 990, dur: 0.4, gain: 0.06, pan, rev: 0.8 });
-      noise({ dur: 0.15, gain: 0.12, type: 'highpass', f0: 4000, q: 0.5, pan, rev: 0.5 });
+    bossHit(pan) {                               // a blade through THE REAPER: a wet cut, a low thud
+      noise({ dur: 0.16, a: 0.002, gain: 0.32, type: 'bandpass', f0: 1100, f1: 380, q: 1.6, pan, rev: 0.35 });
+      tone({ type: 'sine', f0: 140, f1: 70, dur: 0.18, gain: 0.22, pan });
+      noise({ t: 0.05, dur: 0.12, gain: 0.12, type: 'lowpass', f0: 700, f1: 250, q: 3, pan, rev: 0.3 });
+    },
+    bloodSplash(pan) {                           // blood hits the stone: a heavy splash, then drops
+      noise({ dur: 0.45, a: 0.004, gain: 0.5, type: 'lowpass', f0: 1500, f1: 200, q: 1.2, pan, rev: 0.45 });
+      tone({ type: 'sine', f0: 110, f1: 45, dur: 0.3, gain: 0.25, pan });
+      for (let i = 0; i < 7; i++) tone({ t: 0.08 + i * 0.07 + rand(0, 0.05), type: 'sine', f0: rand(700, 1300), f1: rand(250, 450), dur: 0.06, gain: 0.05, pan: (pan || 0) + rand(-0.4, 0.4), rev: 0.5 });
     },
     // ---- the fall into the abyss (js/07d-fall.js), until the files of assets/sounds/fall are there ----
     fallRumble() {                               // the cave starts to shake: deep rumble, stones grinding

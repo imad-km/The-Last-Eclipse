@@ -377,3 +377,4 @@ noscript {
 .menu-profile .mp-name:empty, .menu-profile .mp-name:empty ~ * { display: none; }
 .menu-profile .menu-chip { padding: 4px 8px; font-size: 12px; }
 @media (max-height: 640px) { .net-title { font-size: 36px; margin-bottom: 8px; } .lobby-table td { height: 26px; padding: 3px 6px; } }
+.lobby-table td.uid.hidden { color: #4b4760; }

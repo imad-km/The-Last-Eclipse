@@ -76,12 +76,14 @@ function newCode() {
     if (!rooms.has(s)) return s;
   }
 }
-function playerInfo(c, room) {
-  return { id: c.id, name: c.name, uid: c.uid, hero: c.hero, ready: c.ready, slot: c.slot, leader: room.leader === c.id };
+function playerInfo(c, room, to) {               // the player ID is only sent to its own player: the others never see it
+  const o = { id: c.id, name: c.name, hero: c.hero, ready: c.ready, slot: c.slot, leader: room.leader === c.id };
+  if (to === c) o.uid = c.uid;
+  return o;
 }
 function lobbyMsg(room, c) {
   return { t: 'lobby', code: room.code, leader: room.leader, you: c.id, started: room.started, max: MAX_PLAYERS,
-    players: [...room.players.values()].sort((a, b) => a.slot - b.slot).map(p => playerInfo(p, room)) };
+    players: [...room.players.values()].sort((a, b) => a.slot - b.slot).map(p => playerInfo(p, room, c)) };
 }
 function sendLobby(room) { for (const p of room.players.values()) send(p, lobbyMsg(room, p)); }
 function freeSlot(room) { const used = new Set([...room.players.values()].map(p => p.slot)); for (let i = 0; i < MAX_PLAYERS; i++) if (!used.has(i)) return i; return -1; }
@@ -147,8 +149,8 @@ function onMessage(c, msg) {
       const waiting = [...room.players.values()].filter(p => p.id !== room.leader && !p.ready);
       if (waiting.length) return send(c, { t: 'err', why: 'start', msg: 'Waiting for ' + waiting.map(p => p.name).join(', ') + ' to be ready.' });
       room.started = true;
-      const players = [...room.players.values()].sort((a, b) => a.slot - b.slot).map(p => playerInfo(p, room));
-      for (const p of room.players.values()) send(p, { t: 'start', code: room.code, leader: room.leader, you: p.id, players, diff: clean(msg.diff, 8) || 'medium' });
+      const list = [...room.players.values()].sort((a, b) => a.slot - b.slot);
+      for (const p of room.players.values()) send(p, { t: 'start', code: room.code, leader: room.leader, you: p.id, players: list.map(q => playerInfo(q, room, p)), diff: clean(msg.diff, 8) || 'medium' });
       log(`room ${room.code} started with ${players.length} player(s)`);
       return;
     }

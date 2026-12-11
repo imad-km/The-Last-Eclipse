@@ -103,16 +103,16 @@ DESC = {
         'windup': 'draws the bow and aims',
         'attack': 'lets the arrow go',
     },
-    'orios': {
-        'idle': 'floats/stands, breathing, cold light inside him (loops, plays forward then backward)',
-        'dashStart': 'leans in before the dash (one picture)',
-        'dash': 'the dash: rushes forward very fast (loops)',
+    'reaper': {
+        'idle': 'stands, his torn cloak moving, the blade in his hand (loops, forward then backward)',
+        'dashStart': 'leans in before he runs at you',
+        'dash': 'runs at you very fast, cloak streaming behind (loops)',
         'dashEnd': 'stops after the dash',
         'jumpStart': 'crouches before the jump',
         'jumpUp': 'going up (loops)',
         'jumpTop': 'at the top of the jump (loops, forward then backward)',
-        'jumpLand': 'lands hard (the earth shakes)',
-        'laugh': 'laughs to scare the hero: head back, shaking (played with the laugh sound)',
+        'jumpLand': 'lands hard, dust bursts at his feet',
+        'laugh': 'throws his head back and laughs, arms open, blood whirls around him (played with the laugh sound)',
     },
 }
 LOOKS = {
@@ -121,12 +121,12 @@ LOOKS = {
     'axe-knight': 'Axe Knight (enemy): crowned dark helmet, heavy dark armor, dark red cloth and cape, a chain at the belt, a huge jagged axe.',
     'shield-knight': 'Shield Knight (enemy): silver crowned great helm, silver plate armor, a TALL shield with a face on it, a spiked mace/flail on a chain. The AI often forgot the shield or gave him a sword: keep the shield and the mace in EVERY frame.',
     'archer': 'Archer (enemy): dark hood over the face, leather armor, dark red cloth, a quiver of arrows on the back, a long bow.',
-    'orios': 'ORIOS (boss of the cave): a tall ghost in a pale white-grey hooded robe, no body visible, a pitch-black empty face with two small glowing eyes, a silver spiked halo ring behind his head, cold mist swirling around his hands and the hem of the robe. About 2.5x taller than the heroes.',
+    'reaper': 'THE REAPER (the boss): a tall hooded skeleton in a long torn black cloak with blood-red edges, a skull face in the dark hood, leather belts with small skulls, wrapped arms and legs, a big sword on his back with the hilt over his shoulder, a blade in his hand. Blood is his power: red wisps and blood around him. About 2.4x taller than the heroes.',
 }
-GROUPS = [('1_heroes', ['alexander', 'alex']), ('2_enemies', ['axe-knight', 'shield-knight', 'archer']), ('3_boss', ['orios'])]
+GROUPS = [('1_heroes', ['alexander', 'alex']), ('2_enemies', ['axe-knight', 'shield-knight', 'archer']), ('3_boss', ['reaper'])]
 GAME_FILE = {'alexander': 'js/05-sprites.js (SPRITES)', 'alex': 'js/05b-heroes.js (ALEX_SPRITES)',
              'axe-knight': 'js/05-sprites.js (ENEMY_SPRITES)', 'shield-knight': 'js/05-sprites.js (ENEMY_SPRITES)',
-             'archer': 'js/05-sprites.js (ENEMY_SPRITES)', 'orios': 'js/07c-boss.js (BOSS_SPRITES)'}
+             'archer': 'js/05-sprites.js (ENEMY_SPRITES)', 'reaper': 'js/07c-boss.js (BOSS_SPRITES)'}
 
 def fix_sprites_tables():
     src = open(os.path.join(HERE, 'fix_sprites.py')).read(); out = {}
@@ -193,16 +193,16 @@ def build():
     manifest = {'game': 'Alexander (2D, HTML canvas, 1280x720)',
                 'rules': {'facing': 'right', 'background': 'transparent PNG', 'layout': 'one horizontal strip per animation, all frames the same size, side by side',
                           'feet_line_px_from_bottom': FOOT, 'body': 'centered in every frame', 'hero_on_screen_scale': 0.9,
-                          'boss_anchor': 'ORIOS: every frame is lined up on his FACE at (ax, ay); his feet are faceToFeet = 178 px under the face'},
+                          'boss_anchor': 'THE REAPER: every frame stands on his feet at feet_y; ax = the middle of his body'},
                 'characters': {}}
     for group, chars in GROUPS:
         for ch in chars:
             base = os.path.join(OUT, group, ch); os.makedirs(base)
-            table = DATA['boss'] if ch == 'orios' else DATA['heroes'].get(ch) or DATA['enemies'][ch]
+            table = DATA['boss'] if ch == 'reaper' else DATA['heroes'].get(ch) or DATA['enemies'][ch]
             m = {'looks': LOOKS[ch], 'defined_in': GAME_FILE[ch], 'animations': {}}
             anims = {}
             for name, a in table.items():
-                src = a.get('src') or (f'orios/{name}.png' if ch == 'orios' else f'{ch}/{name}.png')
+                src = a.get('src') or (f'reaper/{name}.png' if ch == 'reaper' else f'{ch}/{name}.png')
                 img = Image.open(os.path.join(SPR, src)).convert('RGBA')
                 n = a.get('frames', 1)
                 fr = frames_of(img, n, a.get('w'))
@@ -215,20 +215,20 @@ def build():
                      'fps': a.get('fps'), 'loop': a.get('loop', True) if n > 1 else None}
                 if a.get('pingpong'): e['pingpong'] = True
                 if a.get('scale'): e['scale_in_game'] = a['scale']
-                if ch == 'orios': e['face_anchor'] = {'ax': a['ax'], 'ay': a['ay']}
+                if ch == 'reaper': e['anchor'] = {'ax': a['ax'], 'ay': a['ay'], 'feet_y': a['ay'] + 200}
                 if ch in FRAMES and name in FRAMES[ch]:
                     e['original_frames'] = FRAMES[ch][name]
                     if (ch, name) in KEEP: e['original_frames_kept'] = KEEP[(ch, name)]
                 m['animations'][name] = e
                 anims[name] = (fr, a)
-            contact(ch, anims, os.path.join(base, '_contact_sheet.png'), None if ch == 'orios' else FOOT)
+            contact(ch, anims, os.path.join(base, '_contact_sheet.png'), None if ch == 'reaper' else FOOT)
             f0 = anims['idle'][0][0]
             bb = f0.getbbox() or (0, 0, f0.width, f0.height)
             ref = f0.crop((max(0, bb[0] - 6), max(0, bb[1] - 6), min(f0.width, bb[2] + 6), min(f0.height, bb[3] + 6)))
             ref = ref.resize((ref.width * 3, ref.height * 3), Image.NEAREST)
             bg = checker(ref.width, ref.height, 12); bg.alpha_composite(ref); bg.convert('RGB').save(os.path.join(base, '_reference.png'))
             od = os.path.join(base, '_original_from_ai'); os.makedirs(od)
-            orig = os.path.join(SPR, '_original', ch) if ch != 'orios' else os.path.join(SPR, 'orios', 'source')
+            orig = os.path.join(SPR, '_original', ch) if ch != 'reaper' else os.path.join(SPR, 'reaper', 'source')
             for f in sorted(os.listdir(orig)): shutil.copy(os.path.join(orig, f), od)
             if ch == 'alex' and os.path.exists(os.path.join(SPR, 'alex', 'source-sheet.webp')) and not os.path.exists(os.path.join(od, 'source-sheet.webp')):
                 shutil.copy(os.path.join(SPR, 'alex', 'source-sheet.webp'), od)

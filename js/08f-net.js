@@ -197,7 +197,7 @@ function lobbyShow() {                            // draws the table of the lobb
       if (p.id === NET.id) tr.className = 'me';
       const hc = td(); hc.className = 'hero-cell'; hc.appendChild(heroFace(p.hero, 32)); const hn = document.createElement('span'); hn.textContent = HEROES[p.hero] ? HEROES[p.hero].name : p.hero; hc.appendChild(hn);
       td(p.name + (p.id === NET.id ? ' (you)' : ''));
-      td(p.uid).className = 'uid';
+      td(p.id === NET.id ? (p.uid || profile.uid) : '-').className = p.id === NET.id ? 'uid' : 'uid hidden';   // the ID of the others is never shown (the server does not even send it)
       const st = td(p.leader ? 'Leader' : p.ready ? 'Ready' : 'Not ready');
       st.className = 'st ' + (p.leader ? 'lead' : p.ready ? 'ready' : 'wait');
       lobbyRows.appendChild(tr);
@@ -276,7 +276,7 @@ function netStartGame(m) {
   G.netNote = { text: NET.host ? 'You lead this game' : 'You joined ' + (m.players.find(p => p.id === m.leader) || { name: 'the leader' }).name, t: 0 };
 }
 function netPeer(p) {
-  return { id: p.id, name: p.name, uid: p.uid, hero: p.hero, slot: p.slot, leader: p.leader,
+  return { id: p.id, name: p.name, hero: p.hero, slot: p.slot, leader: p.leader,
     x: -999, y: -999, w: player.w, h: player.h, f: 1, a: 'idle', at: 0, st: 'normal', state: 'normal', hp: CFG.maxHp, m: '', hid: true, al: 1, bl: 0,
     rx: -999, ry: -999, seen: false, prevSt: 'normal' };
 }
@@ -395,7 +395,7 @@ function netClientHit(e, dmg, kx, ky, stun, heavy, magic) {   // a player who is
   e.flash = 0.12; e.showHp = 3;
   const ex = e.x + e.w / 2, ey = e.y + e.h * (e.boss ? 0.45 : 0.4);
   floatText(ex + rand(-8, 8), e.y - 6, String(dmg), magic ? '#c9a8ff' : heavy ? '#ffe9c2' : '#f2efe6', heavy ? 22 : 16);
-  if (e.boss) { pixelBurst(ex, ey, heavy ? 14 : 8, 380, ['#ffffff', '#d8def5', '#8a93b8'], 900, sign(kx) || player.face); Sfx.bossHit(panOf(ex)); e.inner = Math.max(e.inner || 0, 0.18); }
+  if (e.boss) { pixelBurst(ex, ey, heavy ? 14 : 8, 380, BLOOD_COL, 900, sign(kx) || player.face); bossBleed(e, ex, ey, sign(kx) || player.face, heavy); e.netHitMine = 1; Sfx.bossHit(panOf(ex)); e.inner = Math.max(e.inner || 0, 0.18); }
   else sparks(ex, ey, sign(kx) || player.face, heavy ? 14 : 8, magic);
   fxHit(e, ex, ey, sign(kx) || player.face, heavy, magic);
   Sfx.hit(heavy, panOf(ex));
@@ -474,22 +474,20 @@ function netBossFollow(e, r) {                   // ORIOS at the leader: where h
   const [, x, y, face, state, anim, animT, hp, maxHp, dead, , alpha, rise, vx, vy, laughNo, laughLen] = r;
   e.netSeen = true;
   e.nx = x; e.ny = y; e.face = face; e.vx = vx; e.vy = vy; e.alpha = alpha; e.rise = rise;
-  if (hp < e.hp) { e.showHp = 3; e.inner = Math.max(e.inner || 0, 0.18); }
+  if (hp < e.hp) { e.showHp = 3; e.inner = Math.max(e.inner || 0, 0.18); if (!e.netHitMine) bossBleed(e, x + e.w / 2, y + e.h * 0.45, -face, hp < e.hp - 30); }   // a friend's blow: the blood shows here too
+  e.netHitMine = 0;
   e.hp = hp; e.maxHp = maxHp || e.maxHp;
   if (state !== e.state) {
     bossStart(e, state);
     const cx = x + e.w / 2, ground = MAP.ground;
     switch (state) {
       case 'dashStart': Sfx.bossCharge(); break;
-      case 'dash': Sfx.bossDash(); vfx('bossDashBurst', cx - face * 30, y + 90, { face, scale: 3 }); addShake(5); break;
-      case 'jumpAir': Sfx.bossDash(); vfx('landHard', cx, ground, { scale: 3 }); break;
-      case 'jumpLand':
-        Sfx.bossLand(); addShake(12); vfx('slam', cx, ground, { scale: 3 }); vfx('bossLandRing', cx, ground - 4, { scale: 3 });
-        addWave(cx, ground - 2, 16, 380, 0.45, [PAL.black, '#3a3f5a', '#d8def5'], { thick: 3, spike: 6, squash: 0.18 });
-        break;
+      case 'dash': e.x = x; bossFxDash(e); break;
+      case 'jumpAir': bossFxJump(e); break;
+      case 'jumpLand': e.x = x; bossFxLand(e); break;
       case 'laugh':
         bossLaughSound(e, laughNo || 0, panOf(cx)); e.laughLen = laughLen || e.laughLen;
-        e.scare = 0.5; addShake(5); vfx('bossLaughRing', cx, y + 30, { scale: 3 });
+        bossFxLaugh(e);
         break;
       case 'appear': vfx('bossPortal', cx, ground + 4, { scale: 3, back: true }); break;
     }
@@ -504,6 +502,7 @@ function netBossTick(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.showHp = Math.max(0, e.showHp - dt);
   if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - BOSS.hp * 0.25 * dt); else e.hpGhost = e.hp;
   if (e.scare > 0) { e.scare -= dt; if (e.scare > 0.42 || (e.scare < 0.3 && e.scare > 0.24)) G.flash = Math.max(G.flash, 0.22); }
+  if (e.state === 'dash') bossDashBlood(e, dt);
   if (e.state === 'dash' || e.state === 'jumpAir') {
     e.trailT -= dt;
     if (e.trailT <= 0) { e.trailT = e.state === 'dash' ? 0.035 : 0.06; const s = BOSS_SPRITES[e.anim]; if (s) e.trail.push({ anim: e.anim, f: Math.floor(e.animT * s.fps) % s.frames, x: bossCx(e), y: e.y + e.h, face: e.face, life: e.state === 'dash' ? 0.3 : 0.25 }); }

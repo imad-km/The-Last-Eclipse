@@ -498,6 +498,7 @@ function render() {
   drawVfxAmbient(false);                          // candle flames, the fire in the brazier
   drawExitHints();
   drawFallBack();                                 // the cracks and the hole of the cave, the crater in the hall (js/07d-fall.js)
+  drawBloodBack();                                // THE REAPER's pools of blood (js/07c-boss.js)
   for (const s of shrines) drawShrine(s);
   if (G.debug) drawDebug();
   ctx.restore();
@@ -507,7 +508,7 @@ function render() {
   if (p.state !== 'dead' && !p.hidden && !fallAirborne()) drawShadow(p);
   drawVfx(true);                                  // pixel effects that lie on the ground behind everybody
   for (const e of enemies) drawEnemy(e);
-  drawGhosts(); drawPeers(); drawAlexander(); drawFallFront(); drawIntroWorld(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble(); drawNameTags();   // drawPeers / drawNameTags: the other players and the names in multiplayer (js/08f-net.js)
+  drawGhosts(); drawPeers(); drawAlexander(); drawFallFront(); drawBloodFront(); drawIntroWorld(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble(); drawNameTags();   // drawPeers / drawNameTags: the other players and the names in multiplayer (js/08f-net.js)
   ctx.restore();
 
   drawFogBand(MAP.fogY || 418, 0.26, 1.1, 14, cx);

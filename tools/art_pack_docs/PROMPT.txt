@@ -64,12 +64,13 @@ in EVERY frame, never a sword.
 ARCHER (enemy): dark hood over the face, leather armor, dark red cloth,
 a quiver of arrows on the back, a long bow.
 
-ORIOS (boss): a tall ghost in a pale white-grey hooded robe, no body
-visible, a pitch-black empty face with two small glowing eyes, a silver
-spiked halo ring behind his head, cold mist swirling around his hands and
-the hem of the robe. Much bigger than the heroes. His halo and face must
-be at the SAME place in every frame of an animation (only the robe, arms
-and mist move), except in the dash.
+THE REAPER (boss): a tall hooded skeleton in a long torn black cloak
+with blood-red edges, a skull face in the dark hood, leather belts with
+small skulls, wrapped arms and legs, a big sword on his back with the hilt
+over his shoulder, a blade in his hand. Blood is his power: red wisps of
+blood around him. Much bigger than the heroes. NEVER write words, labels
+or frame numbers on the picture, and NEVER paint a checkerboard: give a
+real transparent background.
 
 ---------------------------------------------------------------
  4. TIPS

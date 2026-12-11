@@ -1,0 +1,92 @@
+{
+ "idle": {
+  "frames": 9,
+  "fps": 7,
+  "loop": true,
+  "pingpong": true,
+  "w": 210,
+  "h": 261,
+  "ax": 105,
+  "ay": 53
+ },
+ "dashStart": {
+  "frames": 2,
+  "fps": 6,
+  "loop": false,
+  "pingpong": false,
+  "w": 210,
+  "h": 206,
+  "ax": 105,
+  "ay": -2
+ },
+ "dash": {
+  "frames": 9,
+  "fps": 16,
+  "loop": true,
+  "pingpong": false,
+  "w": 344,
+  "h": 222,
+  "ax": 172,
+  "ay": 14
+ },
+ "dashEnd": {
+  "frames": 2,
+  "fps": 6,
+  "loop": false,
+  "pingpong": false,
+  "w": 384,
+  "h": 207,
+  "ax": 192,
+  "ay": -1
+ },
+ "jumpStart": {
+  "frames": 3,
+  "fps": 9.4,
+  "loop": false,
+  "pingpong": false,
+  "w": 208,
+  "h": 260,
+  "ax": 104,
+  "ay": 52
+ },
+ "jumpUp": {
+  "frames": 2,
+  "fps": 8,
+  "loop": true,
+  "pingpong": false,
+  "w": 200,
+  "h": 242,
+  "ax": 100,
+  "ay": 34
+ },
+ "jumpTop": {
+  "frames": 2,
+  "fps": 6,
+  "loop": true,
+  "pingpong": true,
+  "w": 212,
+  "h": 237,
+  "ax": 106,
+  "ay": 29
+ },
+ "jumpLand": {
+  "frames": 2,
+  "fps": 5,
+  "loop": false,
+  "pingpong": false,
+  "w": 258,
+  "h": 278,
+  "ax": 129,
+  "ay": 70
+ },
+ "laugh": {
+  "frames": 18,
+  "fps": 7.5,
+  "loop": false,
+  "pingpong": false,
+  "w": 252,
+  "h": 287,
+  "ax": 126,
+  "ay": 79
+ }
+}

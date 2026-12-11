@@ -60,8 +60,8 @@ js/06-effects.js      particles, sword trails, rain
 js/06a-vfx-data.js    the list of all 353 effect pictures (size, frames, speed)
 js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
 js/07-actors.js       Alexander and the enemies (the game rules)
-js/07c-boss.js        ORIOS, the boss at the bottom of the abyss: his arrival, his moves, his effects, his health bar
-js/07d-fall.js        the fall: the ground of the cave breaks and the hero falls into ORIOS's hall
+js/07c-boss.js        THE REAPER, the boss at the bottom of the abyss: his arrival, his moves, his effects, his health bar
+js/07d-fall.js        the fall: the ground of the cave breaks and the hero falls into THE REAPER's hall
 js/07b-alex.js        the moves of Alex (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
 js/08-draw.js         draws the world and the characters
 js/08d-hud.js         the HUD: portrait, health, energy, the four ability slots (pixel art)
@@ -74,7 +74,7 @@ assets/map/sky.png              the far background: sky, moon, cathedral (fixed 
 assets/map/map1.png, map2.png   the near parts of the two map pictures (they scroll)
 assets/map/cave.png             the second map: the cave (one picture, as big as the screen)
 assets/map/abyss.png            the abyss he falls through (not a map: only seen during the fall)
-assets/map/lair.png             the third map: the hall of ORIOS, at the bottom of the abyss
+assets/map/lair.png             the third map: the hall of THE REAPER, at the bottom of the abyss
 assets/map/source/              the map pictures as you made them
 assets/menu-bg.jpg              the picture behind the main menu
 assets/sprites/alexander/       one PNG strip per animation of Alexander
@@ -90,8 +90,10 @@ assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage
 assets/sounds/alex/             the recorded sounds of Alex: README.txt says which Pixabay sound goes in which file
 assets/sounds/orios/            the recorded sounds of ORIOS (optional, see its README.txt)
 assets/sounds/fall/             the recorded sounds of the fall (optional, see its README.txt)
-assets/sprites/orios/           ORIOS's animations; source/ = the three AI sheets they are cut from
-tools/orios_cut.py              cuts and repairs ORIOS's sheets
+assets/sprites/reaper/          THE REAPER's animations; source/ = your three AI sheets they are cut from
+tools/reaper_cut.py             cuts and repairs THE REAPER's sheets
+tools/reaper_data.json          what tools/reaper_cut.py measured (BOSS_SPRITES)
+assets/sprites/orios/           the old boss ORIOS (not used now); tools/orios_cut.py cut him
 tools/fall_cut.py               cuts and repairs the two fall sheets (see "The fall")
 tools/fall_data.json            what tools/fall_cut.py measured (frame sizes, where the swords lie)
 tools/fix_vfx_edges.py          repairs effects whose pictures were cut at the edge (see "Effects cut at the edge")
@@ -118,7 +120,7 @@ assets/fonts/                   the two game fonts and their licenses
   main menu start a new game in the ruins, with music. All of it is in
   `js/03-level.js` under MORE MAPS: `exits` (where the way out is and to which map),
   `CAVE` (its floor, wall, spawn, `enemies: []`, `music: false`, `rain: false`).
-  The third map, `LAIR` (ORIOS's hall), is reached only by falling (see "The fall").
+  The third map, `LAIR` (THE REAPER's hall), is reached only by falling (see "The fall").
   To add another map: write it like `CAVE`, add it to `MAPS`, and give a map an
   exit `{ x, feet, to: 'name' }`. `TRAVEL` in `js/01-settings.js` is how long the
   dark moment lasts. Press G to see the exit as a green line.
@@ -151,10 +153,10 @@ assets/fonts/                   the two game fonts and their licenses
   The cave shakes, glowing cracks run along the stone, the hero looks around ("?!"), and the floor
   breaks open under him. He cries "Aaaaaa" and his sword (Alex: both swords) flies out of his hands.
   The view follows him down the abyss (`assets/map/abyss.png`): wind lines, stones and sparks rush
-  past, his sword tumbles beside him. He crashes into ORIOS's hall (`assets/map/lair.png`, the map
+  past, his sword tumbles beside him. He crashes into THE REAPER's hall (`assets/map/lair.png`, the map
   `LAIR` in `js/03-level.js`): the earth shakes, dust, a shockwave, a crater with cracks. His sword
   lands next to him; he lies there dizzy, gets up and takes it again. The keys and the HUD come back,
-  and two seconds later ORIOS comes. His fall animations were cut from your two sheets by
+  and two seconds later THE REAPER comes. His fall animations were cut from your two sheets by
   `tools/fall_cut.py`, which also repairs what the AI got wrong: Alexander's dark background is
   taken away; the frames are lined up (in the air on the middle of his body, on the ground on his
   feet, and on the sword lying on the ground, so it does not move while he gets up); the same light
@@ -165,23 +167,36 @@ assets/fonts/                   the two game fonts and their licenses
   takes them (`FALL_SWORDS`). The sounds are made by code until you put files in
   `assets/sounds/fall/` and the cries in `assets/sounds/scream_fall.mp3` and
   `assets/sounds/alex/voice_fall.mp3` (see `assets/sounds/fall/README.txt`).
-- **ORIOS, the boss at the bottom of the abyss** (`js/07c-boss.js`): two seconds after the hero gets up
-  from his fall the ground shakes, a rift opens, he rises, screams, and the view closes in on him while he laughs
-  and his name appears; then his health bar comes in. He hovers, dashes through you, leaps over
-  you and laughs at random moments. For now he does not attack and cannot die (his health stops
-  at 1): `BOSS.canDie = true` changes that. His numbers (health, size, speed, how often he
-  laughs, how long he waits) are in `BOSS`. His pictures were cut from the three AI sheets in
-  `assets/sprites/orios/source/` by `tools/orios_cut.py`, which also repairs them: the black
-  inside his halo and between his arms is made see-through (his face stays black), every frame
-  gets the same size, place and light, and the laugh is put together from the frames where he
-  really laughs (`ANIMS` in that file). His effects are the `boss...` lines of `VFX_USE`.
-  His sounds are made by code until you put recordings in `assets/sounds/orios/` (see its README.txt).
+- **THE REAPER, the boss at the bottom of the abyss** (`js/07c-boss.js`; it replaced the ghost ORIOS,
+  whose pictures are still in `assets/sprites/orios/`): two seconds after the hero gets up from
+  his fall, the hall shakes and starts to bleed. Blood seeps from the stone, a geyser of blood
+  bursts out, a pool opens, and THE REAPER rises out of it, screams in a storm of blood, and the
+  view closes in on him while he laughs and his name appears, written in blood that runs down
+  from the letters. Then his blood-red health bar comes in. He runs at you, leaps over you and
+  laughs at random moments. For now he does not attack and cannot die (his health stops at 1):
+  `BOSS.canDie = true` changes that. His numbers (health, size, speed, how often he laughs,
+  how much he bleeds: `BOSS.blood`) are in `BOSS`.
+  **His blood** (`BLOOD` in the same file): it always drips from his blade and his rags and
+  makes pools on the floor that spread and dry away; red embers rise from him, veins of blood
+  run through his cloak, a red glow breathes inside him, and a ring of blood turns under his
+  feet. When he runs, blood sprays behind him and smears the floor; when he jumps and lands it
+  splashes everywhere; when he laughs the blood whirls around him, it rains blood on the hall
+  and the screen pulses red; when you hit him, blood spurts out (a heavy blow leaves a pool).
+  His effects are the `boss...` lines of `VFX_USE` (`js/06b-vfx.js`), his blood sounds
+  `bossHit` and `bloodSplash` in `js/02-audio.js`.
+  His pictures were cut from your three AI sheets in `assets/sprites/reaper/source/` by
+  `tools/reaper_cut.py`, which also repairs them: the labels written on the sheets are taken out,
+  the dark background of the jump sheet and the checkerboard the AI painted behind the laugh
+  are taken away (the blood around him stays soft and see-through), the three sheets drawn at
+  three sizes get one size, every frame stands on his feet at the same place, and every frame
+  has the same light. His sounds are made by code until you put recordings in
+  `assets/sounds/orios/` (see its README.txt).
   His music (`assets/sounds/orios/music.mp3`, "Vordt of the Boreal Valley", trimmed so it loops
   without a silent gap) starts when he appears and follows Settings > Music, M, pause and restart
   (`BOSS_MUSIC` in `js/02-audio.js`). His pictures are never still: the frames blend into each other,
-  his robe ripples, he breathes, crouches, stretches, squashes when he lands and leans into his dash
-  (`bossPose` in `js/07c-boss.js`).
-- **ORIOS's laugh**: `laugh.mp3` and `laugh2.mp3` in `assets/sounds/orios/` are the two halves of
+  his rags ripple (his feet stay on the floor), he crouches, stretches, squashes when he lands and
+  leans into his dash (`bossPose` in `js/07c-boss.js`).
+- **The boss's laugh**: `laugh.mp3` and `laugh2.mp3` in `assets/sounds/orios/` are the two halves of
   your long laugh recording, cut at the pause in the middle (2.56 s and 2.01 s, no
   silence before them). He uses them one after the other. The laugh animation is stretched so it
   lasts exactly as long as the sound that plays with it: `BOSS.laughs` in `js/07c-boss.js` (sound name
@@ -254,7 +269,7 @@ everybody just opens `http://2.25.5.142:9898/`.
   then the lobby, or why not (no such room, room full, game already started). You can
   only press Ready; the leader starts.
 - **In the game**: each player moves his own hero and sends where he is 20 times a second.
-  The leader's game moves the enemies and ORIOS and sends them 15 times a second; the
+  The leader's game moves the enemies and THE REAPER and sends them 15 times a second; the
   others draw them, with the same sounds and effects. A blow of a player who is not the
   leader is sent to the leader, who deals the damage (the kill gives energy and health to
   the one who struck). Enemies go for the nearest player; their blows and arrows hurt the
@@ -263,7 +278,7 @@ everybody just opens `http://2.25.5.142:9898/`.
 - **Together**: the exit of the ruins takes everybody to the cave at once (the leader decides;
   the way stays sealed until every enemy is dead). In the cave the ground breaks for
   everybody: you stand side by side about 1 m apart (`NET_FALL_OFF`), fall together through
-  the abyss and land next to each other in ORIOS's hall.
+  the abyss and land next to each other in THE REAPER's hall.
 - **P** opens a menu over the game (the game goes on for the others); **Q** in it leaves
   the game. R (restart) does nothing in multiplayer. If the leader leaves, the game ends
   for everybody ("Disconnected"), and the others go back to the menu.

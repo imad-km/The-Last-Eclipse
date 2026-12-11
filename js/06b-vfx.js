@@ -90,14 +90,18 @@ const VFX_USE = {
   introRing:      'impacts/shockwave-ring_void',  // the ring on the ground
   introNova:      'arcane/teleport-in',           // the light he steps out of
   // ORIOS, the boss of the cave (js/07c-boss.js)
-  bossRift:       'shadow/void-rift',             // the rift he comes out of
-  bossPortal:     'arcane/portal-summon',         // the cold light he rises in
-  bossNova:       'explosions/frost-explosion',   // the blast of pale light when he is out
+  bossRift:       'shadow/blood-nova',            // THE REAPER: a geyser of blood where he will rise             // the rift he comes out of
+  bossPortal:     'arcane/portal-summon_ember',         // the cold light he rises in
+  bossNova:       'shadow/blood-nova',   // the blast of pale light when he is out
   rockFall:       'nature/rockfall',              // stones falling while the cave shakes
   bossGlint:      'telegraphs/attack-glint',      // the glint before his dash
-  bossDashBurst:  'movement/air-dash-burst',      // the start of his dash
-  bossLandRing:   'impacts/shockwave-ring',       // he lands after a jump
-  bossLaughRing:  'arcane/dispel',                // his laugh shakes the air
+  bossDashBurst:  'impacts/blood-splat',      // the start of his dash
+  bossLandRing:   'impacts/shockwave-ring_ember',       // he lands after a jump
+  bossLaughRing:  'shadow/blood-nova',            // his laugh: the blood whirls out of him
+  bossBlood:      'impacts/blood-splat',           // blood spurts (hit, landing)
+  bossBloodNova:  'shadow/blood-nova',
+  bossBloodSlash: 'shadow/blood-slash',
+  bossMist:       'shadow/crimson-mist',
   // the fall into the abyss (js/07d-fall.js)
   fallCrater:     'impacts/crater-impact_slate',   // he hits the stone of the hall
   fallRing:       'impacts/shockwave-ring_void',

@@ -1,26 +1,31 @@
 'use strict';
 // ---------------------------------------------------------------------
-// 7c. ORIOS  (the boss at the bottom of the abyss)
+// 7c. THE REAPER  (the boss at the bottom of the abyss; in the code he is still called "orios")
 //    In the cave the ground breaks and the hero falls into ORIOS's hall
 //    (js/07d-fall.js). Two seconds after he gets up the ground starts to shake, the
-//    hall cracks open and ORIOS rises from a rift, screams, and the view
+//    hall bleeds, a pool of blood opens and THE REAPER rises from it, screams, and the view
 //    closes in on him while he laughs and his name appears. Then the view
 //    goes to your hero, who says "Ohhh...." by himself (the X scene). Then his big
 //    health bar comes in and he moves: he hovers, dashes through you,
 //    leaps over you and laughs at you at random moments.
 //    For now he does not fight back (no damage to you) and he cannot die:
 //    your blows take his health down to 1 (BOSS.canDie = true changes that).
-//    The pictures: assets/sprites/orios, cut by tools/orios_cut.py.
+//    He is made of blood: it drips from his blade and his rags, pools under him,
+//    sprays when he dashes, splashes when he lands, rains when he laughs,
+//    spurts when he is hit, and his name bleeds on the screen.
+//    The pictures: assets/sprites/reaper, cut by tools/reaper_cut.py.
 // ---------------------------------------------------------------------
 const BOSS = {
-  name: 'ORIOS',
+  name: 'THE REAPER',
+  dir: 'reaper',               // his pictures: assets/sprites/reaper (the old ghost ORIOS is still in assets/sprites/orios)
   map: 'lair',                 // where he lives: the hall at the bottom of the abyss (it was the cave)
   spawnDelay: 2,               // seconds after the hero has got up from his fall
   spawnX: 880,                 // where he rises (middle of his body), in front of the throne
   hp: 1500, canDie: false,
-  scale: 1,                    // size of his pictures on screen (1 = as cut: about twice Alexander)
-  faceToFeet: 178,             // pixels from his face to the ground under him (in the pictures)
-  hover: 5,                    // how high he bobs while he floats
+  scale: 1,                    // size of his pictures on screen (1 = as cut: about 2.4 times the heroes)
+  faceToFeet: 200,             // the anchor of his pictures: this many pixels above his feet (tools/reaper_cut.py)
+  hover: 0,                    // how high he bobs (he walks: no floating)
+  blood: { drips: 9, pools: 40, rainLife: 1 },   // drops per second from his blade and rags, most pools on the floor at once, blood rain when he laughs (1 = as long as the laugh)
   arena: [90, 1190],           // he stays between these x (the rubble on both sides)
   dashSpeed: 1350, dashTime: 0.7,
   jumpTime: 0.9, jumpGravity: 2100,
@@ -31,36 +36,127 @@ const BOSS = {
   laughs: [{ sound: 'bossLaugh', len: 2.56 }, { sound: 'bossLaugh2', len: 2.01 }],
   think: [0.8, 1.7],           // seconds he waits before his next move
 };
-ENEMY.orios = { w: 80, h: 190, hp: BOSS.hp, walk: 70, run: 0, sight: 9999, range: 0, windup: 0, active: 0, recover: 0, cooldown: 0, dmg: 0,
+ENEMY.orios = { w: 90, h: 215, hp: BOSS.hp, walk: 70, run: 0, sight: 9999, range: 0, windup: 0, active: 0, recover: 0, cooldown: 0, dmg: 0,
   reachW: 0, reachH: 0, lunge: 0, kb: 0, stunMul: 0, armor: false, scale: 2.2, sprites: null, spriteScale: 1, deathTime: 1.5, boss: true };
 
-// his animations (made by tools/orios_cut.py): ax, ay = where his face is in every frame
+// his animations (made by tools/reaper_cut.py from your three sheets): every frame stands on his feet;
+// ax = the middle of his body, ay = BOSS.faceToFeet pixels above his feet
 const BOSS_SPRITES = {
-  idle:      { frames: 8,  fps: 6,  loop: true,  pingpong: true, w: 177, h: 269, ax: 107, ay: 84 },
-  dashStart: { frames: 1,  fps: 1,  loop: false, w: 167, h: 239, ax: 97,  ay: 84 },
-  dash:      { frames: 4,  fps: 14, loop: true,  w: 260, h: 234, ax: 194, ay: 84 },
-  dashEnd:   { frames: 2,  fps: 6,  loop: false, w: 189, h: 245, ax: 123, ay: 84 },
-  jumpStart: { frames: 2,  fps: 7,  loop: false, w: 167, h: 250, ax: 114, ay: 84 },
-  jumpUp:    { frames: 3,  fps: 10, loop: true,  w: 181, h: 285, ax: 114, ay: 84 },
-  jumpTop:   { frames: 3,  fps: 7,  loop: true,  pingpong: true, w: 179, h: 245, ax: 114, ay: 84 },
-  jumpLand:  { frames: 4,  fps: 9,  loop: false, w: 197, h: 245, ax: 128, ay: 84 },
-  laugh:     { frames: 10, fps: 5.5, loop: false, w: 212, h: 284, ax: 124, ay: 84 },
+  idle:      { frames: 9 , fps: 7, loop: true, pingpong: true, w: 210, h: 261, ax: 105, ay: 53 },   // standing, his cloak moving
+  dashStart: { frames: 2 , fps: 6, loop: false, w: 210, h: 206, ax: 105, ay: -2 },   // he leans in
+  dash:      { frames: 9 , fps: 16, loop: true, w: 344, h: 222, ax: 172, ay: 14 },   // he runs at you
+  dashEnd:   { frames: 2 , fps: 6, loop: false, w: 384, h: 207, ax: 192, ay: -1 },   // he stops
+  jumpStart: { frames: 3 , fps: 9.4, loop: false, w: 208, h: 260, ax: 104, ay: 52 },   // he crouches
+  jumpUp:    { frames: 2 , fps: 8, loop: true, w: 200, h: 242, ax: 100, ay: 34 },   // going up
+  jumpTop:   { frames: 2 , fps: 6, loop: true, pingpong: true, w: 212, h: 237, ax: 106, ay: 29 },   // the top of the jump
+  jumpLand:  { frames: 2 , fps: 5, loop: false, w: 258, h: 278, ax: 129, ay: 70 },   // he lands (dust)
+  laugh:     { frames: 18, fps: 7.5, loop: false, w: 252, h: 287, ax: 126, ay: 79 },   // he laughs, the blood whirls around him
 };
 function loadBoss() {
   for (const k in BOSS_SPRITES) {
-    const s = BOSS_SPRITES[k], done = trackAsset('assets/sprites/orios/' + k + '.png');
+    const s = BOSS_SPRITES[k], done = trackAsset('assets/sprites/' + BOSS.dir + '/' + k + '.png');
     s.img = new Image(); s.ready = false;
     s.img.onload = () => { s.ready = true; done(true); };
     s.img.onerror = () => done(false);
-    s.img.src = 'assets/sprites/orios/' + k + '.png';
+    s.img.src = 'assets/sprites/' + BOSS.dir + '/' + k + '.png';
   }
+}
+
+// ---- his blood: drops that fall and splash, pools on the floor, rain when he laughs ----
+const BLOOD = { drops: [], pools: [], rain: 0, red: 0 };
+const BLOOD_COL = ['#ff3248', '#d0122c', '#9a0a1e', '#5e0612'];
+function bloodDrop(x, y, vx, vy, s) { if (BLOOD.drops.length < 500) BLOOD.drops.push({ x, y, vx, vy, s: s || 2, c: BLOOD_COL[(Math.random() * 3) | 0], life: 3 }); }
+function bloodBurst(x, y, n, speed, up, dir) {   // a spray of drops (dir: mostly that way; up: how much upwards)
+  for (let i = 0; i < n; i++) {
+    const a = dir ? (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9) : rand(0, TAU), sp = rand(0.25, 1) * speed;
+    bloodDrop(x + rand(-6, 6), y + rand(-6, 6), Math.cos(a) * sp, Math.sin(a) * sp * 0.6 - rand(0.3, 1) * (up || 0), Math.random() < 0.35 ? 3 : 2);
+  }
+}
+function bloodPool(x, r, y) {                    // a dark red pool on the stone: it spreads, stays, then dries away
+  if (BLOOD.pools.length >= BOSS.blood.pools) BLOOD.pools.shift();
+  BLOOD.pools.push({ x, y: y === undefined ? MAP.ground + rand(-2, 5) : y, r, k: 0, t: 0, life: rand(7, 11), seed: Math.random() * 100 });
+}
+function bloodReset() { BLOOD.drops.length = 0; BLOOD.pools.length = 0; BLOOD.rain = 0; BLOOD.red = 0; }
+function bloodUpdate(dt) {
+  if (BLOOD.rain > 0) {                          // blood rain over the hall
+    BLOOD.rain -= dt;
+    for (let i = 0; i < dt * 90; i++) bloodDrop(rand(cam.x - 40, cam.x + VIEW_W + 40), cam.y - rand(0, 60), rand(-20, 20), rand(300, 520), Math.random() < 0.3 ? 3 : 2);
+  }
+  BLOOD.red = Math.max(0, BLOOD.red - dt * 0.9);
+  for (let i = BLOOD.drops.length - 1; i >= 0; i--) {
+    const b = BLOOD.drops[i];
+    b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.y >= MAP.ground + 2 && b.vy > 0) {     // it hits the floor: a tiny splash, sometimes a pool
+      if (b.s >= 3 && Math.random() < 0.35) bloodPool(b.x, rand(5, 11));
+      for (let k = 0; k < 2; k++) addPart({ k: 'px', x: b.x, y: MAP.ground, vx: rand(-60, 60), vy: -rand(40, 110), g: 1100, life: 0.25, max: 0.25, color: b.c, s: 2, seed: 0 });
+      BLOOD.drops.splice(i, 1); continue;
+    }
+    if (b.life <= 0) BLOOD.drops.splice(i, 1);
+  }
+  for (let i = BLOOD.pools.length - 1; i >= 0; i--) {
+    const p = BLOOD.pools[i]; p.t += dt; p.k = Math.min(1, p.k + dt * 3);
+    if (p.t >= p.life) BLOOD.pools.splice(i, 1);
+  }
+}
+function drawBloodBack() {                       // the pools: under everybody
+  if (!BLOOD.pools.length) return;
+  for (const p of BLOOD.pools) {
+    const fade = clamp((p.life - p.t) / 2, 0, 1), r = p.r * (0.4 + 0.6 * easeOut(p.k));
+    ctx.globalAlpha = 0.85 * fade;
+    ctx.fillStyle = '#3e0409'; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.15, r * 0.26 + 1, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7a0a18'; ctx.beginPath(); ctx.ellipse(p.x - r * 0.1, p.y - 0.5, r * 0.85, r * 0.17 + 0.6, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ff5a6a'; ctx.globalAlpha = 0.5 * fade; ctx.fillRect(Math.round(p.x - r * 0.4), Math.round(p.y - r * 0.12), Math.max(2, Math.round(r * 0.35)), 1);   // the wet shine
+  }
+  ctx.globalAlpha = 1;
+}
+function drawBloodFront() {                      // the drops: over everybody
+  if (!BLOOD.drops.length) return;
+  for (const b of BLOOD.drops) {
+    ctx.fillStyle = b.c;
+    const x = Math.round(b.x), y = Math.round(b.y), len = Math.min(7, 1 + Math.abs(b.vy) / 160);
+    ctx.fillRect(x, y - len, b.s, len + b.s);
+  }
+}
+function bossBleed(e, x, y, dir, heavy) {        // he is hit: blood spurts out of him
+  bloodBurst(x, y, heavy ? 26 : 14, heavy ? 520 : 360, 160, dir);
+  vfx('bossBlood', x, y, { face: dir || 1, scale: heavy ? 1.5 : 1.1, alpha: 0.9 });
+  if (heavy) { bloodPool(x + (dir || 1) * rand(20, 60), rand(10, 18)); BLOOD.red = Math.max(BLOOD.red, 0.25); }
+}
+function bossFxDash(e) {                         // the dash starts: a burst of blood behind him
+  const cx = bossCx(e), g = MAP.ground;
+  Sfx.bossDash(); addShake(5);
+  vfx('bossDashBurst', cx - e.face * 30, g - 40, { face: -e.face, scale: 1.4, alpha: 0.85 });
+  bloodBurst(cx - e.face * 30, g - 60, 18, 420, 200, -e.face);
+}
+function bossFxJump(e) {
+  const cx = bossCx(e), g = MAP.ground;
+  Sfx.bossDash(); vfx('landHard', cx, g, { scale: 3 });
+  bloodBurst(cx, g - 10, 16, 380, 320); bloodPool(cx, rand(16, 24));
+}
+function bossFxLand(e) {                         // he lands: the floor shakes, the blood splashes everywhere
+  const x = bossCx(e), g = MAP.ground;
+  Sfx.bossLand(); Sfx.bloodSplash(panOf(x)); addShake(14);
+  vfx('bossLandRing', x, g - 4, { scale: 2.2, alpha: 0.7 });
+  vfx('bossBlood', x + 20, g - 30, { face: 1, scale: 1.6, alpha: 0.9 }); vfx('bossBlood', x - 20, g - 30, { face: -1, scale: 1.6, alpha: 0.9 });
+  vfx('bossBloodNova', x, g - 40, { scale: 2.4 });
+  addWave(x, g - 2, 16, 420, 0.5, [PAL.black, '#5e0612', '#ff3248'], { thick: 3, spike: 6, squash: 0.18 });
+  bloodBurst(x, g - 20, 46, 640, 420);
+  for (let i = 0; i < 4; i++) bloodPool(x + rand(-90, 90), rand(14, 30));
+  BLOOD.red = Math.max(BLOOD.red, 0.35);
+}
+function bossFxLaugh(e) {                        // he laughs: the blood whirls, rains on the hall, the screen turns red
+  const x = bossCx(e);
+  addShake(5); e.scare = 0.5;
+  vfx('bossLaughRing', x, e.y + 60, { scale: 3.2 }); vfx('bossMist', x - 120, MAP.ground + 6, { scale: 2.5, alpha: 0.8 });
+  bloodBurst(x, e.y + 80, 30, 520, 260);
+  BLOOD.rain = (e.laughLen || 2.2) * BOSS.blood.rainLife; BLOOD.red = Math.max(BLOOD.red, 0.6);
 }
 
 // ---- the arrival: wait -> quake -> rise -> reveal -> fight ----
 const bossDir = { phase: 'none', t: 0, boss: null, seen: false, bar: 0, title: 0, letter: 0 };
 function bossReset() {
   bossDir.phase = 'none'; bossDir.t = 0; bossDir.boss = null; bossDir.seen = false; bossDir.bar = 0; bossDir.title = 0; bossDir.letter = 0;
-  G.cutscene = false; G.zoomAt = null; G.letterbox = 0; bossDir.crack = bossDir.rift = false;
+  G.cutscene = false; G.zoomAt = null; G.letterbox = 0; bossDir.crack = bossDir.rift = false; bloodReset();
   Sfx.bossMusic(false);                          // his music fades away
 }
 function bossEntity() {
@@ -73,6 +169,7 @@ function bossEntity() {
 }
 function bossUpdateDirector(dt) {               // called every step (js/09-main.js)
   if (MAP.name !== BOSS.map) { if (bossDir.phase !== 'none') bossReset(); return; }
+  bloodUpdate(dt);
   const D = bossDir;
   if (D.phase === 'none') { if (fallBusy()) return; D.phase = 'wait'; D.t = 0; }   // the hero is still falling or getting up
   D.t += dt;
@@ -81,28 +178,36 @@ function bossUpdateDirector(dt) {               // called every step (js/09-main
     addShake(6 + 5 * Math.min(1, D.t / 0.8));
     G.letterbox = Math.min(1, D.t / 0.6);
     bossDebris(dt, 1);
+    if (D.t > 0.4 && Math.random() < dt * 10) bloodDrop(BOSS.spawnX + rand(-50, 50), MAP.ground - 2, rand(-80, 80), -rand(150, 420), 2);   // the stone starts to bleed
+    if (D.t > 0.6 && Math.random() < dt * 6) bloodPool(BOSS.spawnX + rand(-70, 70), rand(10, 26));
     if (D.t > 0.5 && !D.crack) { D.crack = true; vfx('crack', BOSS.spawnX - 40, MAP.ground + 2, { speed: 0.8 }); vfx('crack', BOSS.spawnX + 40, MAP.ground + 2, { face: -1, speed: 0.8 }); }
-    if (D.t > 0.9 && !D.rift) { D.rift = true; vfx('bossRift', BOSS.spawnX, MAP.ground - 60, { life: 1.6, scale: 3 }); Sfx.bossRise(); G.flash = Math.max(G.flash, 0.35); }
-    if (D.t > 1.35 && Math.random() < dt * 4) G.flash = Math.max(G.flash, 0.25);   // flashes of cold light
+    if (D.t > 0.9 && !D.rift) {                  // a geyser of blood
+      D.rift = true; vfx('bossRift', BOSS.spawnX, MAP.ground - 40, { scale: 3 }); Sfx.bossRise(); Sfx.bloodSplash(0);
+      bloodBurst(BOSS.spawnX, MAP.ground - 10, 60, 420, 900); bloodPool(BOSS.spawnX, 70); BLOOD.red = 0.7;
+    }
+    if (D.t > 1.35 && Math.random() < dt * 4) BLOOD.red = Math.max(BLOOD.red, 0.45);   // the hall pulses red
     if (D.t >= 1.7) {
       D.phase = 'rise'; D.t = 0; D.boss = bossEntity(); enemies.push(D.boss);
       Sfx.bossMusic(true);                        // he is here: his music (assets/sounds/orios/music.mp3)
       vfx('bossPortal', BOSS.spawnX, MAP.ground + 4, { scale: 3, back: true });
+      bloodPool(BOSS.spawnX, 95);
     }
   }
   if (D.phase === 'rise') {
     addShake(4);
     bossDebris(dt, 0.5);
     const e = D.boss; e.rise = 1 - smooth(clamp(D.t / 1.0, 0, 1)); e.alpha = smooth(clamp(D.t / 0.8, 0, 1));
+    if (Math.random() < dt * 30) bloodDrop(BOSS.spawnX + rand(-60, 60), MAP.ground - 4, rand(-60, 60), -rand(200, 520), 2);   // he comes up through the blood
     if (D.t >= 1.0) {                            // he is out: a scream, a blast of light, the view comes close
       D.phase = 'reveal'; D.t = 0; e.rise = 0; e.alpha = 1;
       Sfx.bossScream();
       const fx = e.x + e.w / 2, fy = e.y + e.h * 0.45;
-      vfx('bossNova', fx, fy, { scale: 3 });
-      addWave(fx, fy, 20, 520, 0.6, ['#3a3f5a', '#d8def5', '#ffffff'], { thick: 4, spike: 14 });
-      addWave(fx, MAP.ground - 2, 20, 640, 0.55, [PAL.black, '#3a3f5a', '#8a93b8'], { thick: 3, spike: 6, squash: 0.16 });
-      pixelBurst(fx, fy, 40, 600, ['#ffffff', '#d8def5', '#8a93b8'], 600);
-      G.flash = 0.7; addShake(22);
+      vfx('bossNova', fx, fy, { scale: 3.2 }); vfx('bossBloodSlash', fx, fy, { scale: 3 });
+      addWave(fx, fy, 20, 520, 0.6, ['#3e0409', '#9a0a1e', '#ff3248'], { thick: 4, spike: 14 });
+      addWave(fx, MAP.ground - 2, 20, 640, 0.55, [PAL.black, '#5e0612', '#d0122c'], { thick: 3, spike: 6, squash: 0.16 });
+      pixelBurst(fx, fy, 40, 600, BLOOD_COL, 600);
+      bloodBurst(fx, fy, 70, 760, 380); Sfx.bloodSplash(0);
+      G.flash = 0.3; BLOOD.red = 1; addShake(22);
       bossStart(e, 'laugh'); bossLaughSound(e, 0, 0);   // the first, longer laugh for his entrance
     }
   }
@@ -138,7 +243,7 @@ function bossAfterRespawn() {                   // you came back after falling: 
 function bossDebris(dt, k) {                     // stones and dust fall from the roof of the cave
   if (Math.random() < dt * 30 * k) addPart({ k: 'px', x: rand(cam.x + 200, cam.x + VIEW_W), y: cam.y + rand(-10, 30), vx: rand(-20, 20), vy: rand(60, 220), g: 1100, life: rand(0.8, 1.3), max: 1.3, color: Math.random() < 0.6 ? '#4a3f45' : '#7a6a66', s: Math.random() < 0.4 ? 3 : 2, seed: (Math.random() * 100) | 0 });
   if (Math.random() < dt * 6 * k) addPart({ k: 'dust', x: rand(cam.x + 220, cam.x + VIEW_W), y: MAP.ground - rand(0, 6), vx: rand(-40, 40), vy: -rand(10, 40), g: -10, life: rand(0.6, 1.1), max: 1.1, r: rand(8, 16), color: '120,105,110' });
-  if (Math.random() < dt * 1.5 * k) vfx('rockFall', rand(cam.x + 260, cam.x + VIEW_W - 40), MAP.ground + 2, { scale: 2 });
+  if (Math.random() < dt * 4 * k) bloodDrop(rand(cam.x + 200, cam.x + VIEW_W), cam.y + rand(-10, 20), rand(-10, 10), rand(60, 200), 2);   // blood drips from the roof
 }
 
 // ---- his moves ----
@@ -181,8 +286,7 @@ function bossLaughSound(e, i, pan) {              // plays laugh i, and makes th
 function bossLaughNow(e) {                       // the laugh: sound, a cold flicker, the ground trembles
   bossLaughSound(e, (e.laughNo || 0) + 1, panOf(bossCx(e)));    // the two laughs take turns
   e.laughCd = rand(BOSS.laughEvery[0], BOSS.laughEvery[1]);
-  e.scare = 0.5; addShake(5);
-  vfx('bossLaughRing', bossCx(e), e.y + 30, { scale: 3 });
+  bossFxLaugh(e);
 }
 function updateBoss(e, dt) {                     // from updateEnemy (js/07-actors.js)
   e.t += dt; e.animT += dt; e.blend = Math.max(0, (e.blend || 0) - dt);
@@ -211,15 +315,15 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
     }
     case 'dashStart': {
       e.vx = approach(e.vx, -e.face * 60, 900 * dt);
-      if (Math.random() < 0.8) { const a = rand(0, TAU), r = rand(60, 120); addPart({ k: 'px', x: bossCx(e) + Math.cos(a) * r, y: e.y + 60 + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, g: 0, life: 0.3, max: 0.3, color: Math.random() < 0.5 ? '#ffffff' : '#a8b0d0', s: 2, seed: (Math.random() * 100) | 0 }); }
-      if (e.t >= 0.38) { bossStart(e, 'dash'); Sfx.bossDash(); vfx('bossDashBurst', bossCx(e) - e.face * 30, e.y + 90, { face: e.face, scale: 3 }); addShake(5); }
+      if (Math.random() < 0.8) { const a = rand(0, TAU), r = rand(60, 120); addPart({ k: 'px', x: bossCx(e) + Math.cos(a) * r, y: e.y + 60 + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, g: 0, life: 0.3, max: 0.3, color: Math.random() < 0.5 ? '#ff3248' : '#9a0a1e', s: 2, seed: (Math.random() * 100) | 0 }); }   // the blood gathers into him
+      if (e.t >= 0.38) { bossStart(e, 'dash'); bossFxDash(e); }
       break;
     }
     case 'dash': {
       e.vx = e.face * BOSS.dashSpeed;
       e.trailT -= dt;
       if (e.trailT <= 0) { e.trailT = 0.035; e.trail.push({ anim: 'dash', f: Math.floor(e.animT * BOSS_SPRITES.dash.fps) % 4, x: bossCx(e), y: e.y + e.h, face: e.face, life: 0.3 }); }
-      if (Math.random() < 0.6) addPart({ k: 'dust', x: bossCx(e) - e.face * 40, y: ground - 2, vx: -e.face * rand(40, 120), vy: -rand(10, 40), g: -10, life: 0.5, max: 0.5, r: rand(8, 14), color: '170,175,200' });
+      bossDashBlood(e, dt);
       const left = e.target - bossCx(e);
       if (Math.abs(left) < 30 || sign(left) !== e.face || e.t >= BOSS.dashTime) { e.vx = e.face * 300; bossStart(e, 'dashEnd'); }
       break;
@@ -235,8 +339,7 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
         const T = BOSS.jumpTime;
         e.vx = (e.target - bossCx(e)) / T; e.vy = -0.5 * BOSS.jumpGravity * T; e.onGround = false;
         e.face = sign(e.vx) || e.face;
-        bossStart(e, 'jumpAir'); Sfx.bossDash();
-        vfx('landHard', bossCx(e), ground, { scale: 3 });
+        bossStart(e, 'jumpAir'); bossFxJump(e);
       }
       break;
     }
@@ -249,11 +352,7 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
       e.y += e.vy * dt;
       if (e.y + e.h >= ground && e.vy > 0) {     // he lands: the ground shakes, a ring of cold light runs along it
         e.y = ground - e.h; e.vy = 0; e.onGround = true; e.vx = 0;
-        bossStart(e, 'jumpLand'); Sfx.bossLand(); addShake(12);
-        const x = bossCx(e);
-        vfx('slam', x, ground, { scale: 3 }); vfx('bossLandRing', x, ground - 4, { scale: 3 });
-        addWave(x, ground - 2, 16, 380, 0.45, [PAL.black, '#3a3f5a', '#d8def5'], { thick: 3, spike: 6, squash: 0.18 });
-        for (let i = 0; i < 18; i++) addPart({ k: 'px', x: x + rand(-60, 60), y: ground - 4, vx: rand(-260, 260), vy: -rand(120, 420), g: 1300, life: rand(0.4, 0.8), max: 0.8, color: Math.random() < 0.5 ? '#6a5a60' : '#d8def5', s: 2, seed: (Math.random() * 100) | 0 });
+        bossStart(e, 'jumpLand'); bossFxLand(e);
       }
       break;
     }
@@ -281,14 +380,27 @@ function bossAlive(e, dt) {                      // always alive with light: fla
   }
   for (let i = e.cracks.length - 1; i >= 0; i--) { e.cracks[i].life -= dt; if (e.cracks[i].life <= 0) e.cracks.splice(i, 1); }
   for (let i = e.trail.length - 1; i >= 0; i--) { e.trail[i].life -= dt; if (e.trail[i].life <= 0) e.trail.splice(i, 1); }
-  if (Math.random() < dt * 14 * e.alpha) addPart({ k: 'px', x: bossCx(e) + rand(-60, 60), y: e.y + rand(20, e.h), vx: rand(-10, 10), vy: -rand(30, 80), g: -10, life: rand(0.6, 1.1), max: 1.1, color: Math.random() < 0.6 ? '#e6ebff' : '#8a93b8', s: 1, seed: (Math.random() * 100) | 0 });
+  if (Math.random() < dt * 10 * e.alpha) addPart({ k: 'px', x: bossCx(e) + rand(-60, 60), y: e.y + rand(20, e.h), vx: rand(-10, 10), vy: -rand(30, 80), g: -10, life: rand(0.6, 1.1), max: 1.1, color: Math.random() < 0.6 ? '#ff3248' : '#7a0a18', s: 1, seed: (Math.random() * 100) | 0 });   // red embers
+  if (e.alpha > 0.5 && e.state !== 'jumpAir') {                       // blood drips from his blade and his rags
+    const cx = bossCx(e), feet = e.y + e.h, k = BOSS.blood.drips * dt;
+    if (Math.random() < k * 0.55) bloodDrop(cx - e.face * rand(70, 92), feet - rand(30, 60), rand(-6, 6), rand(0, 40), 2);   // the blade in his hand
+    if (Math.random() < k * 0.45) bloodDrop(cx + rand(-55, 55), feet - rand(20, 90), rand(-10, 10), rand(0, 30), Math.random() < 0.3 ? 3 : 2);
+    if (Math.random() < dt * 0.5) bloodPool(cx + rand(-50, 50), rand(8, 16));
+  }
+}
+function bossDashBlood(e, dt) {                  // he runs: blood sprays behind him and smears the floor
+  const cx = bossCx(e), g = MAP.ground;
+  if (Math.random() < dt * 40) bloodDrop(cx - e.face * rand(20, 60), g - rand(30, 140), -e.face * rand(80, 260), -rand(0, 120), Math.random() < 0.4 ? 3 : 2);
+  if (Math.random() < dt * 14) bloodPool(cx - e.face * rand(10, 40), rand(10, 20));
+  if (Math.random() < 0.5) addPart({ k: 'dust', x: cx - e.face * 40, y: g - 2, vx: -e.face * rand(40, 120), vy: -rand(10, 40), g: -10, life: 0.5, max: 0.5, r: rand(8, 14), color: '110,10,24' });
 }
 function bossHurt(e, dmg, kx, heavy, magic) {    // from hitEnemy: he feels it, but he does not flinch
   const floor = BOSS.canDie ? 0 : 1;
   e.hp = Math.max(floor, e.hp - dmg); e.flash = 0.12; e.showHp = 3;
   const ex = bossCx(e), ey = e.y + e.h * 0.45;
   floatText(ex + rand(-20, 20), e.y - 10, String(dmg), magic ? '#c9a8ff' : heavy ? '#ffe9c2' : '#f2efe6', heavy ? 24 : 18);
-  pixelBurst(ex, ey, heavy ? 14 : 8, 380, ['#ffffff', '#d8def5', '#8a93b8'], 900, sign(kx) || player.face);
+  pixelBurst(ex, ey, heavy ? 14 : 8, 380, BLOOD_COL, 900, sign(kx) || player.face);
+  bossBleed(e, ex, ey, sign(kx) || player.face, heavy);
   fxHit(e, ex, ey, sign(kx) || player.face, heavy, magic);
   Sfx.hit(heavy, panOf(ex)); Sfx.bossHit(panOf(ex));
   e.inner = Math.max(e.inner, 0.18);
@@ -325,7 +437,7 @@ function bossPose(e) {                           // squash, stretch, lean, shive
   }
   return o;
 }
-function drawBossSprite(name, f, cx, feet, face, alpha, mode, pose) {
+function drawBossSprite(name, f, cx, feet, face, alpha, mode, pose, over) {   // over: a canvas with this one frame painted another way (red)
   const s = BOSS_SPRITES[name];
   if (!s || !s.ready || alpha <= 0.01) return;
   const k = BOSS.scale, P = pose || { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 }, T = G.time;
@@ -337,16 +449,17 @@ function drawBossSprite(name, f, cx, feet, face, alpha, mode, pose) {
   ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = alpha;
   if (mode) ctx.globalCompositeOperation = mode;
-  const top = -BOSS.faceToFeet * k - s.ay * k, x0 = -s.ax * k, sx0 = f * s.w;
-  if (!P.wave && !P.trail) ctx.drawImage(s.img, sx0, 0, s.w, s.h, x0, top, s.w * k, s.h * k);
+  const top = -BOSS.faceToFeet * k - s.ay * k, x0 = -s.ax * k, img = over || s.img, sx0 = over ? 0 : f * s.w;
+  if (!P.wave && !P.trail) ctx.drawImage(img, sx0, 0, s.w, s.h, x0, top, s.w * k, s.h * k);
   else {
     const bh = Math.ceil(s.h / BOSS_STRIPS);
     for (let i = 0; i < BOSS_STRIPS; i++) {
       const y = i * bh, h = Math.min(bh, s.h - y);
       if (h <= 0) break;
-      const rel = clamp((y + h / 2 - s.ay - 30) / (s.h - s.ay - 30), 0, 1), w = Math.pow(rel, 1.4);   // the head stays still, the hem moves most
+      const foot = s.ay + BOSS.faceToFeet, rel = clamp((y + h / 2 - s.ay - 30) / (foot - s.ay - 30), 0, 1);
+      const w = Math.pow(rel, 1.4) * (1 - 0.8 * smooth(clamp((rel - 0.8) / 0.2, 0, 1)));   // the head stays still, the rags move most, the feet stay on the floor
       const off = (Math.sin(T * 3.1 + i * 0.55) * P.wave - P.trail) * w;
-      ctx.drawImage(s.img, sx0, y, s.w, h, Math.round((x0 + off) * 2) / 2, top + y * k, s.w * k, h * k + 0.6);
+      ctx.drawImage(img, sx0, y, s.w, h, Math.round((x0 + off) * 2) / 2, top + y * k, s.w * k, h * k + 0.6);
     }
   }
   ctx.restore();
@@ -358,56 +471,96 @@ function drawBoss(e) {                            // from drawEnemy (js/08-draw.
   const bob = e.state === 'jumpAir' ? 0 : Math.sin(T * 2.3) * BOSS.hover - BOSS.hover;
   const feet = e.y + e.h + bob + e.rise * 140;
   const pose = bossPose(e);
-  // the cold vortex on the ground under him: pixel dots turning
+  // the blood vortex on the ground under him: red drops turning
   const ga = e.alpha * clamp(1 - (MAP.ground - (e.y + e.h)) / 200, 0, 1);
   if (ga > 0.02) {
-    ctx.globalAlpha = ga * 0.8;
-    for (let i = 0; i < 28; i++) {
-      const a = T * 1.6 + i * TAU / 28, r = 64 + 8 * Math.sin(T * 3 + i);
-      const x = Math.round((cx + Math.cos(a) * r) / 2) * 2, y = Math.round((MAP.ground - 2 + Math.sin(a) * 9) / 2) * 2;
-      ctx.fillStyle = i % 3 ? '#8a93b8' : '#e6ebff'; ctx.fillRect(x, y, i % 4 ? 2 : 4, 2);
+    ctx.globalAlpha = ga * 0.85;
+    for (let i = 0; i < 32; i++) {
+      const a = T * 1.4 + i * TAU / 32, r = 70 + 10 * Math.sin(T * 3 + i);
+      const x = Math.round((cx + Math.cos(a) * r) / 2) * 2, y = Math.round((MAP.ground - 2 + Math.sin(a) * 10) / 2) * 2;
+      ctx.fillStyle = i % 3 ? '#9a0a1e' : '#ff3248'; ctx.fillRect(x, y, i % 4 ? 2 : 4, 2);
     }
     ctx.globalAlpha = 1;
   }
-  // his halo shines a little
-  glow(cx, feet - BOSS.faceToFeet * BOSS.scale - 40, 90, '220,228,255', (0.12 + 0.05 * Math.sin(T * 3)) * e.alpha);
+  // a red aura around him, and his eyes in the hood
+  glow(cx, feet - 120 * BOSS.scale, 150, '200,12,36', (0.16 + 0.07 * Math.sin(T * 2.6)) * e.alpha);
+  glow(cx + e.face * 8, feet - 222 * BOSS.scale, 26, '255,40,60', (0.35 + 0.25 * Math.sin(T * 7)) * e.alpha);
+  if (e.rise > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - 400, MAP.ground - 1200, 800, 1200 + 4); ctx.clip(); }   // he rises out of the pool of blood: nothing under the floor shows
   // after-images of a dash or a jump
-  for (const g of e.trail) drawBossSprite(g.anim, g.f, g.x, g.y, g.face, (g.life / 0.3) * 0.35 * e.alpha, 'lighter', { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 });
+  for (const g of e.trail) { const red = bossTinted(g.anim, g.f, '#5a0610'); if (red) drawBossSprite(g.anim, g.f, g.x, g.y, g.face, (g.life / 0.3) * 0.32 * e.alpha, null, { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 }, red); }   // blood-red after-images
   // the picture: the last pose melting away, this frame, and the next frame coming in
   const fi = bossFrameInfo(e.anim, e.animT);
   const bl = e.blend > 0 && e.prevAnim ? e.blend / 0.16 : 0;
   if (bl > 0) drawBossSprite(e.prevAnim, e.prevF, cx, feet, e.face, e.alpha * bl, null, pose);
   drawBossSprite(e.anim, fi.f0, cx, feet, e.face, e.alpha * (bl > 0 ? 1 - bl * 0.5 : 1), null, pose);
   if (fi.u > 0.02) drawBossSprite(e.anim, fi.f1, cx, feet, e.face, e.alpha * fi.u, null, pose);
-  // the light inside him: always breathing, and a flash now and then
-  const breath = 0.1 + 0.06 * Math.sin(T * 3.1);
-  const flash = e.inner > 0 ? Math.sin(Math.PI * (1 - e.inner / 0.32)) * 0.75 : 0;
-  drawBossSprite(e.anim, fi.u > 0.5 ? fi.f1 : fi.f0, cx, feet, e.face, (breath + flash + (e.flash > 0 ? 0.8 : 0)) * e.alpha, 'lighter', pose);
-  // small lightning running through his robe
+  // the blood inside him: a red glow that breathes, a pulse now and then, white when he is hit
+  const breath = 0.05 + 0.035 * Math.sin(T * 3.1);
+  const pulse = e.inner > 0 ? Math.sin(Math.PI * (1 - e.inner / 0.32)) * 0.2 : 0;
+  const ff = fi.u > 0.5 ? fi.f1 : fi.f0;
+  const red = bossTinted(e.anim, ff, '#c0102a');
+  if (red) drawBossSprite(e.anim, ff, cx, feet, e.face, (breath + pulse) * e.alpha, 'lighter', pose, red);
+  if (e.flash > 0) drawBossSprite(e.anim, ff, cx, feet, e.face, 0.8 * e.alpha, 'lighter', pose);
+  // veins of blood running through his rags
   ctx.globalCompositeOperation = 'lighter';
   for (const c of e.cracks) {
     const cells = [];
     for (let i = 0; i < c.pts.length - 1; i++) { const [x0, y0] = c.pts[i], [x1, y1] = c.pts[i + 1], n = 6; for (let k = 0; k <= n; k++) cells.push(snap(lerp(x0, x1, k / n)), snap(lerp(y0, y1, k / n) + bob)); }
-    ctx.globalAlpha = e.alpha; fillCells(cells, '#ffffff', PX);
+    ctx.globalAlpha = e.alpha; fillCells(cells, '#ff2a40', PX);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (e.rise > 0) {                              // the surface of the pool he comes out of
+    ctx.restore();
+    ctx.globalAlpha = e.alpha;
+    ctx.fillStyle = '#5e0612'; ctx.beginPath(); ctx.ellipse(cx, MAP.ground + 1, 95, 12, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#d0122c'; ctx.beginPath(); ctx.ellipse(cx, MAP.ground, 70 + 6 * Math.sin(T * 8), 5, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+const bossTintCv = document.createElement('canvas'), bossTintCtx = bossTintCv.getContext('2d');
+function bossTinted(name, f, color) {            // one frame painted in one colour (his blood glow)
+  const s = BOSS_SPRITES[name];
+  if (!s || !s.ready) return null;
+  if (bossTintCv.width !== s.w || bossTintCv.height !== s.h) { bossTintCv.width = s.w; bossTintCv.height = s.h; }
+  const g = bossTintCtx;
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, s.w, s.h);
+  g.drawImage(s.img, f * s.w, 0, s.w, s.h, 0, 0, s.w, s.h);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = color; g.fillRect(0, 0, s.w, s.h);
+  g.globalCompositeOperation = 'source-over';
+  return bossTintCv;
 }
 
 // ---- on the screen (not in the world): black bands, his name, his health bar ----
 function drawBossScreen() {
   const D = bossDir, lb = G.letterbox || 0;
+  if (BLOOD.red > 0.01 && MAP.name === BOSS.map) {   // the hall pulses red (his entrance, his laugh, a heavy blow)
+    const gr = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 200, VIEW_W / 2, VIEW_H / 2, 760);
+    gr.addColorStop(0, `rgba(120,0,16,${0.12 * BLOOD.red})`); gr.addColorStop(1, `rgba(150,0,20,${0.55 * BLOOD.red})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
   if (lb > 0.01) { const h = ev(56 * smooth(lb)); hr(0, 0, VIEW_W, h, '#000000'); hr(0, VIEW_H - h, VIEW_W, h, '#000000'); }
   if (D.title > 0.01) {                          // his name, big, letter after letter
     ctx.save(); ctx.globalAlpha = D.title;
     const n = Math.ceil(BOSS.name.length * D.letter), text = BOSS.name.slice(0, n);
     for (let i = 0; i < 6; i++) { ctx.globalAlpha = D.title * 0.12 * (i + 1); hr(0, VIEW_H - 250 + i * 8, VIEW_W, 8, '#000000'); hr(0, VIEW_H - 74 - (i + 1) * 8, VIEW_W, 8, '#000000'); }   // a dark band behind it, in steps
     ctx.globalAlpha = D.title * 0.75; hr(0, VIEW_H - 202, VIEW_W, 80, '#000000'); ctx.globalAlpha = D.title;
-    setFont(700, 104, F_DISPLAY, 26); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';   // the pixel font: the gothic one made the O look like a V
-    ctx.fillStyle = '#000000'; ctx.fillText(text, VIEW_W / 2 + 6, VIEW_H - 120 + 6);
-    ctx.fillStyle = '#e6ebff'; ctx.fillText(text, VIEW_W / 2, VIEW_H - 120);
-    const w = ev(360 * D.letter);
-    hr(VIEW_W / 2 - w, VIEW_H - 100, w * 2, 2, '#8a93b8');
-    hr(VIEW_W / 2 - 4, VIEW_H - 104, 8, 2, '#e6ebff'); hr(VIEW_W / 2 - 2, VIEW_H - 106, 4, 6, '#e6ebff');
+    setFont(700, 92, F_DISPLAY, 18); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';   // his name, written in blood
+    const by = VIEW_H - 124;
+    ctx.fillStyle = '#000000'; ctx.fillText(text, VIEW_W / 2 + 6, by + 6);
+    const gr = ctx.createLinearGradient(0, by - 70, 0, by + 4);
+    gr.addColorStop(0, '#ff5a6a'); gr.addColorStop(0.35, '#d0122c'); gr.addColorStop(0.75, '#8a0a1c'); gr.addColorStop(1, '#4a0610');
+    ctx.fillStyle = gr; ctx.fillText(text, VIEW_W / 2, by);
+    const tw = ctx.measureText(BOSS.name).width, L = VIEW_W / 2 - tw / 2, R = L + tw * D.letter;
+    const R0 = mulberry32(7);                    // the blood runs down from the letters
+    for (let i = 0; i < 13; i++) {
+      const x = Math.round((L + (i + 0.2 + R0() * 0.6) * tw / 13) / 2) * 2, len = Math.round((8 + R0() * 40) * clamp((D.t - 0.7 - R0() * 0.8) / 1.6, 0, 1)), w = R0() < 0.4 ? 6 : 4;
+      if (x > R || len < 2) continue;
+      hr(x, by - 6, w, len, '#8a0a1c'); hr(x + 2, by - 6, 2, len, '#c0102a');
+      hr(x - 2, by - 6 + len, w + 4, 6, '#8a0a1c'); hr(x, by - 6 + len + 6, w, 2, '#5e0612'); hr(x, by - 6 + len, 2, 2, '#ff5a6a');   // the round drop at its end
+    }
+    const w = ev(380 * D.letter);
+    hr(VIEW_W / 2 - w, VIEW_H - 92, w * 2, 2, '#9a0a1e');
+    hr(VIEW_W / 2 - 4, VIEW_H - 96, 8, 2, '#ff3248'); hr(VIEW_W / 2 - 2, VIEW_H - 98, 4, 6, '#ff3248');
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.restore();
   }
@@ -415,14 +568,14 @@ function drawBossScreen() {
   if (D.phase === 'fight' && e && D.bar > 0) {   // the big health bar, at the top of the screen
     const W = 640, x = ev(VIEW_W / 2 - W / 2), y = 96, a = D.bar;
     ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.5);
-    pxText(BOSS.name, x + 4, y - 6, '#e6ebff', 16, 700, 'left', 6);
-    const pal = ['#3a3f5a', '#8a93b8', '#d8def5', '#ffffff'];
+    pxText(BOSS.name, x + 4, y - 6, '#ff5a6a', 16, 700, 'left', 6);
+    const pal = ['#3e0409', '#8a0a1c', '#d0122c', '#ff5a6a'];
     const fill = Math.min(a, e.hp / e.maxHp), ghost = Math.min(a, e.hpGhost / e.maxHp);
     const b = pxBar(x, y, W, 22, fill, ghost, pal, 0, G.time);
     for (let i = 1; i < 10; i++) hr(b.ix + ev(b.iw * i / 10) - 2, b.iy + b.ih - 4, 2, 4, HC.ink);
     for (const ox of [x - 10, x + W + 2]) {      // a small diamond at each end
       hr(ox + 2, y + 6, 4, 2, HC.ink); hr(ox, y + 8, 8, 6, HC.ink); hr(ox + 2, y + 14, 4, 2, HC.ink);
-      hr(ox + 2, y + 8, 4, 6, '#8a93b8'); hr(ox + 2, y + 8, 2, 2, '#ffffff');
+      hr(ox + 2, y + 8, 4, 6, '#9a0a1e'); hr(ox + 2, y + 8, 2, 2, '#ff5a6a');
     }
     ctx.restore();
   }

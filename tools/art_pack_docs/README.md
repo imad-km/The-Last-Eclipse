@@ -9,7 +9,7 @@ Every character and animation of the game, ready to send to an image AI
 ```
 1_heroes/   alexander, alex
 2_enemies/  axe-knight, shield-knight, archer
-3_boss/     orios
+3_boss/     reaper (THE REAPER)
 4_effects/  orb, vortex, eruption, arrow   (small sprite effects)
 5_world/    the map pictures, the menu picture, and *_COLLISION.png
 manifest.json   every number (frames, sizes, fps, loops, anchors)
@@ -33,8 +33,8 @@ Each character folder contains:
 3. **One horizontal strip** per animation: all frames the same size, side by side.
 4. **Heroes and enemies:** the feet are **12 px above the bottom** of every frame
    (the red line on the contact sheets), and the body is in the middle of the frame.
-5. **ORIOS:** every frame is lined up on his **face** (`face_anchor` ax/ay in
-   manifest.json); his feet are 178 px under his face.
+5. **THE REAPER:** every frame stands on his feet (`anchor` in manifest.json: `feet_y`, and `ax`
+   for the middle of his body), like the heroes.
 6. Same size as now. Exactly 2x bigger is fine too (the game can scale it).
    Another size works as well, but then the numbers in the game must change, and Claude does that.
 7. The **same number of frames** is the easiest. More or fewer frames also work:
@@ -49,7 +49,7 @@ Each character folder contains:
 | **Axe Knight** | idle 4, walk 5, run 4, windup 2, attack 4, hurt 3, dead 6 |
 | **Shield Knight** | idle 4, walk 5, run 3, windup 2, attack 4, hurt 3, dead 11 |
 | **Archer** | idle 4, walk 5, run 4, windup 4, attack 2, hurt 3, dead 6 |
-| **ORIOS** | idle 8, dashStart 1, dash 4, dashEnd 2, jumpStart 2, jumpUp 3, jumpTop 3, jumpLand 4, laugh 10 |
+| **THE REAPER** | idle 9, dashStart 2, dash 9, dashEnd 2, jumpStart 3, jumpUp 2, jumpTop 2, jumpLand 2, laugh 18 |
 
 What each animation shows (the key that plays it, the name of the move)
 is written in `manifest.json` under `"shows"`.
@@ -93,10 +93,10 @@ repairs what the AI got wrong, sets the numbers and tests everything.
   little smaller than the others (`scale` in `js/05-sprites.js`, `size` in `js/05b-heroes.js`).
   The swords that lie on the ground before he takes them are drawn by the game (`FALL_SWORDS`
   in `js/07d-fall.js`): if the new art keeps the sword in his hands, tell Claude.
-- **ORIOS:** strips that follow rule 5 go straight into
-  `assets/sprites/orios/<animation>.png`; write `frames`, `w`, `h`, `ax`, `ay`
+- **THE REAPER:** strips that follow rule 5 go straight into
+  `assets/sprites/reaper/<animation>.png`; write `frames`, `w`, `h`, `ax`, `ay`
   in `BOSS_SPRITES` (`js/07c-boss.js`). New full sheets go to
-  `assets/sprites/orios/source/` and are cut by `tools/orios_cut.py`
+  `assets/sprites/reaper/source/` and are cut by `tools/reaper_cut.py`
   (the rows and frame places are written at its top).
 
 Keep a copy of the old files. If a picture is missing, the game draws a
