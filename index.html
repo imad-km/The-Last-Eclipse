@@ -64,6 +64,14 @@
     <p class="menu-hint select-hint">A D or the arrow keys to choose, Enter to fight, Esc to go back</p>
   </div>
 </div>
+<!-- the black loading screen at the start of a game (js/08e-intro.js) -->
+<div id="gameload" hidden role="status" aria-live="polite">
+  <div class="gameload-box">
+    <p class="gameload-title">Loading...</p>
+    <div class="loading-bar"><span id="gameload-fill"></span></div>
+    <p id="gameload-note" class="gameload-note"></p>
+  </div>
+</div>
 <noscript>This game needs JavaScript.</noscript>
 
 <!-- the game: plain scripts, loaded in this order -->
@@ -78,8 +86,10 @@
 <script src="js/06b-vfx.js"></script>
 <script src="js/07-actors.js"></script>
 <script src="js/07b-alex.js"></script>
+<script src="js/07c-boss.js"></script>
 <script src="js/08-draw.js"></script>
 <script src="js/08d-hud.js"></script>
+<script src="js/08e-intro.js"></script>
 <script src="js/08b-menu.js"></script>
 <script src="js/08c-select.js"></script>
 <script src="js/09-main.js"></script>

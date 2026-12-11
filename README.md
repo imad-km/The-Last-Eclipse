@@ -6,7 +6,8 @@ only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the s
 ## How to run
 
 Open `index.html` in a browser (double click). The main menu appears: choose
-Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight.
+Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight: a black loading
+screen, the map fades in, and a beam of light brings your hero down (`js/08e-intro.js`, times in `INTRO`).
 Settings has the music switch and the enemy difficulty. Multiplayer opens Host and Join
 (both say "Soon" for now).
 
@@ -59,6 +60,7 @@ js/06-effects.js      particles, sword trails, rain
 js/06a-vfx-data.js    the list of all 353 effect pictures (size, frames, speed)
 js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
 js/07-actors.js       Alexander and the enemies (the game rules)
+js/07c-boss.js        ORIOS, the boss of the cave: his arrival, his moves, his effects, his health bar
 js/07b-alex.js        the moves of Alex (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
 js/08-draw.js         draws the world and the characters
 js/08d-hud.js         the HUD: portrait, health, energy, the four ability slots (pixel art)
@@ -81,6 +83,13 @@ tools/fix_sprites.py            repairs AI-made animation frames (see "AI frames
 assets/vfx/                     353 pixel-art effects (PVFX Foundry, CC0), one folder per family
 assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage, enemy death, background, menu music)
 assets/sounds/alex/             the recorded sounds of Alex: README.txt says which Pixabay sound goes in which file
+assets/sounds/orios/            the recorded sounds of ORIOS (optional, see its README.txt)
+assets/sprites/orios/           ORIOS's animations; source/ = the three AI sheets they are cut from
+tools/orios_cut.py              cuts and repairs ORIOS's sheets
+tools/fix_vfx_edges.py          repairs effects whose pictures were cut at the edge (see "Effects cut at the edge")
+tools/make_art_pack.py          builds art-pack/: every character and animation, ready to send to an image AI
+tools/art_pack_docs/            the README.md and PROMPT.txt that go into the art pack
+tools/sprite_data.json          the sprite numbers the art pack is built from
 assets/fonts/                   the two game fonts and their licenses
 ```
 
@@ -129,6 +138,46 @@ assets/fonts/                   the two game fonts and their licenses
   in `ICON_ART` (16 x 16, `#` = colour, `+` = shade) and `ICON_FN`, the numbers and keys in the
   small pixel font `GLYPHS`. The portrait shows the part `face` of each hero (`js/05b-heroes.js`).
   `HUD_STYLE = 'classic'` brings back the first HUD.
+- **ORIOS, the boss of the cave** (`js/07c-boss.js`): two seconds after you enter the cave the
+  ground shakes, a rift opens, he rises, screams, and the view closes in on him while he laughs
+  and his name appears; then his health bar comes in. He hovers, dashes through you, leaps over
+  you and laughs at random moments. For now he does not attack and cannot die (his health stops
+  at 1): `BOSS.canDie = true` changes that. His numbers (health, size, speed, how often he
+  laughs, how long he waits) are in `BOSS`. His pictures were cut from the three AI sheets in
+  `assets/sprites/orios/source/` by `tools/orios_cut.py`, which also repairs them: the black
+  inside his halo and between his arms is made see-through (his face stays black), every frame
+  gets the same size, place and light, and the laugh is put together from the frames where he
+  really laughs (`ANIMS` in that file). His effects are the `boss...` lines of `VFX_USE`.
+  His sounds are made by code until you put recordings in `assets/sounds/orios/` (see its README.txt).
+  His music (`assets/sounds/orios/music.mp3`, "Vordt of the Boreal Valley", trimmed so it loops
+  without a silent gap) starts when he appears and follows Settings > Music, M, pause and restart
+  (`BOSS_MUSIC` in `js/02-audio.js`). His pictures are never still: the frames blend into each other,
+  his robe ripples, he breathes, crouches, stretches, squashes when he lands and leans into his dash
+  (`bossPose` in `js/07c-boss.js`).
+- **ORIOS's laugh**: `laugh.mp3` and `laugh2.mp3` in `assets/sounds/orios/` are the two halves of
+  your long laugh recording, cut at the pause in the middle (2.56 s and 2.01 s, no
+  silence before them). He uses them one after the other. The laugh animation is stretched so it
+  lasts exactly as long as the sound that plays with it: `BOSS.laughs` in `js/07c-boss.js` (sound name
+  and length).
+- **"Ohhh...." after his entrance**: when his name fades, the view goes to your hero by itself (like
+  pressing X): the box says "Ohhh...." and the voice plays, then the fight begins and the keys work
+  again. The words and the sound are `BOSS.react`. Alexander's voice is `sound_X.mp3`; Alex uses
+  `assets/sounds/alex/voice_ohh.mp3` if you add one, otherwise a code-made voice (never Alexander's).
+- **The ruins must be cleared**: in the first map a killed enemy stays dead (also after you die or
+  respawn), and the way to the cave stays sealed (red runes) until every enemy is dead. A skull counter
+  under the HUD shows how many are left; near the sealed way a box says so. When the last one falls,
+  "THE WAY IS OPEN" appears. This is `clear: true` on the map in `js/03-level.js` (remove it to bring
+  back the old rule). R or a new game brings all 8 enemies back.
+- **Effects cut at the edge**: a few effect pictures of the pack were cut at the top or the side (the
+  purple beam of both ultimates ended in a flat line). `tools/fix_vfx_edges.py` makes those frames
+  bigger and lets the light fade out instead: `magic-circle`, `fire-pillar`, `ground-slam`,
+  `shadow-cast`. The old pictures are in `assets/vfx/_original/`, the new sizes in
+  `js/06a-vfx-data.js` (marked "fixed edges").
+- **Art pack (better characters)**: `python tools/make_art_pack.py` writes `../art-pack/Alexander-Art-Pack/`:
+  every character, every animation (strip, single frames, GIF at game speed), a contact sheet and a
+  reference picture of each character, the untouched AI originals, the maps with their collision lines,
+  `manifest.json` with all the numbers, `PROMPT.txt` to paste into the image AI and a README that says
+  how the new pictures go back into the game.
 - **Main menu**: the words are in `index.html` (`#menu`, with `#menu-multi` for Host / Join), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
 - **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,

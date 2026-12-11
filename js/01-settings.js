@@ -12,9 +12,12 @@
 //    js/06-effects.js    particles, sword trails, rain
 //    js/07-actors.js     Alexander and the enemies (the game rules)
 //    js/07b-alex.js      the moves of Alex (L, K, U, I, O)
+//    js/07c-boss.js      ORIOS, the boss of the cave
 //    js/08-draw.js       draws the world, the characters, the HUD
 //    js/08b-menu.js      the main menu and its settings
 //    js/08c-select.js    the hero screen (after Singleplayer)
+//    js/08d-hud.js       the HUD (pixel art)
+//    js/08e-intro.js     the start of a game: loading screen, fade in, the hero arrives
 //    js/09-main.js       keyboard events + the main loop
 //  All files share the same global names, so the order matters.
 // =====================================================================

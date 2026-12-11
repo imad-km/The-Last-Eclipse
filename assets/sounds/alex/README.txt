@@ -38,3 +38,6 @@ And one for Alexander, in assets/sounds (not in this folder):
 A .wav or .ogg works too: then change the end of the name in HERO_FILES (js/02-audio.js).
 Too loud or too soft? Change its "volume" (0 to 1) in HERO_FILES. Silence at the start? Raise "start" (seconds).
 Alex's dash, his hurt sound and the enemy sounds are the same files as Alexander's.
+
+voice_ohh.mp3   Alex says "Ohhh...." when ORIOS appears in the cave (your own recording, optional).
+                Until it is there, a code-made low "oh" is used, never Alexander's voice.

@@ -81,6 +81,25 @@ noscript {
   font-size: 2rem;
 }
 
+/* the black loading screen at the start of a game (js/08e-intro.js); clicks go through to the game */
+#gameload {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: #000;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity .35s;
+}
+#gameload[hidden] { display: none; }
+#gameload.out { opacity: 0; }
+.gameload-box { width: min(420px, 80vw); text-align: center; }
+.gameload-title { margin: 0 0 18px; font-family: var(--display); font-size: 56px; line-height: 1; color: var(--bone); }
+#gameload-fill { display: block; height: 100%; width: 0; background: var(--violet); }
+.gameload-note { margin: 14px 0 0; font-family: var(--body); font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--mist); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

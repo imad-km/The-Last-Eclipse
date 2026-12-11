@@ -20,7 +20,9 @@ const Sfx = (() => {
     skid: 1.1, rockBreak: 0.6, flame: 1, crackle: 3, clang: 1, guardBreak: 0.75, soul: 2.2, rise: 2.2, respawn: 2, arrowStick: 1.1,
     // Alex (js/07b-alex.js) and the hero screen
     alexStepCut: 1.4, alexLance: 1.6, alexMark: 1.3, alexGuard: 1.5, alexCounter: 1.3, alexRift: 0.9,
-    alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4,
+    alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4, heroSpawn: 1.2,
+    // ORIOS, the boss of the cave (js/07c-boss.js)
+    bossQuake: 1.3, bossRise: 1.1, bossScream: 1.2, bossLaugh: 1.5, bossLaugh2: 1.5, bossCharge: 1.2, bossDash: 1.3, bossLand: 1.2, bossHit: 1.1,
   };
   let level = 1;
 
@@ -54,6 +56,7 @@ const Sfx = (() => {
   const HERO_FILES = {
     alexander: {
       heroSelect:   { src: 'select_alexander.mp3', volume: 0.6, start: 0 },   // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 02"
+      bossReact:    { src: 'sound_X.mp3', volume: 1, start: 0.1 },              // "Ohhh...." when ORIOS appears: his own X voice
     },
     alex: {
       heroSelect:   { src: 'alex/select.mp3',    volume: 0.6,  start: 0 },    // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 01"
@@ -66,6 +69,7 @@ const Sfx = (() => {
       alexUltStart: { src: 'alex/ult_start.mp3', volume: 0.55, start: 0 },    // O, he vanishes              Pixabay: "Battle Start"
       alexUltEnd:   { src: 'alex/ult_end.mp3',   volume: 0.6,  start: 0 },    // O, the last blow            Pixabay: "A massive axe impact hitting metal (2)"
       emote:        { src: 'alex/voice_X.mp3',   volume: 1,    start: 0, own: true },   // X, his voice (your own recording)
+      bossReact:    { src: 'alex/voice_ohh.mp3', volume: 1,    start: 0, own: true },   // "Ohhh...." when ORIOS appears (your own recording; until then a code-made voice)
     },
   };
   for (const id in HERO_FILES) for (const k in HERO_FILES[id]) {   // loaded like FILES, but a missing file only means "not yet"
@@ -82,6 +86,26 @@ const Sfx = (() => {
     a.src = SOUND_DIR + f.src; f.pool.push(a);
   }
   let heroFiles = null;                      // the HERO_FILES of the hero being played
+  // ---- recorded sounds of ORIOS (assets/sounds/orios/, see its README.txt) ----
+  // Missing files are fine: the code-made sound with the same name plays.
+  const EXTRA_FILES = {
+    bossLaugh:  { src: 'orios/laugh.mp3',  volume: 0.85, start: 0 },    // his laugh (2.6 s, cut from your recording: the start of it)
+    bossLaugh2: { src: 'orios/laugh2.mp3', volume: 0.85, start: 0 },    // his second laugh (2 s, the middle of it); the two take turns
+    bossQuake:  { src: 'orios/quake.mp3',  volume: 0.7,  start: 0 },    // the earthquake before he comes
+    bossScream: { src: 'orios/spawn.mp3',  volume: 0.75, start: 0 },    // the moment he appears
+    bossDash:   { src: 'orios/dash.mp3',   volume: 0.6,  start: 0 },    // his dash
+    bossLand:   { src: 'orios/land.mp3',   volume: 0.6,  start: 0 },    // he lands after a jump
+  };
+  for (const k in EXTRA_FILES) {
+    const f = EXTRA_FILES[k]; f.pool = []; f.next = 0; f.ok = typeof Audio !== 'undefined';
+    if (!f.ok) continue;
+    const done = trackAsset(SOUND_DIR + f.src);
+    const a = new Audio(); a.preload = 'auto';
+    a.addEventListener('error', () => { f.ok = false; done(true); }, { once: true });
+    a.addEventListener('canplaythrough', () => { done(true); for (let i = 0; i < 2; i++) { const b = new Audio(); b.preload = 'auto'; b.src = a.src; f.pool.push(b); } }, { once: true });
+    setTimeout(() => done(true), 8000);
+    a.src = SOUND_DIR + f.src; f.pool.push(a);
+  }
   const MUSIC = { src: 'sound_background.mp3', volume: 0.32 };      // background loop, medium volume
   const MENU_MUSIC = { src: 'Great_Grey_Wolf_Sif.mp3', volume: 0.4 };   // the main menu (if this file is missing, the menu plays MUSIC instead)
   let unlocked = false;                      // browsers allow sound only after the first click or key
@@ -117,6 +141,38 @@ const Sfx = (() => {
     menuTrack.addEventListener('error', () => { menuTrack = null; done(true); if (menuWanted) playMenuMusic(true); }, { once: true });   // no such file: not an error, the menu uses MUSIC
     setTimeout(() => done(true), 8000);
     menuTrack.src = SOUND_DIR + MENU_MUSIC.src;
+  }
+  // ---- ORIOS's music: starts when he appears, loops, fades away when you leave ----
+  const BOSS_MUSIC = { src: 'orios/music.mp3', volume: 0.5 };          // "Vordt of the Boreal Valley", trimmed so it loops without a silent gap
+  let bossTrack = null, bossWanted = false, bossFade = 0;
+  if (typeof Audio !== 'undefined') {
+    bossTrack = new Audio(); bossTrack.preload = 'auto'; bossTrack.loop = true; bossTrack.volume = 0;
+    const done = trackAsset(SOUND_DIR + BOSS_MUSIC.src);
+    bossTrack.addEventListener('canplaythrough', () => done(true), { once: true });
+    bossTrack.addEventListener('error', () => { bossTrack = null; done(true); }, { once: true });
+    setTimeout(() => done(true), 8000);
+    bossTrack.src = SOUND_DIR + BOSS_MUSIC.src;
+  }
+  function bossMusicFade(to, sec, then) {    // the volume glides to "to" in "sec" seconds
+    if (!bossTrack) return;
+    clearInterval(bossFade);
+    const from = bossTrack.volume, t0 = performance.now();
+    bossFade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / (sec * 1000));
+      if (bossTrack) bossTrack.volume = clamp(from + (to - from) * k, 0, 1);
+      if (k >= 1) { clearInterval(bossFade); bossFade = 0; if (then) then(); }
+    }, 40);
+  }
+  function bossMusicApply() {                // plays if he is there, the music is on, the sound is not muted and the game runs
+    if (!bossTrack) return;
+    const on = bossWanted && musicOn && !muted && G.mode === 'play';
+    if (on) {
+      if (bossTrack.paused) { try { const pr = bossTrack.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+      bossMusicFade(BOSS_MUSIC.volume, 1.5);
+    } else if (!bossTrack.paused) {
+      if (bossWanted) { clearInterval(bossFade); try { bossTrack.pause(); } catch (e) {} }   // pause / mute: stop at once, go on later
+      else bossMusicFade(0, 1.2, () => { if (!bossWanted && bossTrack) { try { bossTrack.pause(); bossTrack.currentTime = 0; } catch (e) {} } });
+    }
   }
   let mapMusic = true, fadeTimer = 0;        // mapMusic: false on a map without music (the cave)
   function stopMusicFade() { if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = 0; } if (music) music.volume = MUSIC.volume; }
@@ -248,6 +304,22 @@ const Sfx = (() => {
     const g = ac.createGain(); env(g, t0, a, o.gain * level, o.dur - a);
     n.connect(g); route(g, o);
     osc.start(t0); osc.stop(t0 + o.dur + 0.05);
+  }
+  // a voice: a buzzing tone shaped by three formants (the "ah" of a laugh), with vibrato and breath
+  function voice(o) {
+    const t0 = ac.currentTime + (o.t || 0), dur = o.dur;
+    const osc = ac.createOscillator(); osc.type = o.type || 'sawtooth';
+    osc.frequency.setValueAtTime(o.f0, t0); osc.frequency.exponentialRampToValueAtTime(o.f1 || o.f0 * 0.86, t0 + dur);
+    const vib = ac.createOscillator(); vib.frequency.value = o.vib || 6.5;
+    const vg = ac.createGain(); vg.gain.value = o.f0 * (o.vibDepth || 0.025); vib.connect(vg); vg.connect(osc.frequency);
+    const g = ac.createGain(); env(g, t0, o.a || 0.014, o.gain * level, dur);
+    for (const [f, q, amp] of [[o.F1 || 760, 7, 1], [o.F2 || 1180, 9, 0.55], [o.F3 || 2600, 11, 0.22]]) {
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+      const ga = ac.createGain(); ga.gain.value = amp * 4; osc.connect(bp); bp.connect(ga); ga.connect(g);
+    }
+    route(g, o);
+    osc.start(t0); osc.stop(t0 + dur + 0.05); vib.start(t0); vib.stop(t0 + dur + 0.05);
+    noise({ t: o.t, dur: dur * 0.8, a: 0.01, gain: o.gain * 0.12, type: 'bandpass', f0: 1700, q: 1.3, pan: o.pan, rev: o.rev });
   }
   function bell(f, gain, t, pan) {
     [1, 2.0, 2.76, 4.07, 5.4, 6.8].forEach((m, i) => tone({ t: t || 0, type: 'sine', f0: f * m, dur: 3.4 / (1 + i * 0.6), a: 0.004, gain: gain / (1 + i * 0.9), rev: 0.8, pan }));
@@ -455,6 +527,11 @@ const Sfx = (() => {
       [392, 587.3, 784].forEach((f, i) => tone({ t: i * 0.09, type: 'sine', f0: f, dur: 0.7, a: 0.01, gain: 0.06, rev: 0.8 }));
       noise({ dur: 0.5, a: 0.3, gain: 0.06, type: 'highpass', f0: 5000, q: 0.5, rev: 0.5 });
     },
+    bossReact() {                                // "Ohhh...." when ORIOS appears (Alexander uses sound_X.mp3, Alex his own file or this): a low, falling "oh"
+      voice({ f0: 150, f1: 104, dur: 1.25, a: 0.12, gain: 0.13, F1: 470, F2: 820, F3: 2500, vib: 5, vibDepth: 0.02, rev: 0.55 });
+      voice({ t: 0.02, f0: 75, f1: 52, dur: 1.2, a: 0.14, gain: 0.05, F1: 420, F2: 760, vib: 4, rev: 0.5 });
+      noise({ dur: 1.0, a: 0.25, gain: 0.025, type: 'bandpass', f0: 600, f1: 380, q: 1.5, rev: 0.4 });
+    },
     emote() {                                    // X (only heard if sound_X.mp3 is missing): a low sigh
       tone({ type: 'sine', f0: 230, f1: 150, dur: 0.7, a: 0.08, gain: 0.12, lp: 900, rev: 0.4 });
       noise({ dur: 0.6, a: 0.1, gain: 0.04, type: 'bandpass', f0: 700, f1: 400, q: 2, rev: 0.3 });
@@ -506,6 +583,59 @@ const Sfx = (() => {
       noise({ dur: 0.08, gain: 0.5, type: 'highpass', f0: 3200, q: 0.5 });
       bell(130.81, 0.14);
     },
+    // ---- ORIOS (until his recorded files are in assets/sounds/orios) ----
+    bossQuake() {                                // the cave shakes: a long deep rumble, stones crumbling
+      noise({ dur: 3.2, a: 0.4, gain: 0.9, type: 'lowpass', f0: 110, f1: 60, q: 0.7, rev: 0.4 });
+      tone({ type: 'sine', f0: 34, f1: 28, dur: 3.2, a: 0.5, gain: 0.5, trem: 9 });
+      noise({ t: 0.3, dur: 2.6, a: 0.3, gain: 0.3, type: 'bandpass', f0: 260, f1: 140, q: 1.2, rev: 0.5 });
+      for (let i = 0; i < 14; i++) noise({ t: 0.2 + rand(0, 2.8), dur: rand(0.04, 0.1), gain: rand(0.06, 0.16), type: 'bandpass', f0: rand(500, 2400), q: 3, rev: 0.3, pan: rand(-0.8, 0.8) });
+    },
+    bossRise() {                                 // something comes up from below: a rising rush and a cold choir
+      noise({ dur: 1.3, a: 1.1, gain: 0.35, type: 'bandpass', f0: 180, f1: 3200, q: 1.6, rev: 0.6 });
+      [220, 233.08, 329.63, 349.23].forEach((f, i) => tone({ t: 0.2 + i * 0.06, type: 'sine', f0: f, dur: 2.2, a: 0.7, gain: 0.045, rev: 0.95, trem: 5 + i }));
+    },
+    bossScream() {                               // he appears: a ghost's scream, high, then low
+      voice({ f0: 620, f1: 280, dur: 1.1, a: 0.06, gain: 0.16, F1: 900, F2: 1650, F3: 3000, vib: 9, vibDepth: 0.05, rev: 0.9 });
+      voice({ f0: 155, f1: 70, dur: 1.2, a: 0.08, gain: 0.14, F1: 420, F2: 900, vib: 5, rev: 0.8 });
+      noise({ dur: 0.9, a: 0.05, gain: 0.25, type: 'bandpass', f0: 2600, f1: 900, q: 1.5, rev: 0.7 });
+    },
+    bossLaugh(pan) {                             // his laugh: "ha ha ha ha", falling, with a deep second voice and an echo
+      let t = 0.02;
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const last = i === n - 1, f = 235 - i * 13 + rand(-5, 5), d = last ? 0.5 : 0.11 + rand(0, 0.03);
+        voice({ t, f0: f, f1: f * (last ? 0.62 : 0.84), dur: d, gain: 0.2, F1: 780, F2: 1200, vib: 7, pan, rev: 0.75 });
+        voice({ t, f0: f / 2, f1: f * (last ? 0.3 : 0.4), dur: d, gain: 0.12, F1: 520, F2: 950, vib: 5, pan, rev: 0.6 });
+        voice({ t: t + 0.19, f0: f * 1.01, f1: f * 0.8, dur: d, gain: 0.05, F1: 780, F2: 1200, pan: -(pan || 0) - 0.4, rev: 1 });   // the echo in the cave
+        t += d + 0.065 + rand(0, 0.03);
+      }
+    },
+    bossLaugh2(pan) { R.bossLaugh(pan); },       // used only if laugh2.mp3 is missing
+    bossCharge() {                               // he gathers himself before a dash
+      noise({ dur: 0.35, a: 0.3, gain: 0.25, type: 'bandpass', f0: 600, f1: 3600, q: 2.5, rev: 0.4 });
+      tone({ type: 'sine', f0: 880, f1: 1760, dur: 0.35, a: 0.3, gain: 0.04, rev: 0.7 });
+    },
+    bossDash() {                                 // the dash: a cold rush of air
+      noise({ dur: 0.5, a: 0.03, gain: 0.5, type: 'bandpass', f0: 500, f1: 3400, ft: 0.12, f2: 400, q: 1, rev: 0.4 });
+      voice({ f0: 330, f1: 220, dur: 0.35, a: 0.05, gain: 0.05, F1: 600, F2: 1000, rev: 0.8 });
+    },
+    bossLand() {                                 // he comes down: a heavy thump, stones
+      tone({ type: 'sine', f0: 100, f1: 30, dur: 0.7, gain: 0.8, rev: 0.4 });
+      noise({ dur: 0.6, gain: 0.5, type: 'lowpass', f0: 1200, f1: 120, q: 0.8, rev: 0.5 });
+      for (let i = 0; i < 6; i++) noise({ t: 0.08 + i * 0.06 + rand(0, 0.04), dur: 0.05, gain: 0.12, type: 'bandpass', f0: rand(600, 2000), q: 3 });
+    },
+    bossHit(pan) {                               // a blade through a ghost: a cold ring
+      tone({ type: 'sine', f0: 1320, f1: 990, dur: 0.4, gain: 0.06, pan, rev: 0.8 });
+      noise({ dur: 0.15, gain: 0.12, type: 'highpass', f0: 4000, q: 0.5, pan, rev: 0.5 });
+    },
+    heroSpawn(id) {                              // the hero appears at the start of a game: light falls, then the impact
+      noise({ dur: 0.9, a: 0.8, gain: 0.25, type: 'bandpass', f0: 400, f1: 4200, q: 1.6, rev: 0.6 });
+      [293.66, 440, 587.33].forEach((f, i) => tone({ t: 0.1 + i * 0.07, type: 'sine', f0: id === 'alex' ? f * 1.06 : f, dur: 1.6, a: 0.6, gain: 0.045, rev: 0.95 }));
+      tone({ t: 0.85, type: 'sine', f0: 130, f1: 34, dur: 0.8, gain: 0.85, rev: 0.4 });
+      noise({ t: 0.85, dur: 0.6, gain: 0.55, type: 'lowpass', f0: 1800, f1: 120, q: 0.8, rev: 0.5 });
+      noise({ t: 0.85, dur: 0.1, gain: 0.4, type: 'highpass', f0: 3000, q: 0.5 });
+      bell(146.83, 0.1, 0.9);
+    },
     heroSelect(id) {                             // the hero screen: a blade leaves its sheath
       noise({ dur: 0.35, a: 0.02, gain: 0.22, type: 'bandpass', f0: 2600, f1: 5200, q: 3, rev: 0.3 });
       tone({ t: 0.25, type: 'triangle', f0: id === 'alex' ? 1760 : 1320, dur: 0.6, gain: 0.05, rev: 0.7 });
@@ -519,10 +649,18 @@ const Sfx = (() => {
       if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.03);
       if (muted) for (const k in FILES) for (const a of FILES[k].pool) { try { a.pause(); } catch (e) {} }
       playMusic(!muted && G.mode === 'play');
+      bossMusicApply();
       return muted;
     },
+    bossMusic(on) {                                          // js/07c-boss.js: he appeared (true) / he is gone (false)
+      if (!!on === bossWanted && (!on || (bossTrack && !bossTrack.paused))) return;
+      bossWanted = !!on;
+      if (on && bossTrack) { try { bossTrack.currentTime = 0; } catch (e) {} bossTrack.volume = 0; }
+      bossMusicApply();
+    },
+    bossMusicPlaying: () => !!bossTrack && !bossTrack.paused,
     music: playMusic,
-    setMusic(v) { musicOn = !!v; if (!musicOn) { playMusic(false); if (menuTrack) { try { menuTrack.pause(); } catch (e) {} } } else if (G.mode === 'play') playMusic(true); else if (inMenu()) playMenuMusic(menuWanted); },   // only the music, not the effects
+    setMusic(v) { musicOn = !!v; if (!musicOn) { playMusic(false); if (menuTrack) { try { menuTrack.pause(); } catch (e) {} } } else if (G.mode === 'play') playMusic(true); else if (inMenu()) playMenuMusic(menuWanted); bossMusicApply(); },   // only the music, not the effects
     menuMusic: playMenuMusic,
     mapMusic: setMapMusic,
     mapMusicOn: () => mapMusic,
@@ -530,7 +668,7 @@ const Sfx = (() => {
     musicPlaying: () => !!music && !music.paused,
     files: FILES,
     isMuted: () => muted,
-    pause(p) { playMusic(!p); if (!ac) return; try { (p ? ac.suspend() : ac.resume()).catch(() => {}); } catch (e) {} },
+    pause(p) { playMusic(!p); bossMusicApply(); if (!ac) return; try { (p ? ac.suspend() : ac.resume()).catch(() => {}); } catch (e) {} },
     context: () => ac,
     setAmbient(v) { ambLevel = v; if (ac) { ambBus.gain.cancelScheduledValues(ac.currentTime); ambBus.gain.setTargetAtTime(v, ac.currentTime, 0.05); } },   // 0 = no rain/wind, 0.42 = default
     output: () => master,
@@ -550,6 +688,7 @@ const Sfx = (() => {
     const hf = heroFiles && heroFiles[fk];
     if (hf && playEntry(hf)) return;                                     // this hero's own recorded file
     if (hf && hf.own) { if (ac) { try { level = LEVEL[k] || 1; R[k](...a); } catch (e) {} } return; }
+    if (EXTRA_FILES[fk] && playEntry(EXTRA_FILES[fk])) return;           // ORIOS's recorded files
     if (SILENCED_BY[k] && fileReady(SILENCED_BY[k])) return;             // a recorded file already covers this moment
     if (playFile(fk)) return;                                            // a recorded file, if there is one
     if (!ac) return;

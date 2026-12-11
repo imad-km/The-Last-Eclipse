@@ -61,9 +61,12 @@ function drawDebug() {                            // G: show the collision on to
   ctx.strokeStyle = '#ff6666'; for (const e of enemies) if (!e.dead) ctx.strokeRect(e.x, e.y, e.w, e.h);
 }
 function drawExitHints() {                        // small arrows that show the way to the next map, when Alexander is near
+  const sealed = foesLeft() > 0;
+  G.sealNear = 0;
   for (const ex of MAP.exits || []) {
     if (ex.hint === false) continue;
     const near = clamp(1 - (ex.x - pcx()) / 560, 0, 1) * clamp(1 - Math.abs(pfeet() - ex.feet) / 260, 0, 1);
+    if (sealed) { drawExitSeal(ex, near); continue; }
     if (near <= 0.02 || G.travel) continue;
     const x0 = Math.min(ex.x + 4, (MAP.w || WORLD_W) - 46), y0 = ex.feet - 52;
     for (let i = 0; i < 3; i++) {                 // three > that light up one after the other
@@ -72,6 +75,19 @@ function drawExitHints() {                        // small arrows that show the 
       for (let k = 0; k < 4; k++) { ctx.fillRect(x0 + i * 13 + k * 2, y0 - 8 + k * 2, 3, 3); ctx.fillRect(x0 + i * 13 + k * 2, y0 + 6 - k * 2, 3, 3); }
     }
   }
+}
+function drawExitSeal(ex, near) {                 // the way is sealed: a wall of red runes, and how many enemies are left
+  const T = G.time, x = Math.round(Math.min(ex.x + 14, (MAP.w || WORLD_W) - 24) / 2) * 2, foot = ex.feet;
+  const a = 0.55 + 0.45 * near;
+  for (let i = 0; i < 9; i++) {                   // runes stacked one above the other, flickering
+    const y = foot - 12 - i * 14, f = 0.5 + 0.5 * Math.sin(T * 4 + i * 1.7);
+    ctx.globalAlpha = a * (0.45 + 0.55 * f) * (1 - i / 11);
+    ctx.fillStyle = i % 2 ? '#d23a45' : '#9e1c2b';
+    ctx.fillRect(x - 4, y - 4, 8, 2); ctx.fillRect(x - 2, y - 8, 4, 10); ctx.fillRect(x + (i % 2 ? 2 : -4), y - 8, 2, 2);
+  }
+  ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#ff6070'; ctx.fillRect(x - 1, foot - 132, 2, 130);
+  ctx.globalAlpha = 1;
+  G.sealNear = Math.max(G.sealNear || 0, near);   // the HUD shows the message (js/08d-hud.js)
 }
 function drawShadow(o) {                          // a soft dark spot under the feet
   if (!o.onGround) return;
@@ -98,6 +114,7 @@ function drawShrine(s) {                          // checkpoint: a stone with a 
 
 // ---- Alexander: his sprite animation, or a code-drawn figure if a picture is missing ----
 function drawAlexander() {
+  if (player.hidden) return;                      // not arrived yet (js/08e-intro.js)
   const p = player, cx = pcx(), fy = pfeet(), T = G.time, st = p.state, t = p.t;
   if (p.blink > 0 && Math.floor(T * 28) % 2 === 0) ctx.globalAlpha = 0.4;
   if (p.alpha !== undefined && p.alpha < 1) ctx.globalAlpha *= p.alpha;   // Alex fades into the dark during his ultimate
@@ -201,7 +218,7 @@ function drawAlexander() {
 function drawEmoteBubble() {                      // X: the words over Alexander's head, written letter by letter
   const p = player;
   if (p.state !== 'emote') return;
-  const t = p.t, text = HERO.emoteText || EMOTE.text, n = clamp(Math.floor((t - 0.1) / 0.06), 0, text.length);
+  const t = p.t, text = p.emoteLine || HERO.emoteText || EMOTE.text, n = clamp(Math.floor((t - 0.1) / 0.06), 0, text.length);
   const a = clamp(t / 0.12, 0, 1) * clamp((EMOTE.time - t) / 0.15, 0, 1);
   if (a <= 0.01) return;
   setFont(600, 11, F_BODY, 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -230,6 +247,7 @@ function drawEnemyHp(e) {                         // small health bar after a hi
   ctx.globalAlpha = 1;
 }
 function drawEnemy(e) {
+  if (e.boss) { drawBoss(e); return; }            // ORIOS (js/07c-boss.js)
   const d = e.d, sp = enemySprite(e, e.dead ? 'dead' : e.anim);
   if (!sp) { drawEnemyByCode(e); return; }
   const cx = e.x + e.w / 2, fy = e.y + e.h, k = d.spriteScale || 1;
@@ -467,8 +485,9 @@ function render() {
   const cy = Math.round(clamp(cam.y + cam.sy, -14, (MAP.h || WORLD_H) - VIEW_H + 14) * SS) / SS;
   const p = player;
   const z = G.zoom;                                // X: the view goes close to Alexander (1 = normal)
-  if (z > 1.001) {                                 // the point in the middle of the zoomed view: his chest, kept far enough from the screen edges
-    const fx = clamp(pcx() - cx, VIEW_W / 2 / z, VIEW_W - VIEW_W / 2 / z), fy = clamp(p.y + p.h * 0.3 - cy, VIEW_H / 2 / z, VIEW_H - VIEW_H / 2 / z);
+  if (z > 1.001) {                                 // the point in the middle of the zoomed view: his chest (or G.zoomAt: the boss), kept far enough from the screen edges
+    const zx = G.zoomAt ? G.zoomAt.x : pcx(), zy = G.zoomAt ? G.zoomAt.y : p.y + p.h * 0.3;
+    const fx = clamp(zx - cx, VIEW_W / 2 / z, VIEW_W - VIEW_W / 2 / z), fy = clamp(zy - cy, VIEW_H / 2 / z, VIEW_H - VIEW_H / 2 / z);
     ctx.setTransform(SS * z, 0, 0, SS * z, SS * (VIEW_W / 2 - fx * z), SS * (VIEW_H / 2 - fy * z));
     G.viewX0 = cx + fx - VIEW_W / 2 / z; G.viewX1 = cx + fx + VIEW_W / 2 / z; G.viewY0 = cy + fy - VIEW_H / 2 / z;   // the part of the map that is on screen now
   } else { G.viewX0 = cx; G.viewX1 = cx + VIEW_W; G.viewY0 = cy; }
@@ -483,10 +502,10 @@ function render() {
   if (G.eclipse > 0.01) { ctx.fillStyle = `rgba(4,2,9,${0.5 * G.eclipse})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   ctx.save(); ctx.translate(-cx, -cy);
   for (const e of enemies) if (!e.dead) drawShadow(e);
-  if (p.state !== 'dead') drawShadow(p);
+  if (p.state !== 'dead' && !p.hidden) drawShadow(p);
   drawVfx(true);                                  // pixel effects that lie on the ground behind everybody
   for (const e of enemies) drawEnemy(e);
-  drawGhosts(); drawAlexander(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble();
+  drawGhosts(); drawAlexander(); drawIntroWorld(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble();
   ctx.restore();
 
   drawFogBand(MAP.fogY || 418, 0.26, 1.1, 14, cx);
@@ -507,7 +526,8 @@ function render() {
 
   if (G.mode === 'title') drawTitle();
   else {
-    drawHUD();
+    if (!G.cutscene && !(G.introLock && player.hidden)) drawHUD();   // no HUD while ORIOS makes his entrance, or before the hero arrives
+    drawBossScreen();
     if (p.state === 'dead') drawCenterText('Fallen', 'the moon calls you back', clamp((p.t - 0.5) / 0.6, 0, 1));
     if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }
   }

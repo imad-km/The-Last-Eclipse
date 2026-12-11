@@ -37,6 +37,8 @@ function menuPage(page) {                         // 'main' (the first list), 's
 }
 function showMenu() {
   G.mode = 'menu'; clearInput();
+  Sfx.bossMusic(false);                           // ORIOS's music stops in the menu
+  introAbort();
   menuSoon.textContent = '';
   menuEl.hidden = false;
   menuPage(false);
