@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------------
 // 8b. MAIN MENU  (the #menu box in index.html, styled in css/style.css)
 //    Singleplayer  opens the hero screen (js/08c-select.js), then starts a new game
-//    Multiplayer   opens Host / Join (both only say "Soon" for now)
+//    Multiplayer   opens Host / Join (js/08f-net.js: the lobby on the server)
 //    Settings      music on / off, enemies easy / medium / hard
 //    Exit          does nothing (a web page cannot close itself)
 //    The choices live in SETTINGS (js/01-settings.js) and are remembered.
@@ -36,10 +36,13 @@ function menuPage(page) {                         // 'main' (the first list), 's
   menuEl.dataset.back = '';
 }
 function showMenu() {
+  if (typeof profileOk === 'function' && !profileOk()) { showProfile(); return; }   // the first time: your name and player ID (js/08f-net.js)
+  if (typeof NET !== 'undefined' && NET.on) { netSendRaw({ t: 'leave' }); netEnd(); netClose(); }   // leaving a multiplayer game
   G.mode = 'menu'; clearInput();
   Sfx.bossMusic(false);                           // ORIOS's music stops in the menu
   introAbort();
   menuSoon.textContent = '';
+  if (typeof netHide === 'function') { netHide(); profileEl.hidden = true; menuProfileShow(); }
   menuEl.hidden = false;
   menuPage(false);
   Sfx.setMusic(SETTINGS.music); Sfx.menuMusic(true);     // the menu has its own music (MENU_MUSIC in js/02-audio.js)
@@ -54,8 +57,8 @@ menuEl.addEventListener('click', e => {
   switch (b.dataset.act) {
     case 'single':   showSelect(); break;                                // the hero screen (js/08c-select.js), then a new game
     case 'multi':    menuPage('multi'); break;                             // Host / Join
-    case 'host':     menuSaySoon(b); break;                                // not ready yet
-    case 'join':     menuSaySoon(b); break;
+    case 'host':     netHost(); break;                                     // a new room (js/08f-net.js)
+    case 'join':     netJoinPage(); break;                                 // type the room ID of a friend
     case 'settings': menuPage('settings'); break;
     case 'back':     menuEl.dataset.back = menuMulti.hidden ? 'settings' : 'multi'; menuPage('main'); break;
     case 'exit':     break;                                               // nothing happens, on purpose

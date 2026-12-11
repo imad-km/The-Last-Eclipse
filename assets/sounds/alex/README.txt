@@ -41,3 +41,6 @@ Alex's dash, his hurt sound and the enemy sounds are the same files as Alexander
 
 voice_ohh.mp3   Alex says "Ohhh...." when ORIOS appears in the cave (your own recording, optional).
                 Until it is there, a code-made low "oh" is used, never Alexander's voice.
+
+voice_fall.mp3  Alex cries "Aaaaaa" when the ground of the cave breaks under him (your own recording, optional).
+                Until it is there, a code-made cry is used, never Alexander's voice.

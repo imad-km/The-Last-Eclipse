@@ -1,8 +1,9 @@
 'use strict';
 // ---------------------------------------------------------------------
-// 7c. ORIOS  (the boss of the cave)
-//    Two seconds after you enter the cave the ground starts to shake, the
-//    cave cracks open and ORIOS rises from a rift, screams, and the view
+// 7c. ORIOS  (the boss at the bottom of the abyss)
+//    In the cave the ground breaks and the hero falls into ORIOS's hall
+//    (js/07d-fall.js). Two seconds after he gets up the ground starts to shake, the
+//    hall cracks open and ORIOS rises from a rift, screams, and the view
 //    closes in on him while he laughs and his name appears. Then the view
 //    goes to your hero, who says "Ohhh...." by himself (the X scene). Then his big
 //    health bar comes in and he moves: he hovers, dashes through you,
@@ -13,14 +14,14 @@
 // ---------------------------------------------------------------------
 const BOSS = {
   name: 'ORIOS',
-  map: 'cave',                 // where he lives
-  spawnDelay: 2,               // seconds after you arrive
-  spawnX: 900,                 // where he rises (middle of his body)
+  map: 'lair',                 // where he lives: the hall at the bottom of the abyss (it was the cave)
+  spawnDelay: 2,               // seconds after the hero has got up from his fall
+  spawnX: 880,                 // where he rises (middle of his body), in front of the throne
   hp: 1500, canDie: false,
   scale: 1,                    // size of his pictures on screen (1 = as cut: about twice Alexander)
   faceToFeet: 178,             // pixels from his face to the ground under him (in the pictures)
   hover: 5,                    // how high he bobs while he floats
-  arena: [215, 1265],          // he stays between these x (the cave wall is on the left)
+  arena: [90, 1190],           // he stays between these x (the rubble on both sides)
   dashSpeed: 1350, dashTime: 0.7,
   jumpTime: 0.9, jumpGravity: 2100,
   laughEvery: [7, 13],         // seconds between two laughs (random in between)
@@ -73,7 +74,7 @@ function bossEntity() {
 function bossUpdateDirector(dt) {               // called every step (js/09-main.js)
   if (MAP.name !== BOSS.map) { if (bossDir.phase !== 'none') bossReset(); return; }
   const D = bossDir;
-  if (D.phase === 'none') { D.phase = 'wait'; D.t = 0; }
+  if (D.phase === 'none') { if (fallBusy()) return; D.phase = 'wait'; D.t = 0; }   // the hero is still falling or getting up
   D.t += dt;
   if (D.phase === 'wait' && D.t >= BOSS.spawnDelay) { D.phase = 'quake'; D.t = 0; G.cutscene = true; Sfx.bossQuake(); }
   if (D.phase === 'quake') {
@@ -148,10 +149,11 @@ function bossSetAnim(e, a) {                     // a new animation: it blends i
   e.anim = a; e.animT = 0;
 }
 const bossCx = e => e.x + e.w / 2;
-function bossFacePlayer(e) { const d = pcx() - bossCx(e); if (Math.abs(d) > 10) e.face = d > 0 ? 1 : -1; }
+function bossTX(e) { return NET.on && NET.host ? netNearestX(bossCx(e)) : pcx(); }   // multiplayer: the nearest player (js/08f-net.js)
+function bossFacePlayer(e) { const d = bossTX(e) - bossCx(e); if (Math.abs(d) > 10) e.face = d > 0 ? 1 : -1; }
 function bossClampX(x) { return clamp(x, BOSS.arena[0], Math.min(BOSS.arena[1], (MAP.w || WORLD_W) - 20)); }
 function bossThink(e) {                          // what next?
-  const dx = pcx() - bossCx(e), dist = Math.abs(dx), r = Math.random();
+  const dx = bossTX(e) - bossCx(e), dist = Math.abs(dx), r = Math.random();
   if (e.laughCd <= 0 && r < 0.5) { bossStart(e, 'laugh'); return; }
   if (dist > 380) { if (r < 0.55) bossStartDash(e); else bossStartJump(e); }
   else if (r < 0.5) bossStartJump(e); else bossStartDash(e);
@@ -159,7 +161,7 @@ function bossThink(e) {                          // what next?
 function bossStartDash(e) {
   bossFacePlayer(e);
   const dir = e.face;
-  let target = bossClampX(pcx() + dir * rand(220, 330));            // right through you, to your other side
+  let target = bossClampX(bossTX(e) + dir * rand(220, 330));            // right through you, to your other side
   if (Math.abs(target - bossCx(e)) < 200) target = bossClampX(bossCx(e) - dir * 420);   // no room: away from you
   e.target = target; e.face = sign(target - bossCx(e)) || dir;
   bossStart(e, 'dashStart'); Sfx.bossCharge();
@@ -167,7 +169,7 @@ function bossStartDash(e) {
 }
 function bossStartJump(e) {
   bossFacePlayer(e);
-  e.target = bossClampX(pcx() + rand(-70, 70));
+  e.target = bossClampX(bossTX(e) + rand(-70, 70));
   bossStart(e, 'jumpStart');
 }
 function bossLaughSound(e, i, pan) {              // plays laugh i, and makes the laugh animation last exactly as long
@@ -194,7 +196,7 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
     case 'appear': e.alpha = Math.min(1, e.t / 0.6); if (!e.appeared) { e.appeared = true; vfx('bossPortal', bossCx(e), ground + 4, { scale: 3, back: true }); } if (e.t >= 0.6) { bossStart(e, 'idle'); e.next = 1; } break;
     case 'idle': {
       bossFacePlayer(e);
-      const dx = pcx() - bossCx(e), dist = Math.abs(dx), dir = sign(dx) || 1;
+      const dx = bossTX(e) - bossCx(e), dist = Math.abs(dx), dir = sign(dx) || 1;
       const want = dist < 220 ? -dir * 80 : dist > 440 ? dir * 90 : 0;     // he keeps a cruel distance
       e.vx = approach(e.vx, want, 300 * dt);
       e.next -= dt;
@@ -266,7 +268,9 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
   if (cx < lo) { e.x = lo - e.w / 2; e.vx = Math.max(0, e.vx); }
   if (cx > hi) { e.x = hi - e.w / 2; e.vx = Math.min(0, e.vx); }
   if (e.state !== 'jumpAir') { e.y = ground - e.h; e.onGround = true; }
-  // always alive with light: flashes inside him, small lightning in his robe, motes rising
+  bossAlive(e, dt);
+}
+function bossAlive(e, dt) {                      // always alive with light: flashes inside him, small lightning in his robe, motes rising
   e.innerNext -= dt;
   if (e.innerNext <= 0) { e.inner = 0.32; e.innerNext = rand(0.45, 1.5); }
   e.inner = Math.max(0, e.inner - dt);

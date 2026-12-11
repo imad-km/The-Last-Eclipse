@@ -98,6 +98,10 @@ const VFX_USE = {
   bossDashBurst:  'movement/air-dash-burst',      // the start of his dash
   bossLandRing:   'impacts/shockwave-ring',       // he lands after a jump
   bossLaughRing:  'arcane/dispel',                // his laugh shakes the air
+  // the fall into the abyss (js/07d-fall.js)
+  fallCrater:     'impacts/crater-impact_slate',   // he hits the stone of the hall
+  fallRing:       'impacts/shockwave-ring_void',
+  fallBoom:       'explosions/shadow-explosion',
 };
 
 // effects that always play on the map: [effect, x, y, { scale, alpha, front: true = over the characters }]
@@ -119,6 +123,11 @@ MAPS.cave.ambient = [
   ['ambient/rising-embers_crimson', 133, 400, { scale: 2, alpha: 0.8 }],
 ];
 MAPS.cave.fires = [{ x: 133, y: 400, reach: 420 }];
+MAPS.lair.ambient = [                                                         // the hall of ORIOS: violet sparks around the throne, mist on the floor
+  ['ambient/magic-motes', 640, 600, { scale: 3, alpha: 0.7 }],
+  ['ambient/magic-motes', 300, 640, { scale: 2, alpha: 0.5, shift: 0.5 }], ['ambient/magic-motes', 1000, 640, { scale: 2, alpha: 0.5, shift: 0.2 }],
+];
+MAPS.lair.fires = [];
 
 const vfxSheets = {};            // every effect picture loaded so far
 const vfxList = [];              // effects playing right now

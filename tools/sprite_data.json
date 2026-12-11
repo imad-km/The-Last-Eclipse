@@ -93,6 +93,48 @@
     "src": "alexander/emote.png",
     "frames": 1,
     "scale": 0.3722
+   },
+   "fallStart": {
+    "src": "alexander/fallStart.png",
+    "frames": 3,
+    "fps": 9,
+    "loop": false,
+    "scale": 0.82
+   },
+   "fallSpin": {
+    "src": "alexander/fallSpin.png",
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "scale": 0.82
+   },
+   "fallLoop": {
+    "src": "alexander/fallLoop.png",
+    "frames": 4,
+    "fps": 8,
+    "pingpong": true,
+    "scale": 0.82
+   },
+   "fallImpact": {
+    "src": "alexander/fallImpact.png",
+    "frames": 7,
+    "fps": 12,
+    "loop": false,
+    "scale": 0.82
+   },
+   "fallLie": {
+    "src": "alexander/fallLie.png",
+    "frames": 5,
+    "fps": 5,
+    "loop": false,
+    "scale": 0.82
+   },
+   "fallGetUp": {
+    "src": "alexander/fallGetUp.png",
+    "frames": 12,
+    "fps": 8,
+    "loop": false,
+    "scale": 0.82
    }
   },
   "alex": {
@@ -237,6 +279,53 @@
     "frames": 2,
     "fps": 2,
     "scale": 1.06
+   },
+   "fallStart": {
+    "src": "alex/fallStart.png",
+    "frames": 1,
+    "fps": 1,
+    "loop": false,
+    "size": 0.98,
+    "scale": 1.0388
+   },
+   "fallSpin": {
+    "src": "alex/fallSpin.png",
+    "frames": 2,
+    "fps": 8,
+    "loop": false,
+    "size": 0.98,
+    "scale": 1.0388
+   },
+   "fallLoop": {
+    "src": "alex/fallLoop.png",
+    "frames": 2,
+    "fps": 6,
+    "size": 0.98,
+    "scale": 1.0388
+   },
+   "fallImpact": {
+    "src": "alex/fallImpact.png",
+    "frames": 3,
+    "fps": 10,
+    "loop": false,
+    "size": 0.98,
+    "scale": 1.0388
+   },
+   "fallLie": {
+    "src": "alex/fallLie.png",
+    "frames": 2,
+    "fps": 3,
+    "loop": false,
+    "size": 0.98,
+    "scale": 1.0388
+   },
+   "fallGetUp": {
+    "src": "alex/fallGetUp.png",
+    "frames": 10,
+    "fps": 8,
+    "loop": false,
+    "size": 0.98,
+    "scale": 1.0388
    }
   }
  },
@@ -539,6 +628,25 @@
      0,
      190,
      0
+    ]
+   ],
+   "platforms": []
+  },
+  "lair": {
+   "pictures": [
+    [
+     "assets/map/lair.png",
+     0,
+     0,
+     1280,
+     720
+    ]
+   ],
+   "floors": [
+    [
+     0,
+     1280,
+     650
     ]
    ],
    "platforms": []

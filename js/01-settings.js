@@ -81,7 +81,7 @@ function loadSettings() {
   } catch (e) {}
 }
 function saveSettings() { try { localStorage.setItem('alexander.settings', JSON.stringify(SETTINGS)); } catch (e) {} }
-function diff() { return DIFFICULTY[SETTINGS.difficulty] || DIFFICULTY.medium; }
+function diff() { const n = typeof NET !== 'undefined' && NET.on && NET.diff ? NET.diff : SETTINGS.difficulty; return DIFFICULTY[n] || DIFFICULTY.medium; }   // multiplayer: the leader's choice
 loadSettings();
 
 // J - light combo (3 hits). Times are in seconds from the start of the swing.

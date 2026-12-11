@@ -481,6 +481,7 @@ function drawCenterText(big, small, alpha) {
 function render() {
   ctx.setTransform(SS, 0, 0, SS, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (fallRender()) return;                        // the fall through the abyss is a scene of its own (js/07d-fall.js)
   const cx = Math.round(clamp(cam.x + cam.sx, -14, (MAP.w || WORLD_W) - VIEW_W + 14) * SS) / SS;   // the screen may shake a little past the edge
   const cy = Math.round(clamp(cam.y + cam.sy, -14, (MAP.h || WORLD_H) - VIEW_H + 14) * SS) / SS;
   const p = player;
@@ -496,16 +497,17 @@ function render() {
   ctx.save(); ctx.translate(-cx, -cy);
   drawVfxAmbient(false);                          // candle flames, the fire in the brazier
   drawExitHints();
+  drawFallBack();                                 // the cracks and the hole of the cave, the crater in the hall (js/07d-fall.js)
   for (const s of shrines) drawShrine(s);
   if (G.debug) drawDebug();
   ctx.restore();
   if (G.eclipse > 0.01) { ctx.fillStyle = `rgba(4,2,9,${0.5 * G.eclipse})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   ctx.save(); ctx.translate(-cx, -cy);
   for (const e of enemies) if (!e.dead) drawShadow(e);
-  if (p.state !== 'dead' && !p.hidden) drawShadow(p);
+  if (p.state !== 'dead' && !p.hidden && !fallAirborne()) drawShadow(p);
   drawVfx(true);                                  // pixel effects that lie on the ground behind everybody
   for (const e of enemies) drawEnemy(e);
-  drawGhosts(); drawAlexander(); drawIntroWorld(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble();
+  drawGhosts(); drawPeers(); drawAlexander(); drawFallFront(); drawIntroWorld(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble(); drawNameTags();   // drawPeers / drawNameTags: the other players and the names in multiplayer (js/08f-net.js)
   ctx.restore();
 
   drawFogBand(MAP.fogY || 418, 0.26, 1.1, 14, cx);
@@ -530,5 +532,6 @@ function render() {
     drawBossScreen();
     if (p.state === 'dead') drawCenterText('Fallen', 'the moon calls you back', clamp((p.t - 0.5) / 0.6, 0, 1));
     if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }
+    drawNetScreen();                              // multiplayer: messages, the game menu, a lost connection (js/08f-net.js)
   }
 }

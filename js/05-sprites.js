@@ -33,6 +33,13 @@ const SPRITES = {
   hurt:       { src: 'alexander/hurt.png',       frames: 1 },
   dead:       { src: 'alexander/dead.png',       frames: 5, fps: 7,    loop: false },
   emote:      { src: 'alexander/emote.png',      frames: 1, scale: 0.3722 },            // X: one big picture (it is shown zoomed), "scale" brings it to his normal size
+  // the fall into the abyss (js/07d-fall.js), cut from your sheet by tools/fall_cut.py; scale: the sheet is drawn bigger than his other pictures
+  fallStart:  { src: 'alexander/fallStart.png',  frames: 3,  fps: 9,  loop: false, scale: 0.82 },   // the ground breaks: he loses his balance (and his sword)
+  fallSpin:   { src: 'alexander/fallSpin.png',   frames: 6,  fps: 12, loop: false, scale: 0.82 },   // he turns over in the air
+  fallLoop:   { src: 'alexander/fallLoop.png',   frames: 4,  fps: 8,  pingpong: true, scale: 0.82 }, // falling head first
+  fallImpact: { src: 'alexander/fallImpact.png', frames: 7,  fps: 12, loop: false, scale: 0.82 },   // the crash (his sword lands next to him in the last frame)
+  fallLie:    { src: 'alexander/fallLie.png',    frames: 5,  fps: 5,  loop: false, scale: 0.82 },   // he lies there, dizzy
+  fallGetUp:  { src: 'alexander/fallGetUp.png',  frames: 12, fps: 8,  loop: false, scale: 0.82 },   // he gets up and takes his sword
 };
 // effect pictures that are not the character himself
 const FX_SPRITES = {
@@ -106,7 +113,7 @@ function drawSpriteAt(s, f, x, y, face, scale, centered, rot) {
   if (rot) ctx.rotate(rot);
   ctx.imageSmoothingEnabled = scale * SS < 1 || !!rot;            // enlarged pixels stay sharp
   if (centered) ctx.drawImage(s.img, f * fw, 0, fw, fh, -dw / 2, -dh / 2, dw, dh);
-  else ctx.drawImage(s.img, f * fw, 0, fw, fh, -dw / 2, -dh + SPRITE_FOOT * scale, dw, dh);
+  else ctx.drawImage(s.img, f * fw, 0, fw, fh, -dw / 2, -dh + (s.foot || SPRITE_FOOT) * scale, dw, dh);   // s.foot: a strip whose feet line is not 12 px above the bottom
   ctx.restore();
   ctx.imageSmoothingEnabled = true;
 }

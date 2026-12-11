@@ -21,6 +21,7 @@
   <div class="menu-panel">
     <h1 class="menu-title">Alexander</h1>
     <p class="menu-sub">Knight of the Blood Moon</p>
+    <p id="menu-profile" class="menu-profile"><span class="mp-name"></span> <span class="mp-uid"></span> <button type="button" class="menu-chip">Change</button></p>
     <nav id="menu-main" class="menu-list" aria-label="Main menu">
       <button type="button" data-act="single">Singleplayer</button>
       <button type="button" data-act="multi">Multiplayer <span id="menu-soon" class="menu-soon" role="status" aria-live="polite"></span></button>
@@ -64,6 +65,56 @@
     <p class="menu-hint select-hint">A D or the arrow keys to choose, Enter to fight, Esc to go back</p>
   </div>
 </div>
+<!-- your name and player ID, asked the first time (js/08f-net.js) -->
+<div id="profile" class="net-screen" hidden>
+  <form id="profile-form" class="net-panel" autocomplete="off" novalidate>
+    <h2 class="net-title">Who are you?</h2>
+    <label class="net-label" for="profile-name">Your name</label>
+    <input id="profile-name" class="net-input" maxlength="16" spellcheck="false" placeholder="Enter your name">
+    <p class="net-label">Your player ID</p>
+    <p id="profile-uid" class="net-uid"></p>
+    <p id="profile-err" class="net-err" role="alert"></p>
+    <div class="net-actions"><button type="submit" class="select-btn select-go">Continue</button></div>
+  </form>
+</div>
+<!-- multiplayer: Join, the progress bar, the lobby (js/08f-net.js) -->
+<div id="net" class="net-screen" hidden>
+  <div id="net-join" class="net-panel" hidden>
+    <h2 class="net-title">Join a room</h2>
+    <label class="net-label" for="join-code">Room ID</label>
+    <input id="join-code" class="net-input net-code" maxlength="5" spellcheck="false" autocomplete="off" placeholder="ABCDE">
+    <p id="join-err" class="net-err" role="alert"></p>
+    <div class="net-actions">
+      <button type="button" id="join-back" class="select-btn">Back</button>
+      <button type="button" id="join-go" class="select-btn select-go">Join</button>
+    </div>
+  </div>
+  <div id="net-wait" class="net-panel" hidden role="status" aria-live="polite">
+    <h2 id="wait-title" class="net-title">Connecting...</h2>
+    <div class="loading-bar"><span id="wait-fill"></span></div>
+    <p id="wait-note" class="net-note"></p>
+    <div class="net-actions"><button type="button" id="wait-cancel" class="select-btn">Cancel</button></div>
+  </div>
+  <div id="net-lobby" class="net-panel lobby-panel" hidden>
+    <h2 class="net-title">Lobby</h2>
+    <p class="lobby-code">Room ID <b id="lobby-code"></b> <button type="button" id="lobby-copy" class="menu-chip">Copy</button></p>
+    <table class="lobby-table">
+      <thead><tr><th>#</th><th>Hero</th><th>Name</th><th>Player ID</th><th>Status</th></tr></thead>
+      <tbody id="lobby-rows"></tbody>
+    </table>
+    <p class="lobby-hero">Your hero
+      <button type="button" id="hero-prev" class="menu-chip" aria-label="Previous hero">&#9664;</button>
+      <span id="lobby-hero-name"></span>
+      <button type="button" id="hero-next" class="menu-chip" aria-label="Next hero">&#9654;</button>
+    </p>
+    <p id="lobby-note" class="net-note" role="status" aria-live="polite"></p>
+    <div class="net-actions">
+      <button type="button" id="lobby-leave" class="select-btn">Leave</button>
+      <button type="button" id="lobby-main" class="select-btn select-go">Ready</button>
+    </div>
+    <p id="lobby-ping" class="net-ping"></p>
+  </div>
+</div>
 <!-- the black loading screen at the start of a game (js/08e-intro.js) -->
 <div id="gameload" hidden role="status" aria-live="polite">
   <div class="gameload-box">
@@ -87,11 +138,13 @@
 <script src="js/07-actors.js"></script>
 <script src="js/07b-alex.js"></script>
 <script src="js/07c-boss.js"></script>
+<script src="js/07d-fall.js"></script>
 <script src="js/08-draw.js"></script>
 <script src="js/08d-hud.js"></script>
 <script src="js/08e-intro.js"></script>
 <script src="js/08b-menu.js"></script>
 <script src="js/08c-select.js"></script>
+<script src="js/08f-net.js"></script>
 <script src="js/09-main.js"></script>
 </body>
 </html>

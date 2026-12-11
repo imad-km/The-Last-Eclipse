@@ -43,8 +43,15 @@ const ALEX_SPRITES = {
   hurt:       { src: 'alex/hurt.png',       frames: 3, fps: 10, loop: false },
   dead:       { src: 'alex/dead.png',       frames: 4, fps: 6,  loop: false },
   emote:      { src: 'alex/emote.png',      frames: 2, fps: 2 },                    // X
+  // the fall into the abyss (js/07d-fall.js), cut from your sheet by tools/fall_cut.py; size: that sheet is drawn a little bigger
+  fallStart:  { src: 'alex/fallStart.png',  frames: 1,  fps: 1,  loop: false, size: 0.98 },   // the ground breaks: his swords fly out of his hands
+  fallSpin:   { src: 'alex/fallSpin.png',   frames: 2,  fps: 8,  loop: false, size: 0.98 },   // he turns over in the air
+  fallLoop:   { src: 'alex/fallLoop.png',   frames: 2,  fps: 6,  size: 0.98 },                // falling head first
+  fallImpact: { src: 'alex/fallImpact.png', frames: 3,  fps: 10, loop: false, size: 0.98 },   // the crash
+  fallLie:    { src: 'alex/fallLie.png',    frames: 2,  fps: 3,  loop: false, size: 0.98 },   // he lies there
+  fallGetUp:  { src: 'alex/fallGetUp.png',  frames: 10, fps: 8,  loop: false, size: 0.98 },   // he gets up and takes his two swords
 };
-for (const k in ALEX_SPRITES) ALEX_SPRITES[k].scale = ALEX_SCALE;
+for (const k in ALEX_SPRITES) ALEX_SPRITES[k].scale = ALEX_SCALE * (ALEX_SPRITES[k].size || 1);
 
 const HEROES = {
   alexander: {

@@ -23,6 +23,8 @@ const Sfx = (() => {
     alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4, heroSpawn: 1.2,
     // ORIOS, the boss of the cave (js/07c-boss.js)
     bossQuake: 1.3, bossRise: 1.1, bossScream: 1.2, bossLaugh: 1.5, bossLaugh2: 1.5, bossCharge: 1.2, bossDash: 1.3, bossLand: 1.2, bossHit: 1.1,
+    // the fall into the abyss (js/07d-fall.js)
+    fallRumble: 1.3, fallCrack: 1.2, fallBreak: 1.3, fallScream: 1.5, fallWind: 1.1, fallImpact: 1.4, fallSword: 1.1,
   };
   let level = 1;
 
@@ -57,6 +59,7 @@ const Sfx = (() => {
     alexander: {
       heroSelect:   { src: 'select_alexander.mp3', volume: 0.6, start: 0 },   // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 02"
       bossReact:    { src: 'sound_X.mp3', volume: 1, start: 0.1 },              // "Ohhh...." when ORIOS appears: his own X voice
+      fallScream:   { src: 'scream_fall.mp3', volume: 1, start: 0, own: true },  // "Aaaaaa" when the ground breaks (your own recording; until then a code-made voice)
     },
     alex: {
       heroSelect:   { src: 'alex/select.mp3',    volume: 0.6,  start: 0 },    // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 01"
@@ -70,6 +73,7 @@ const Sfx = (() => {
       alexUltEnd:   { src: 'alex/ult_end.mp3',   volume: 0.6,  start: 0 },    // O, the last blow            Pixabay: "A massive axe impact hitting metal (2)"
       emote:        { src: 'alex/voice_X.mp3',   volume: 1,    start: 0, own: true },   // X, his voice (your own recording)
       bossReact:    { src: 'alex/voice_ohh.mp3', volume: 1,    start: 0, own: true },   // "Ohhh...." when ORIOS appears (your own recording; until then a code-made voice)
+      fallScream:   { src: 'alex/voice_fall.mp3', volume: 1,   start: 0, own: true },   // "Aaaaaa" when the ground breaks (your own recording; until then a code-made voice)
     },
   };
   for (const id in HERO_FILES) for (const k in HERO_FILES[id]) {   // loaded like FILES, but a missing file only means "not yet"
@@ -95,6 +99,11 @@ const Sfx = (() => {
     bossScream: { src: 'orios/spawn.mp3',  volume: 0.75, start: 0 },    // the moment he appears
     bossDash:   { src: 'orios/dash.mp3',   volume: 0.6,  start: 0 },    // his dash
     bossLand:   { src: 'orios/land.mp3',   volume: 0.6,  start: 0 },    // he lands after a jump
+    // the fall into the abyss (assets/sounds/fall/, see its README.txt)
+    fallRumble: { src: 'fall/rumble.mp3',  volume: 0.7,  start: 0 },    // the cave shakes before the ground breaks
+    fallBreak:  { src: 'fall/break.mp3',   volume: 0.75, start: 0 },    // the ground gives way
+    fallWind:   { src: 'fall/wind.mp3',    volume: 0.6,  start: 0 },    // the wind of the fall through the abyss
+    fallImpact: { src: 'fall/impact.mp3',  volume: 0.8,  start: 0 },    // he crashes into the hall
   };
   for (const k in EXTRA_FILES) {
     const f = EXTRA_FILES[k]; f.pool = []; f.next = 0; f.ok = typeof Audio !== 'undefined';
@@ -263,6 +272,12 @@ const Sfx = (() => {
     g.gain.linearRampToValueAtTime(peak, t0 + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + Math.max(0.01, d));
   }
+  function envHold(g, t0, a, peak, hold, end, rel) {   // rises, stays (going to peak * end), then fades out
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + a);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, peak * end), t0 + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + hold + Math.max(0.02, rel));
+  }
   function route(node, o) {
     let n = node;
     if (o.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); n.connect(p); n = p; }
@@ -277,7 +292,8 @@ const Sfx = (() => {
     f.frequency.setValueAtTime(o.f0, t0);
     if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t0 + (o.ft || o.dur));
     if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t0 + o.dur);
-    const g = ac.createGain(); env(g, t0, a, o.gain * level * (f.type === 'highpass' ? 1 : NOISE_BOOST), o.dur - a);
+    const g = ac.createGain(), pk = o.gain * level * (f.type === 'highpass' ? 1 : NOISE_BOOST);
+    if (o.hold) envHold(g, t0, a, pk, o.hold, o.end === undefined ? 0.8 : o.end, o.dur - a - o.hold); else env(g, t0, a, pk, o.dur - a);
     src.connect(f); f.connect(g); route(g, o);
     src.start(t0, Math.random() * 2); src.stop(t0 + o.dur + 0.05);
   }
@@ -309,17 +325,21 @@ const Sfx = (() => {
   function voice(o) {
     const t0 = ac.currentTime + (o.t || 0), dur = o.dur;
     const osc = ac.createOscillator(); osc.type = o.type || 'sawtooth';
-    osc.frequency.setValueAtTime(o.f0, t0); osc.frequency.exponentialRampToValueAtTime(o.f1 || o.f0 * 0.86, t0 + dur);
+    osc.frequency.setValueAtTime(o.f0, t0);
+    if (o.fpath) for (const [ft, fv] of o.fpath) osc.frequency.exponentialRampToValueAtTime(fv, t0 + ft);   // the pitch follows a path: [[seconds, Hz], ...]
+    else osc.frequency.exponentialRampToValueAtTime(o.f1 || o.f0 * 0.86, t0 + dur);
     const vib = ac.createOscillator(); vib.frequency.value = o.vib || 6.5;
     const vg = ac.createGain(); vg.gain.value = o.f0 * (o.vibDepth || 0.025); vib.connect(vg); vg.connect(osc.frequency);
-    const g = ac.createGain(); env(g, t0, o.a || 0.014, o.gain * level, dur);
+    const g = ac.createGain();
+    if (o.hold) envHold(g, t0, o.a || 0.014, o.gain * level, o.hold, o.end === undefined ? 0.6 : o.end, dur - (o.a || 0.014) - o.hold);
+    else env(g, t0, o.a || 0.014, o.gain * level, dur);
     for (const [f, q, amp] of [[o.F1 || 760, 7, 1], [o.F2 || 1180, 9, 0.55], [o.F3 || 2600, 11, 0.22]]) {
       const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
       const ga = ac.createGain(); ga.gain.value = amp * 4; osc.connect(bp); bp.connect(ga); ga.connect(g);
     }
     route(g, o);
     osc.start(t0); osc.stop(t0 + dur + 0.05); vib.start(t0); vib.stop(t0 + dur + 0.05);
-    noise({ t: o.t, dur: dur * 0.8, a: 0.01, gain: o.gain * 0.12, type: 'bandpass', f0: 1700, q: 1.3, pan: o.pan, rev: o.rev });
+    noise({ t: o.t, dur: dur * 0.8, a: 0.01, gain: o.gain * 0.12, type: 'bandpass', f0: 1700, q: 1.3, pan: o.pan, rev: o.rev, hold: o.hold ? o.hold * 0.8 : 0, end: 0.5 });
   }
   function bell(f, gain, t, pan) {
     [1, 2.0, 2.76, 4.07, 5.4, 6.8].forEach((m, i) => tone({ t: t || 0, type: 'sine', f0: f * m, dur: 3.4 / (1 + i * 0.6), a: 0.004, gain: gain / (1 + i * 0.9), rev: 0.8, pan }));
@@ -627,6 +647,49 @@ const Sfx = (() => {
     bossHit(pan) {                               // a blade through a ghost: a cold ring
       tone({ type: 'sine', f0: 1320, f1: 990, dur: 0.4, gain: 0.06, pan, rev: 0.8 });
       noise({ dur: 0.15, gain: 0.12, type: 'highpass', f0: 4000, q: 0.5, pan, rev: 0.5 });
+    },
+    // ---- the fall into the abyss (js/07d-fall.js), until the files of assets/sounds/fall are there ----
+    fallRumble() {                               // the cave starts to shake: deep rumble, stones grinding
+      noise({ dur: 2.6, a: 0.5, hold: 1.4, end: 1, gain: 0.8, type: 'lowpass', f0: 90, f1: 60, q: 0.7, rev: 0.4 });
+      tone({ type: 'sine', f0: 31, f1: 27, dur: 2.6, a: 0.6, gain: 0.45, trem: 8 });
+      noise({ t: 0.4, dur: 2.0, a: 0.6, gain: 0.25, type: 'bandpass', f0: 220, f1: 160, q: 1.2, rev: 0.5 });
+      for (let i = 0; i < 12; i++) noise({ t: 0.2 + rand(0, 2.0), dur: rand(0.04, 0.09), gain: rand(0.05, 0.13), type: 'bandpass', f0: rand(500, 2200), q: 3, rev: 0.3, pan: rand(-0.8, 0.8) });
+    },
+    fallCrack(pan) {                             // the stone splits: a dry crack
+      noise({ dur: 0.16, a: 0.002, gain: 0.55, type: 'bandpass', f0: 2600, f1: 700, q: 1.2, pan, rev: 0.45 });
+      tone({ type: 'triangle', f0: 190, f1: 55, dur: 0.25, gain: 0.3, pan, rev: 0.3 });
+      for (let i = 0; i < 4; i++) noise({ t: 0.03 + i * 0.035 + rand(0, 0.02), dur: 0.03, gain: 0.18, type: 'bandpass', f0: rand(1500, 3800), q: 4, pan });
+    },
+    fallBreak() {                                // the ground gives way: a huge crack, then everything crumbles down
+      noise({ dur: 0.3, a: 0.002, gain: 0.9, type: 'bandpass', f0: 1800, f1: 260, q: 0.8, rev: 0.6 });
+      tone({ type: 'sine', f0: 75, f1: 26, dur: 1.2, gain: 0.9, rev: 0.4 });
+      noise({ t: 0.05, dur: 1.8, a: 0.02, gain: 0.75, type: 'lowpass', f0: 900, f1: 90, q: 0.7, rev: 0.6 });
+      for (let i = 0; i < 22; i++) noise({ t: 0.08 + rand(0, 1.6), dur: rand(0.03, 0.09), gain: rand(0.08, 0.2), type: 'bandpass', f0: rand(400, 2600), q: 3, rev: 0.4, pan: rand(-0.9, 0.9) });
+    },
+    fallScream(kind) {                           // "Aaaaaaa": a long cry that rises, holds and falls away (kind 1 = Alex, a younger voice)
+      const b = kind ? 1.3 : 1;
+      const path = [[0.25, 196 * b], [0.9, 206 * b], [1.8, 182 * b], [2.9, 128 * b]];
+      voice({ f0: 150 * b, fpath: path, dur: 2.9, a: 0.09, hold: 2.1, end: 0.55, gain: 0.2, F1: 820, F2: 1240, F3: 2650, vib: 6, vibDepth: 0.035, rev: 0.6 });
+      voice({ f0: 75 * b, fpath: path.map(([t, f]) => [t, f / 2]), dur: 2.9, a: 0.1, hold: 2.0, end: 0.5, gain: 0.08, F1: 620, F2: 1050, vib: 5, rev: 0.5 });
+      voice({ t: 0.35, f0: 196 * b, fpath: [[0.6, 205 * b], [1.5, 180 * b], [2.6, 125 * b]], dur: 2.6, a: 0.3, hold: 1.6, end: 0.4, gain: 0.04, F1: 820, F2: 1240, pan: -0.4, rev: 1 });   // the echo in the abyss
+    },
+    fallWind() {                                 // falling through the abyss: the rush of the air
+      noise({ dur: 3.6, a: 0.5, hold: 2.5, end: 1, gain: 0.5, type: 'bandpass', f0: 320, f1: 1300, q: 0.8, rev: 0.25 });
+      noise({ dur: 3.6, a: 0.8, hold: 2.3, end: 1.2, gain: 0.14, type: 'highpass', f0: 2400, q: 0.5 });
+      tone({ type: 'sine', f0: 42, f1: 55, dur: 3.6, a: 0.7, gain: 0.25, trem: 13 });
+    },
+    fallImpact() {                               // he crashes into the stone of the hall
+      tone({ type: 'sine', f0: 95, f1: 24, dur: 1.0, gain: 1, rev: 0.45 });
+      noise({ dur: 0.3, a: 0.002, gain: 0.8, type: 'bandpass', f0: 1600, f1: 220, q: 0.8, rev: 0.6 });
+      noise({ t: 0.02, dur: 1.3, a: 0.01, gain: 0.7, type: 'lowpass', f0: 1300, f1: 90, q: 0.7, rev: 0.6 });
+      tone({ type: 'triangle', f0: 620, f1: 410, dur: 0.22, gain: 0.08, rev: 0.4 });   // his armor on the stone
+      for (let i = 0; i < 14; i++) noise({ t: 0.05 + rand(0, 0.9), dur: rand(0.03, 0.08), gain: rand(0.08, 0.2), type: 'bandpass', f0: rand(500, 2600), q: 3, rev: 0.4, pan: rand(-0.8, 0.8) });
+    },
+    fallSword(pan) {                             // his sword falls on the stone
+      tone({ type: 'triangle', f0: 1250, f1: 1180, dur: 0.5, gain: 0.07, pan, rev: 0.6 });
+      tone({ type: 'sine', f0: 1880, f1: 1820, dur: 0.35, gain: 0.04, pan, rev: 0.6 });
+      noise({ dur: 0.06, gain: 0.25, type: 'highpass', f0: 3000, q: 0.6, pan });
+      noise({ t: 0.12, dur: 0.04, gain: 0.12, type: 'highpass', f0: 3400, q: 0.6, pan });
     },
     heroSpawn(id) {                              // the hero appears at the start of a game: light falls, then the impact
       noise({ dur: 0.9, a: 0.8, gain: 0.25, type: 'bandpass', f0: 400, f1: 4200, q: 1.6, rev: 0.6 });

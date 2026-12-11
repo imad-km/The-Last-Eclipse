@@ -102,11 +102,29 @@ const CAVE = {                 // the second map: one picture as big as the scre
   embers: { x: 133, y: 394 },
   moon: null,                  // no moon down here
   spawn: { x: 290, y: 610 },
-  enemies: [],                 // nobody lives here
+  enemies: [],                 // nobody lives here: in the middle the ground breaks (js/07d-fall.js)
   exits: [],                   // no way out
   rain: false, music: false, ambience: 0.07, quiet: true, fogY: 430,
 };
-const MAPS = { ruins: Object.assign({}, MAP), cave: CAVE };
+// the third map: the hall of ORIOS, at the bottom of the abyss under the cave. You do not walk there:
+// in the middle of the cave the ground breaks and the hero falls down (js/07d-fall.js, numbers in FALL)
+const LAIR = {
+  name: 'lair', w: 1280, h: 720,
+  sky: 'assets/map/lair.png',
+  pictures: [['assets/map/lair.png', 0, 0, 1280, 720]],
+  drawH: 720, ground: 650,
+  floors: [
+    [0, 1280, 650],            // the old paving in front of the throne
+  ],
+  platforms: [],
+  lights: [[640, 560, 300, '150,70,255', 0.1], [640, 470, 120, '190,120,255', 0.08]],   // the violet mist around the throne
+  moon: null,
+  spawn: { x: 420, y: 650 },   // where he gets up again after he falls (FALL.landX)
+  enemies: [],                 // only ORIOS lives here (js/07c-boss.js)
+  exits: [],                   // no way out
+  rain: false, music: false, ambience: 0.05, quiet: true, fogY: 560,
+};
+const MAPS = { ruins: Object.assign({}, MAP), cave: CAVE, lair: LAIR };
 const FIRST_MAP = 'ruins';
 let MAP_COLS = COLS;                                // how many columns the map in use has
 function useMap(name) {                             // MAP becomes MAPS[name]: the rest of the game always reads MAP

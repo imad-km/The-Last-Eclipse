@@ -257,13 +257,14 @@ function perfectDodge() {                         // dashing through an attack g
   Sfx.perfect(); G.slow = 0.28; fxPerfect();
 }
 function respawnPlayer() {
-  resetPlayer(false); spawnEnemies(); bossAfterRespawn();
+  resetPlayer(false);
+  if (!NET.on) { spawnEnemies(); bossAfterRespawn(); }  // in multiplayer the world goes on for the others
   shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; vfxClear(); alexClear();
   updateCamera(0, true);
   fxRespawn();
 }
 function restartGame() {
-  G.travel = null; bossReset(); introAbort();
+  G.travel = null; bossReset(); introAbort(); fallReset();
   if (MAP.name !== FIRST_MAP) setMap(FIRST_MAP);  // a new game always starts on the first map
   for (const s of shrines) s.lit = false;
   player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;
@@ -272,6 +273,7 @@ function restartGame() {
   G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0; G.banner = null; G.sealMsg = 0;
   G.slain = {}; G.opened = {};                    // a new game: every enemy is back
   spawnEnemies();
+  netPlace();                                     // multiplayer: next to the others (js/08f-net.js)
   updateCamera(0, true);
   resetWeather();
 }
@@ -293,6 +295,7 @@ function checkExits() {                           // is Alexander standing in an
   for (const ex of MAP.exits) {
     if (pcx() >= ex.x && pfeet() <= ex.feet + 8 && MAPS[ex.to]) {
       if (foesLeft() > 0) { G.sealMsg = 0.4; return; }          // sealed: every enemy must die first
+      if (NET.on) { if (NET.host) netTravel(ex); else netAskExit(); return; }   // multiplayer: everybody goes together (the leader decides)
       startTravel(ex); return;
     }
   }
@@ -321,6 +324,7 @@ function arriveAt(name) {                         // Alexander appears on the ne
   spawnEnemies();
   shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear(); alexClear();
   G.hitstop = 0; G.slow = 0; G.eclipse = 0;
+  netPlace();                                     // multiplayer: next to the others
   updateCamera(0, true);
   resetWeather();
 }
@@ -344,6 +348,7 @@ function updatePlayer(dt) {
   if (p.hpGhost > p.hp) p.hpGhost = Math.max(p.hp, p.hpGhost - 45 * dt); else p.hpGhost = p.hp;
   if (p.state !== 'dead') gainEnergy(CFG.energyRegen * dt);
   p.t += dt;
+  if (p.state === 'fallScene') { fallPlayerStep(dt); return; }   // the fall into the abyss moves him by itself (js/07d-fall.js)
   const move = (down.right ? 1 : 0) - (down.left ? 1 : 0);
   let gravityOn = true;
 
@@ -544,6 +549,7 @@ function canAdvance(e, dir) {                     // is there floor (and no wall
 }
 function hitEnemy(e, dmg, kx, ky, stun, heavy, magic) {
   if (e.dead) return;
+  if (NET.on && !NET.host) { netClientHit(e, dmg, kx, ky, stun, heavy, magic); return; }   // multiplayer: the leader deals the damage (js/08f-net.js)
   if (e.boss) { bossHurt(e, dmg, kx, heavy, magic); return; }   // ORIOS (js/07c-boss.js)
   e.hp -= dmg; e.flash = 0.12; e.showHp = 3;
   const ex = e.x + e.w / 2, ey = e.y + e.h * 0.4;
@@ -555,6 +561,7 @@ function hitEnemy(e, dmg, kx, ky, stun, heavy, magic) {
     e.dead = true; e.deadT = 0; e.vx = kx * 0.4; G.kills++; markSlain(e);
     for (let i = 0; i < 18; i++) addPart({ k: 'dot', x: ex + rand(-e.w / 2, e.w / 2), y: e.y + rand(0, e.h), vx: rand(-90, 90) + kx * 0.2, vy: -rand(40, 260), g: 500, life: rand(0.4, 0.9), max: 0.9, color: Math.random() < 0.5 ? '#16171e' : '#6b0f1b', w: rand(2, 4.5) });
     Sfx.enemyDie(panOf(ex)); fxKill(e, ex, ey, sign(kx) || player.face);
+    if (NET.by) { netReward(NET.by); return; }                     // a friend's blow: his energy and health, not yours
     gainEnergy(CFG.energyKill);
     if (player.state !== 'dead' && player.hp < CFG.maxHp) { player.hp = Math.min(CFG.maxHp, player.hp + CFG.healOnKill); floatText(pcx(), player.y - 22, '+' + CFG.healOnKill, '#9fe0b0', 15); }
     return;
@@ -566,10 +573,11 @@ function hitEnemy(e, dmg, kx, ky, stun, heavy, magic) {
   e.vx = kx * e.d.kb;
   if (ky) { e.vy = ky * e.d.kb; e.onGround = false; }
 }
-function fireArrow(e) {                           // the archer shoots at where Alexander is right now
+function fireArrow(e, t) {                        // the archer shoots at where Alexander (t: the player he aims at) is right now
+  t = t || player;
   const d = e.d, ox = e.x + e.w / 2 + e.face * 24, oy = e.y + e.h * 0.4;
-  const dx = Math.max(40, (pcx() - ox) * e.face);                 // never backwards
-  const ang = clamp(Math.atan2(pcy() - oy, dx), -0.75, 0.75);
+  const dx = Math.max(40, (t.x + t.w / 2 - ox) * e.face);         // never backwards
+  const ang = clamp(Math.atan2(t.y + t.h / 2 - oy, dx), -0.75, 0.75);
   arrows.push({ x: ox, y: oy, vx: Math.cos(ang) * d.arrowSpeed * e.face, vy: Math.sin(ang) * d.arrowSpeed, dmg: Math.round(d.dmg * diff().dmg), life: 2.4, perfect: false });
   Sfx.bow(panOf(ox));
 }
@@ -583,6 +591,10 @@ function updateArrows(dt) {
       if (hurtPlayer(a.dmg, sign(a.vx) || 1)) { gone = true; pixelBurst(a.x, a.y, 8, 230, [PAL.white, PAL.pale, PAL.light], 700); }
       else if (p.state === 'dash' && !a.perfect) { a.perfect = true; perfectDodge(); }                                 // dashing through an arrow counts
     }
+    if (!gone && NET.on && NET.host) for (const q of NET.peers.values()) {      // multiplayer: the arrow can hit a friend (he takes the damage in his game)
+      if (q.m !== MAP.name || q.hid || q.st === 'dead' || !overlap(a.x - 7, a.y - 7, 14, 14, q.x, q.y, q.w, q.h)) continue;
+      netHurtPeer(q, a.dmg, sign(a.vx) || 1); gone = true; pixelBurst(a.x, a.y, 8, 230, [PAL.white, PAL.pale, PAL.light], 700); break;
+    }
     if (gone) arrows.splice(i, 1);
   }
 }
@@ -594,7 +606,7 @@ function enemyAnimName(e) {                       // which animation fits what t
 }
 function updateEnemy(e, dt) {
   if (e.boss) { updateBoss(e, dt); return; }      // ORIOS has his own moves (js/07c-boss.js)
-  const d = e.d, p = player;
+  const d = e.d, p = enemyTarget(e);              // the player he goes for (alone: you; in multiplayer: the nearest, js/08f-net.js)
   if (e.dead) {
     e.deadT += dt; e.flash = Math.max(0, e.flash - dt);
     if (!e.poofed && e.deadT > d.deathTime + 0.3) { e.poofed = true; fxSoul(e); }   // the body fades: a puff, and his soul rises
@@ -608,7 +620,7 @@ function updateEnemy(e, dt) {
   e.flash = Math.max(0, e.flash - dt); e.atkCd = Math.max(0, e.atkCd - dt);
   e.turnCd = Math.max(0, e.turnCd - dt); e.showHp = Math.max(0, e.showHp - dt); e.born = Math.max(0, e.born - dt); e.fleeCd = Math.max(0, e.fleeCd - dt);
   e.t += dt;
-  const ex = e.x + e.w / 2, dx = pcx() - ex, adx = Math.abs(dx), dy = pfeet() - (e.y + e.h);
+  const ex = e.x + e.w / 2, dx = p.x + p.w / 2 - ex, adx = Math.abs(dx), dy = p.y + p.h - (e.y + e.h);
   const sees = p.state !== 'dead' && adx < d.sight && Math.abs(dy) < (d.ranged ? 230 : 150);
   switch (e.state) {
     case 'patrol': {
@@ -647,7 +659,7 @@ function updateEnemy(e, dt) {
       e.vx = approach(e.vx, 0, 1500 * dt);
       if (d.ranged) {                             // he keeps aiming at Alexander while he draws
         if (adx > 8) e.face = dx > 0 ? 1 : -1;
-        if (e.t >= d.windup) { e.state = 'attack'; e.t = 0; fireArrow(e); }
+        if (e.t >= d.windup) { e.state = 'attack'; e.t = 0; fireArrow(e, p); }
         break;
       }
       if (e.t >= d.windup) {
@@ -662,7 +674,8 @@ function updateEnemy(e, dt) {
       if (!d.ranged && e.t <= d.active && !e.hitDone) {
         const hx = e.face > 0 ? ex - 6 : ex + 6 - d.reachW;
         if (overlap(hx, e.y + e.h - d.reachH, d.reachW, d.reachH, p.x, p.y, p.w, p.h)) {
-          if (hurtPlayer(Math.round(d.dmg * diff().dmg), e.face)) e.hitDone = true;
+          if (p !== player) { netHurtPeer(p, Math.round(d.dmg * diff().dmg), e.face); e.hitDone = true; }   // a friend: his game takes the blow
+          else if (hurtPlayer(Math.round(d.dmg * diff().dmg), e.face)) e.hitDone = true;
           else if (p.state === 'dash' && !e.perfect) { e.perfect = true; perfectDodge(); }
         }
       }

@@ -53,6 +53,12 @@ DESC = {
         'hurt': 'hit by an enemy (one picture)',
         'dead': 'dies and falls to the ground',
         'emote': 'X: a calm pose, shown zoomed in (one big picture)',
+        'fallStart': 'the ground of the cave breaks: he loses his balance, sword still in hand',
+        'fallSpin': 'he turns over in the air (the sword has left his hand)',
+        'fallLoop': 'falling head first through the abyss (loops)',
+        'fallImpact': 'he crashes head first into the stone, rolls, and his sword lands beside him',
+        'fallLie': 'he lies on the ground, dizzy (the sword lies under him)',
+        'fallGetUp': 'he gets up, holding his head, and takes his sword again',
     },
     'alex': {
         'idle': 'standing still, two swords, breathing (loops)',
@@ -77,6 +83,12 @@ DESC = {
         'hurt': 'hit by an enemy',
         'dead': 'dies and falls to the ground',
         'emote': 'X: a calm pose ("Hmm....")',
+        'fallStart': 'the ground of the cave breaks: he loses his balance, both swords still in his hands',
+        'fallSpin': 'he turns over in the air (no swords: they fly out of his hands)',
+        'fallLoop': 'falling head first through the abyss (loops)',
+        'fallImpact': 'he crashes into the stone and bounces',
+        'fallLie': 'he lies on the ground',
+        'fallGetUp': 'he crawls, kneels, takes his swords from the ground and stands up',
     },
     'enemy': {
         'idle': 'standing on guard (loops)',
@@ -235,6 +247,7 @@ def build():
     wd = os.path.join(OUT, '5_world'); os.makedirs(wd)
     shutil.copy(os.path.join(GAME, 'assets', 'menu-bg.jpg'), wd)
     shutil.copy(os.path.join(GAME, 'assets', 'map', 'sky.png'), wd)
+    shutil.copy(os.path.join(GAME, 'assets', 'map', 'abyss.png'), wd)        # the abyss of the fall: only a picture, nobody stands in it
     wm = {}
     for mid, mp in DATA['maps'].items():
         for pic, ox, oy, pw, ph in mp['pictures']:

@@ -9,17 +9,24 @@ function startGame() {
   try { canvas.focus({ preventScroll: true }); } catch (e) {}
 }
 function setPaused(on) {
+  if (NET.on) { if (G.mode === 'play' && on) { G.netMenu = true; clearInput(); } return; }   // multiplayer: a menu over the game, the game goes on for the others
   if (on && G.mode === 'play') { G.mode = 'paused'; clearInput(); Sfx.pause(true); }
   else if (!on && G.mode === 'paused') { G.mode = 'play'; clearInput(); Sfx.pause(false); }
 }
 
 window.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || G.mode === 'loading' || G.mode === 'menu' || G.mode === 'select') return;   // the menu and the hero screen have their own keys (js/08b-menu.js, js/08c-select.js)
+  if (e.ctrlKey || e.metaKey || e.altKey || G.mode === 'loading' || G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the menu, the hero screen, the lobby and the name screen have their own keys
   const k = (e.key || '').toLowerCase(), act = actionOf(e);
   if (act) e.preventDefault();                    // stop the page from scrolling on Space / arrows
   if (G.mode === 'title') { if (!e.repeat && (act || k === 'enter')) startGame(); return; }
   if (!e.repeat) {
     if (k === 'q' && G.mode === 'paused') { setPaused(false); Sfx.music(false); showMenu(); return; }   // back to the main menu
+    if (NET.on && G.mode === 'play') {                                  // multiplayer: P opens a menu, the game does not stop
+      if (k === 'p' || k === 'escape') { G.netMenu = !G.netMenu; clearInput(); return; }
+      if (k === 'q' && G.netMenu) { netLeaveGame(); return; }
+      if (k === 'r') return;                                            // no restart: the others are still playing
+      if (G.netMenu && act) return;
+    }
     if (k === 'p' || k === 'escape') { setPaused(G.mode === 'play'); return; }
     if (k === 'm') { Sfx.toggleMute(); return; }
     if (k === 'g') { G.debug = !G.debug; return; }                // developer view: collision boxes
@@ -52,21 +59,24 @@ function step(dt) {
   if (G.travel) {                                 // on the way to the next map the keys do nothing: he walks on by himself
     down.up = down.down = down.left = false; down.right = !G.travel.arrived;
     for (const k in buf) buf[k] = 0;
-  } else if (G.cutscene || G.introLock) {         // ORIOS makes his entrance, or the hero is arriving: the keys wait
+  } else if (G.cutscene || G.introLock || G.netMenu) {   // ORIOS makes his entrance, the hero is arriving, or the multiplayer menu is open: the keys wait
     down.up = down.down = down.left = down.right = false;
     for (const k in buf) buf[k] = 0;
   }
   bossUpdateDirector(dt);                         // the boss of the cave (js/07c-boss.js)
   updatePlayer(dt);
-  const scene = player.state === 'emote';                              // X: the enemies, their arrows and every effect wait until the scene is over
+  const scene = player.state === 'emote' && !NET.on;                   // X: the enemies, their arrows and every effect wait until the scene is over (not in multiplayer)
   G.enemyScale = (player.state === 'ult' ? 0.12 : scene || G.introLock ? 0 : 1) * diff().speed;   // the enemies wait while the hero arrives (js/08e-intro.js)   // the world slows down during Eclipse; the difficulty makes enemies slower or faster
-  for (const e of enemies) updateEnemy(e, dt * G.enemyScale);
-  updateShots(scene ? 0 : dt); alexUpdate(scene ? 0 : dt); updateArrows(dt * G.enemyScale); updateShrines(dt); updateFx(scene ? 0 : dt);
+  const follow = NET.on && !NET.host;                                  // multiplayer, not the leader: the enemies move where the leader says (js/08f-net.js)
+  for (const e of enemies) { if (follow) netEnemyTick(e, dt); else updateEnemy(e, dt * G.enemyScale); }
+  updateShots(scene ? 0 : dt); alexUpdate(scene ? 0 : dt); if (!follow) updateArrows(dt * G.enemyScale); updateShrines(dt); updateFx(scene ? 0 : dt);
   G.eclipse = approach(G.eclipse, player.state === 'ult' ? 1 : 0, dt * (player.state === 'ult' ? 2.6 : 0.8));
   const dying = player.state === 'dead' && player.t > 1.2;
   G.fade = dying ? Math.min(1, G.fade + dt * 1.4) : Math.max(0, G.fade - dt * 1.2);
   if (G.travel) updateTravel(dt); else checkExits();                   // the exits of the map (js/07-actors.js)
   introUpdate(dt);                                                     // the start of a game (js/08e-intro.js)
+  fallUpdate(dt);                                                      // the ground of the cave breaks (js/07d-fall.js)
+  netTick(dt);                                                         // multiplayer: send and receive (js/08f-net.js)
   G.sealMsg = Math.max(0, (G.sealMsg || 0) - dt);
   if (G.banner) { G.banner.t += dt; if (G.banner.t >= G.banner.life) G.banner = null; }   // "THE WAY IS OPEN"
   G.helpT += dt;
@@ -79,7 +89,7 @@ function frame(ts) {
   const raw = Math.max(0, (ts - lastTs) / 1000); lastTs = ts;
   let dt = Math.min(0.05, raw);
   if (G.mode === 'loading') { updateLoading(); return; }             // nothing of the game is drawn until every file is here
-  if (G.mode === 'menu' || G.mode === 'select') return;              // the main menu and the hero screen cover the screen
+  if (G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the main menu, the hero screen, the lobby and the name screen cover the screen
   if (G.intro && G.intro.phase === 'loading') introLoading(dt);          // the loading screen goes on even if the game is paused
   if (G.mode === 'paused') { render(); return; }
   G.time += dt;
@@ -124,7 +134,7 @@ function snapshot() {
 let booted = false;
 function boot(data) {
   if (booted) return; booted = true;
-  buildLevel(); buildArt(); loadSprites(); loadVfx(); loadBoss();
+  buildLevel(); buildArt(); loadSprites(); loadVfx(); loadBoss(); loadFall();
   useHero((data && data.hero) || SETTINGS.hero);                     // the hero chosen last time (the hero screen asks again)
   resetPlayer(true); spawnEnemies();
   if (data && data.v === 3 && data.map && data.map !== MAP.name && MAPS[data.map]) { setMap(data.map); spawnEnemies(); }   // he was on another map
@@ -144,7 +154,7 @@ function boot(data) {
   requestAnimationFrame(ts => { lastTs = ts; frame(ts); });
 }
 // handy in the browser console while you develop:  GAME.player.hp = 100
-window.GAME = { foesLeft, BOSS, bossDir, HEROES, useHero, hero: () => HERO, lances, rifts, MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
+window.GAME = { NET, netWorld, foesLeft, BOSS, bossDir, FALL, fall, fallReset, HEROES, useHero, hero: () => HERO, lances, rifts, MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
 
 const hot = window.claude && window.claude.hot;
 try { if (hot && hot.snapshot) hot.snapshot(snapshot); } catch (e) {}
