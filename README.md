@@ -1,0 +1,122 @@
+# Alexander
+
+A 2D dark fantasy action game for the browser. No game engine and no libraries:
+only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the sound).
+
+## How to run
+
+Open `index.html` in a browser (double click). The main menu appears: choose
+Singleplayer to play. Settings has the music switch and the enemy difficulty.
+Keep the folders together: the game loads its files from `css/`, `js/` and `assets/`.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| A / D | move |
+| W | jump |
+| S | drop through a ledge, fall faster |
+| J | sword combo (3 hits) |
+| K | heavy slam (plunge strike in the air) |
+| L | dash (no damage while dashing) |
+| U | Shadow Orb, costs 25 energy |
+| I | Umbral Burst, costs 40 energy |
+| O | Eclipse, the ultimate, needs a full energy bar |
+| X | a 2-second scene: the view zooms on Alexander and he says "Ohhh...." |
+| P / M / R / H | pause, mute, restart, show or hide the controls |
+| Q (while paused) | back to the main menu |
+| G | developer view: shows the floor, the ledges and the hit boxes |
+
+## Folders
+
+```
+index.html            the page
+vfx-gallery.html      open it to see all 353 effects moving, with their names
+css/style.css         page style (background, centred canvas)
+js/01-settings.js     numbers you can tune (speed, damage, costs) + keyboard
+js/02-audio.js        every sound effect, made by code
+js/03-level.js        the map pictures and where their floors and ledges are
+js/04-art.js          loads the map pictures, fog, dark corners
+js/05-sprites.js      the list of character animations
+js/06-effects.js      particles, sword trails, rain
+js/06a-vfx-data.js    the list of all 353 effect pictures (size, frames, speed)
+js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
+js/07-actors.js       Alexander and the enemies (the game rules)
+js/08-draw.js         draws the world, the characters and the HUD
+js/08b-menu.js        the main menu and its settings
+js/09-main.js         keyboard events and the main loop
+assets/map/sky.png              the far background: sky, moon, cathedral (fixed on the screen)
+assets/map/map1.png, map2.png   the near parts of the two map pictures (they scroll)
+assets/map/cave.png             the second map: the cave (one picture, as big as the screen)
+assets/map/source/              the map pictures as you made them
+assets/menu-bg.jpg              the picture behind the main menu
+assets/sprites/alexander/       one PNG strip per animation of Alexander
+assets/sprites/axe-knight/      the normal enemy (red knight with the axe)
+assets/sprites/shield-knight/   the big armored enemy (blue knight with the shield)
+assets/sprites/archer/          Eilf, the enemy archer
+assets/sprites/fx/              effect pictures (orb, vortex, eruption, arrow)
+assets/vfx/                     353 pixel-art effects (PVFX Foundry, CC0), one folder per family
+assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage, enemy death, background, menu music)
+assets/fonts/                   the two game fonts and their licenses
+```
+
+## Changing things
+
+- **Game feel**: `js/01-settings.js` (run speed, jump, dash, damage, energy costs).
+- **Map**: the map is two pictures side by side. Each one was cut into a far part
+  (`sky.png`: it never moves) and a near part (`map1.png`, `map2.png`: they move with
+  Alexander). `MAP` in `js/03-level.js` says where the pictures sit, where the solid
+  stone is (`floors`) and where the thin ledges are (`platforms`). Between the floors
+  there are pits: falling costs `pitDamage` health (`js/01-settings.js`) and puts
+  Alexander back on the last safe stone. Press G in the game to see all of it over
+  the picture. Only Alexander can stand on a thin ledge; enemies stay on the floors.
+- **The second map (the cave)**: walk to the right end of the terrace with the brazier
+  (small arrows show the way) and the screen goes dark, then Alexander is in the cave.
+  The cave has no enemies and no exit, so there is no way back, and the background
+  music stops there (pause, mute or the settings cannot start it again). R or the
+  main menu start a new game in the ruins, with music. All of it is in
+  `js/03-level.js` under MORE MAPS: `exits` (where the way out is and to which map),
+  `CAVE` (its floor, wall, spawn, `enemies: []`, `music: false`, `rain: false`).
+  To add a third map: write it like `CAVE`, add it to `MAPS`, and give the cave an
+  exit `{ x, feet, to: 'name' }`. `TRAVEL` in `js/01-settings.js` is how long the
+  dark moment lasts. Press G to see the exit as a green line.
+- **Main menu**: the words are in `index.html` (`#menu`), the look in `css/style.css`,
+  what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
+- **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,
+  the words). The pose is `assets/sprites/alexander/emote.png`, the voice is
+  `sound_X.mp3` (the `emote` line in `FILES`, `js/02-audio.js`). While it plays the
+  enemies wait and nothing can hurt Alexander.
+- **Menu music**: `MENU_MUSIC` in `js/02-audio.js`. If that file is missing, the menu
+  plays the game's background sound. Browsers only start sound after the first
+  click or key on the page.
+- **Difficulty**: the `DIFFICULTY` table in `js/01-settings.js` (enemy health, damage
+  and speed for easy, medium and hard).
+- **Animations**: every strip in `assets/sprites/alexander/` is a row of equal-size
+  frames, facing right, feet 12 pixels above the bottom edge. The number of frames
+  and the speed of each animation are in `js/05-sprites.js`.
+- **Enemies**: their numbers (health, speed, damage, size) are in `ENEMY` in
+  `js/01-settings.js`, their animations in `ENEMY_SPRITES` in `js/05-sprites.js`,
+  and where they stand in `ENEMY_SPAWNS` in `js/03-level.js`.
+- **Sounds**: recorded files are listed in the `FILES` table at the top of
+  `js/02-audio.js` (file name, volume, start). Every other sound is a small recipe
+  made by code in the same file; its volume is in the `LEVEL` table.
+  The ultimate (O) has a line ready there: put a file named `ult.mp3` in
+  `assets/sounds` and remove the `//` at the start of the `ultStart` line.
+- **Ability effects**: the pixel-art rings, cuts and lightning of I and O are drawn
+  by `js/06-effects.js` (colours in `PAL`, pixel size in `PX`).
+- **Pixel effects (VFX)**: the table `VFX_USE` at the top of `js/06b-vfx.js` says which
+  effect plays at which moment (footstep, landing, dash, hit, K, U, I, O, death...).
+  Change a name there to use another effect. To play one anywhere in the code:
+  `vfx('fire/fire-pillar', x, y);`. Open `vfx-gallery.html` to see every effect and
+  click one to copy its line. The fires and the mist that always play on the map
+  are in `VFX_AMBIENT` in the same file.
+- **Loading screen**: the box in `index.html` (`#loading`), styled in `css/style.css`.
+- **Fonts**: declared in `css/style.css`, chosen in `js/01-settings.js`
+  (`F_TITLE`, `F_DISPLAY`, `F_BODY`).
+
+## Credits
+
+- Fonts: Jacquard 24 and Pixelify Sans, both under the SIL Open Font License 1.1
+  (license texts in `assets/fonts/`).
+- VFX from PVFX Foundry by Pixel VFX Studio, version 1.3.0, CC0 1.0
+  (https://nerijs.itch.io/pvfx-foundry, license text in `assets/vfx/LICENSE.txt`).

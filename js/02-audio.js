@@ -1,0 +1,459 @@
+'use strict';
+// ---------------------------------------------------------------------
+// 3. SOUND
+//    Two kinds of sound live here:
+//    - recorded files from assets/sounds (the FILES table below)
+//    - sounds made by code: filtered noise + oscillators + reverb (the recipes)
+// ---------------------------------------------------------------------
+const Sfx = (() => {
+  let ac = null, master = null, sfxBus = null, ambBus = null, revIn = null, noiseBuf = null;
+  let muted = false, lastHit = 0;
+  const NOISE_BOOST = 2.4;                   // band-limited noise is quiet, lift it
+  const AMBIENT_LEVEL = 0.42;                // rain + wind + drone
+  let ambLevel = AMBIENT_LEVEL;              // the level the map in use asks for (the cave is almost silent)
+  // the mix: volume of every sound effect (1 = as written in its recipe)
+  const LEVEL = {
+    step: 2, jump: 2.5, land: 1.2, swing: 1.6, heavyCharge: 2.2, heavySwing: 1.8, plungeFall: 1.1, slam: 0.65, hit: 1.1, dash: 1.1,
+    cast1: 1.9, projHit: 2, cast2Charge: 1, nova: 0.72, ultStart: 1.2, ultSlash: 1.5, ultEnd: 0.6, ultReady: 2, perfect: 1.4,
+    hurt: 1.4, death: 1, deny: 1.6, growl: 2.2, bow: 1.5, bowDraw: 2, enemySwing: 2, enemyDie: 1.7, shrine: 1.2, farBell: 1, thunder: 1.3,
+    // the sounds of the pixel effects (js/06b-vfx.js)
+    skid: 1.1, rockBreak: 0.6, flame: 1, crackle: 3, clang: 1, guardBreak: 0.75, soul: 2.2, rise: 2.2, respawn: 2, arrowStick: 1.1,
+  };
+  let level = 1;
+
+  // ---- recorded sounds (assets/sounds) ----------------------------------
+  // A file listed here REPLACES the code-made sound with the same name.
+  //   volume: 0 to 1      start: seconds to skip at the beginning of the file
+  // To use another file: put it in assets/sounds and change "src".
+  // To go back to the code-made sound: delete the line.
+  const SOUND_DIR = 'assets/sounds/';
+  const FILES = {
+    dash:        { src: 'dash.mp3',          volume: 0.55, start: 0.07 },   // L
+    swing0:      { src: 'sword_fight_1.mp3', volume: 0.7,  start: 0.08 },   // J, first hit
+    swing1:      { src: 'sword_fight_2.mp3', volume: 0.65, start: 0.10 },   // J, second hit
+    swing2:      { src: 'sword_fight_1.mp3', volume: 0.75, start: 0.02 },   // J, third hit (a slower swing, so it starts earlier in the file)
+    orbFire:     { src: 'u.mp3',             volume: 0.4,  start: 0 },      // U: the moment the orb leaves his hand
+    cast2Charge: { src: 'i.mp3',             volume: 0.42, start: 0.16 },   // I: starts with the key; "start" is set so its blast lands on the burst
+    heavySwing:  { src: 'k.mp3',             volume: 0.4,  start: 0 },      // K: the moment he strikes after the wind-up
+    hurt:        { src: 'damage.mp3',        volume: 0.6,  start: 0.02 },   // Alexander takes damage
+    enemyDie:    { src: 'enemy_dead.mp3',    volume: 0.34, start: 0.03 },   // an enemy dies
+    emote:       { src: 'sound_X.mp3',       volume: 1,    start: 0.1 },    // X: his voice, together with the words over his head
+    // ultStart: { src: 'ult.mp3',           volume: 0.5,  start: 0 },      // O: put a file named ult.mp3 in assets/sounds and remove the // at the start of this line
+  };
+  // while a file above is in use, these code-made sounds stay silent (they would play twice otherwise)
+  const SILENCED_BY = { cast1: 'orbFire', nova: 'cast2Charge', ultSlash: 'ultStart', ultEnd: 'ultStart' };
+  const MUSIC = { src: 'sound_background.mp3', volume: 0.32 };      // background loop, medium volume
+  const MENU_MUSIC = { src: 'Great_Grey_Wolf_Sif.mp3', volume: 0.4 };   // the main menu (if this file is missing, the menu plays MUSIC instead)
+  let unlocked = false;                      // browsers allow sound only after the first click or key
+  function watchLoading(a, name) {           // tells the loading screen when this sound has arrived (or failed)
+    const done = trackAsset(name);
+    a.addEventListener('canplaythrough', () => done(true), { once: true });
+    a.addEventListener('error', () => done(false), { once: true });
+    setTimeout(() => done(true), 8000);      // never keep the player waiting for a sound
+  }
+  for (const k in FILES) {                   // three players per sound, so fast repeats can overlap
+    const f = FILES[k]; f.pool = []; f.next = 0; f.ok = typeof Audio !== 'undefined';
+    for (let i = 0; f.ok && i < 3; i++) {
+      const a = new Audio(); a.preload = 'auto';
+      a.addEventListener('error', () => { f.ok = false; });
+      if (i === 0) watchLoading(a, SOUND_DIR + f.src);
+      a.src = SOUND_DIR + f.src; f.pool.push(a);
+    }
+  }
+  function fileReady(key) { const f = FILES[key]; return !!(f && f.ok && f.pool[0] && f.pool[0].readyState >= 2); }
+  let music = null;
+  if (MUSIC && typeof Audio !== 'undefined') {
+    music = new Audio(); music.preload = 'auto'; music.loop = true; music.volume = MUSIC.volume;
+    watchLoading(music, SOUND_DIR + MUSIC.src);
+    music.addEventListener('error', () => { music = null; });
+    music.src = SOUND_DIR + MUSIC.src;
+  }
+  let musicOn = true;                        // Settings > Music in the main menu
+  let menuTrack = null, menuWanted = false;
+  if (MENU_MUSIC && typeof Audio !== 'undefined') {
+    menuTrack = new Audio(); menuTrack.preload = 'auto'; menuTrack.loop = true; menuTrack.volume = MENU_MUSIC.volume;
+    const done = trackAsset(SOUND_DIR + MENU_MUSIC.src);
+    menuTrack.addEventListener('canplaythrough', () => done(true), { once: true });
+    menuTrack.addEventListener('error', () => { menuTrack = null; done(true); if (menuWanted) playMenuMusic(true); }, { once: true });   // no such file: not an error, the menu uses MUSIC
+    setTimeout(() => done(true), 8000);
+    menuTrack.src = SOUND_DIR + MENU_MUSIC.src;
+  }
+  let mapMusic = true, fadeTimer = 0;        // mapMusic: false on a map without music (the cave)
+  function stopMusicFade() { if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = 0; } if (music) music.volume = MUSIC.volume; }
+  function setMapMusic(on) {                 // the map says if the background music plays; turning it off fades it out
+    mapMusic = !!on;
+    if (!music) return;
+    if (mapMusic) { stopMusicFade(); if (G.mode === 'play') playMusic(true); return; }
+    if (music.paused || fadeTimer) return;
+    const from = music.volume, t0 = performance.now();
+    fadeTimer = setInterval(() => {
+      const k = (performance.now() - t0) / 900;
+      if (!music || k >= 1) { clearInterval(fadeTimer); fadeTimer = 0; if (music) { try { music.pause(); } catch (e) {} music.volume = MUSIC.volume; } return; }
+      music.volume = from * (1 - k) * (1 - k);
+    }, 40);
+  }
+  function playMenuMusic(on) {               // the music of the main menu
+    if (on && fadeTimer) stopMusicFade();
+    menuWanted = !!on;
+    const a = menuTrack || music;
+    if (!a) return;
+    try { if (on && !muted && musicOn) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } else a.pause(); } catch (e) {}
+  }
+  // browsers only let a page make sound after the first click or key: try again then
+  const retryMenuMusic = () => { if (menuWanted && G.mode === 'menu') playMenuMusic(true); };
+  window.addEventListener('pointerdown', retryMenuMusic, true); window.addEventListener('keydown', retryMenuMusic, true);
+  document.addEventListener('visibilitychange', () => { if (G.mode !== 'menu') return; if (document.hidden) { const a = menuTrack || music; if (a) { try { a.pause(); } catch (e) {} } } else retryMenuMusic(); });
+  function playMusic(on) {
+    if (!music) return;
+    if (on && !mapMusic) on = false;         // this map has no music: nothing may start it again (pause, mute, settings)
+    if (on && fadeTimer) stopMusicFade();
+    try { if (on && !muted && musicOn) { const pr = music.play(); if (pr && pr.catch) pr.catch(() => {}); } else music.pause(); } catch (e) {}
+  }
+  function playFile(key) {                   // true = the recorded sound took care of it
+    const f = FILES[key];
+    if (!f || !f.ok) return false;
+    const a = f.pool[f.next];
+    if (a.readyState < 2) return false;      // still loading: use the code-made sound this time
+    if (muted) return true;
+    f.next = (f.next + 1) % f.pool.length;
+    try { a.currentTime = f.start || 0; a.volume = f.volume; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    catch (e) { return false; }
+    return true;
+  }
+
+  function makeNoise(sec) {
+    const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  function makeImpulse(sec, decay) {        // a generated "stone hall" reverb
+    const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / n, w = (Math.random() * 2 - 1) * Math.pow(1 - t, decay);
+        lp += (w - lp) * (0.2 + 0.6 * (1 - t));
+        d[i] = lp;
+      }
+    }
+    return b;
+  }
+
+  function init() {
+    unlocked = true;
+    if (ac) { if (ac.state === 'suspended' && G.mode !== 'paused') ac.resume().catch(() => {}); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = muted ? 0 : 0.9;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -6; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;   // only tames the loudest hits
+      master.connect(comp); comp.connect(ac.destination);
+      sfxBus = ac.createGain(); sfxBus.gain.value = 0.85; sfxBus.connect(master);
+      ambBus = ac.createGain(); ambBus.gain.value = 0.0001; ambBus.connect(master);
+      const conv = ac.createConvolver(); conv.buffer = makeImpulse(2.8, 2.2);
+      revIn = ac.createGain(); const revOut = ac.createGain(); revOut.gain.value = 0.55;
+      revIn.connect(conv); conv.connect(revOut); revOut.connect(master);
+      noiseBuf = makeNoise(2.5);
+      startAmbient();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+    } catch (err) { ac = null; }
+  }
+
+  function env(g, t0, a, peak, d) {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + Math.max(0.01, d));
+  }
+  function route(node, o) {
+    let n = node;
+    if (o.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); n.connect(p); n = p; }
+    n.connect(sfxBus);
+    if (o.rev) { const s = ac.createGain(); s.gain.value = o.rev; n.connect(s); s.connect(revIn); }
+  }
+  // a burst of filtered noise: whooshes, impacts, cloth, rain splashes
+  function noise(o) {
+    const t0 = ac.currentTime + (o.t || 0), a = o.a === undefined ? 0.005 : o.a;
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = o.type || 'bandpass'; f.Q.value = o.q === undefined ? 1 : o.q;
+    f.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t0 + (o.ft || o.dur));
+    if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t0 + o.dur);
+    const g = ac.createGain(); env(g, t0, a, o.gain * level * (f.type === 'highpass' ? 1 : NOISE_BOOST), o.dur - a);
+    src.connect(f); f.connect(g); route(g, o);
+    src.start(t0, Math.random() * 2); src.stop(t0 + o.dur + 0.05);
+  }
+  // a pitched tone: thumps, rings, growls, bells
+  function tone(o) {
+    const t0 = ac.currentTime + (o.t || 0), a = o.a === undefined ? 0.005 : o.a;
+    const osc = ac.createOscillator(); osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1) osc.frequency.exponentialRampToValueAtTime(o.f1, t0 + (o.ft || o.dur));
+    if (o.detune) osc.detune.value = o.detune;
+    let n = osc;
+    if (o.lp) {
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(o.lp, t0);
+      if (o.lp1) f.frequency.exponentialRampToValueAtTime(o.lp1, t0 + o.dur);
+      n.connect(f); n = f;
+    }
+    if (o.trem) {                               // tremolo = the "growl"
+      const l = ac.createOscillator(); l.frequency.value = o.trem;
+      const lg = ac.createGain(); lg.gain.value = 0.45;
+      const tg = ac.createGain(); tg.gain.value = 0.55;
+      l.connect(lg); lg.connect(tg.gain); n.connect(tg); n = tg;
+      l.start(t0); l.stop(t0 + o.dur + 0.05);
+    }
+    const g = ac.createGain(); env(g, t0, a, o.gain * level, o.dur - a);
+    n.connect(g); route(g, o);
+    osc.start(t0); osc.stop(t0 + o.dur + 0.05);
+  }
+  function bell(f, gain, t, pan) {
+    [1, 2.0, 2.76, 4.07, 5.4, 6.8].forEach((m, i) => tone({ t: t || 0, type: 'sine', f0: f * m, dur: 3.4 / (1 + i * 0.6), a: 0.004, gain: gain / (1 + i * 0.9), rev: 0.8, pan }));
+  }
+
+  // ---- ambience: rain, wind and a low drone that never stop ----
+  function loopNoise(type, freq, q, gain) {
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); g.gain.value = gain;
+    src.connect(f); f.connect(g); g.connect(ambBus); src.start(0, Math.random() * 2);
+    return { f, g };
+  }
+  function lfo(rate, depth, param) {
+    const o = ac.createOscillator(); o.frequency.value = rate;
+    const g = ac.createGain(); g.gain.value = depth;
+    o.connect(g); g.connect(param); o.start();
+  }
+  function startAmbient() {
+    loopNoise('highpass', 1800, 0.4, 0.075);                       // rain hiss
+    const body = loopNoise('bandpass', 700, 0.6, 0.065);           // rain on stone
+    lfo(0.13, 0.02, body.g.gain);
+    const wind = loopNoise('bandpass', 420, 2.4, 0.085);           // wind
+    lfo(0.07, 220, wind.f.frequency); lfo(0.11, 0.045, wind.g.gain);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;   // dark drone in D minor
+    const pad = ac.createGain(); pad.gain.value = 0.5; lp.connect(pad); pad.connect(ambBus);
+    const send = ac.createGain(); send.gain.value = 0.5; pad.connect(send); send.connect(revIn);
+    [[36.71, 'sine', 0.12], [73.42, 'sawtooth', 0.03], [110, 'sine', 0.07], [146.83, 'triangle', 0.045], [174.61, 'sine', 0.035]].forEach(([f, type, g], i) => {
+      const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = i % 2 ? 6 : -5;
+      const og = ac.createGain(); og.gain.value = g; o.connect(og); og.connect(lp); o.start();
+      lfo(0.05 + i * 0.023, g * 0.45, og.gain);
+    });
+    ambBus.gain.setValueAtTime(0.0001, ac.currentTime);
+    ambBus.gain.exponentialRampToValueAtTime(Math.max(0.0001, ambLevel), ac.currentTime + 3.5);
+  }
+
+  // ---- the sound effects ----
+  const R = {
+    step() {
+      noise({ dur: 0.07, gain: 0.10, type: 'lowpass', f0: rand(500, 900), q: 0.7 });
+      noise({ dur: 0.05, gain: 0.03, type: 'highpass', f0: 3500, q: 0.5 });        // wet stone
+    },
+    jump() {
+      noise({ dur: 0.14, a: 0.02, gain: 0.12, type: 'bandpass', f0: 500, f1: 1400, q: 0.9 });
+      tone({ type: 'sine', f0: 160, f1: 240, dur: 0.09, gain: 0.05 });
+    },
+    land(hard) {
+      tone({ type: 'sine', f0: 120, f1: 48, dur: 0.14, gain: hard ? 0.4 : 0.2 });
+      noise({ dur: 0.1, gain: hard ? 0.25 : 0.11, type: 'lowpass', f0: 600, f1: 200 });
+    },
+    swing(i) {                                   // J combo: three different whooshes
+      const p = [1, 1.14, 0.82][i];
+      noise({ dur: [0.16, 0.16, 0.25][i], a: 0.03, gain: [0.30, 0.32, 0.42][i], type: 'bandpass', f0: 700 * p, f1: 3200 * p, ft: 0.07, f2: 900 * p, q: 1.6, rev: 0.12 });
+      noise({ dur: 0.1, a: 0.02, gain: 0.07, type: 'highpass', f0: 5000, q: 0.5 });
+      if (i === 2) tone({ type: 'triangle', f0: 2600, f1: 2350, dur: 0.24, gain: 0.03, rev: 0.4 });
+    },
+    heavyCharge() {
+      noise({ dur: 0.28, a: 0.24, gain: 0.14, type: 'bandpass', f0: 300, f1: 900, q: 2 });
+      tone({ type: 'sawtooth', f0: 70, f1: 110, dur: 0.28, a: 0.2, gain: 0.07, lp: 500 });
+    },
+    heavySwing() {
+      noise({ dur: 0.34, a: 0.04, gain: 0.55, type: 'bandpass', f0: 350, f1: 1800, ft: 0.1, f2: 300, q: 1.3, rev: 0.25 });
+      tone({ type: 'sine', f0: 110, f1: 45, dur: 0.3, gain: 0.3 });
+    },
+    plungeFall() { noise({ dur: 0.4, a: 0.05, gain: 0.3, type: 'bandpass', f0: 2400, f1: 500, q: 1.2 }); },
+    slam() {
+      tone({ type: 'sine', f0: 140, f1: 36, dur: 0.5, gain: 0.8, rev: 0.3 });
+      noise({ dur: 0.4, gain: 0.55, type: 'lowpass', f0: 1500, f1: 150, q: 0.8, rev: 0.4 });
+      noise({ dur: 0.08, gain: 0.35, type: 'highpass', f0: 2200, q: 0.5 });
+    },
+    hit(heavy, pan) {                            // blade meets enemy
+      const now = ac.currentTime; if (now - lastHit < 0.03) return; lastHit = now;
+      noise({ dur: 0.07, gain: heavy ? 0.52 : 0.42, type: 'highpass', f0: 1800, q: 0.6, pan });
+      noise({ dur: heavy ? 0.22 : 0.13, gain: heavy ? 0.5 : 0.3, type: 'lowpass', f0: 900, f1: 180, q: 1, pan, rev: 0.15 });
+      tone({ type: 'sine', f0: heavy ? 150 : 190, f1: 50, dur: heavy ? 0.22 : 0.12, gain: heavy ? 0.42 : 0.3, pan });
+      tone({ type: 'square', f0: rand(1500, 2100), f1: 900, dur: 0.06, gain: 0.05, pan, lp: 4000 });
+    },
+    dash() {
+      noise({ dur: 0.24, a: 0.02, gain: 0.36, type: 'bandpass', f0: 1200, f1: 5200, ft: 0.08, f2: 700, q: 0.9, rev: 0.2 });
+      tone({ type: 'sine', f0: 260, f1: 90, dur: 0.2, gain: 0.12 });
+    },
+    cast1() {                                    // U: Shadow Orb
+      tone({ type: 'sawtooth', f0: 330, f1: 990, dur: 0.26, a: 0.02, gain: 0.10, lp: 900, lp1: 4200, rev: 0.4 });
+      tone({ type: 'sawtooth', f0: 333, f1: 1000, dur: 0.26, a: 0.02, gain: 0.08, lp: 900, lp1: 4200, detune: 14, rev: 0.4 });
+      noise({ t: 0.1, dur: 0.3, a: 0.02, gain: 0.3, type: 'bandpass', f0: 900, f1: 4200, ft: 0.12, f2: 1400, q: 1.4, rev: 0.3 });
+      tone({ t: 0.1, type: 'sine', f0: 1320, f1: 1980, dur: 0.35, gain: 0.06, rev: 0.6 });
+    },
+    orbFire() {},                                // U release: only the recorded file (the code-made U sound is cast1)
+    bowDraw(pan) {                               // the archer pulls the string: creak
+      tone({ type: 'sawtooth', f0: 110, f1: 190, dur: 0.5, a: 0.3, gain: 0.05, lp: 900, pan, trem: 22 });
+      noise({ dur: 0.45, a: 0.3, gain: 0.05, type: 'bandpass', f0: 1800, f1: 2600, q: 3, pan });
+    },
+    bow(pan) {                                   // string snap + the arrow leaving
+      tone({ type: 'triangle', f0: 340, f1: 150, dur: 0.14, gain: 0.3, pan });
+      tone({ type: 'sine', f0: 900, f1: 500, dur: 0.06, gain: 0.12, pan });
+      noise({ dur: 0.28, a: 0.02, gain: 0.3, type: 'bandpass', f0: 2600, f1: 5200, ft: 0.08, f2: 1500, q: 1.4, pan, rev: 0.2 });
+    },
+    projHit(pan) {
+      tone({ type: 'sine', f0: 1480, dur: 0.35, gain: 0.08, rev: 0.6, pan });
+      tone({ type: 'sine', f0: 2217, dur: 0.25, gain: 0.05, rev: 0.6, pan });
+    },
+    cast2Charge() {                              // I: Umbral Burst, the inhale...
+      noise({ dur: 0.26, a: 0.24, gain: 0.25, type: 'lowpass', f0: 300, f1: 2400, q: 2 });
+      tone({ type: 'sawtooth', f0: 55, f1: 160, dur: 0.26, a: 0.22, gain: 0.12, lp: 700 });
+    },
+    nova() {                                     // ...and the blast
+      tone({ type: 'sine', f0: 130, f1: 32, dur: 0.9, gain: 0.8, rev: 0.4 });
+      noise({ dur: 0.7, gain: 0.6, type: 'lowpass', f0: 1400, f1: 120, q: 0.8, rev: 0.5 });
+      noise({ dur: 0.12, gain: 0.4, type: 'highpass', f0: 2500, q: 0.5 });
+      tone({ type: 'triangle', f0: 196, dur: 1.4, gain: 0.05, rev: 0.8 });
+    },
+    ultStart() {                                 // O: Eclipse, the moon goes dark
+      noise({ dur: 0.55, a: 0.5, gain: 0.35, type: 'bandpass', f0: 300, f1: 5000, q: 2.2, rev: 0.3 });
+      tone({ type: 'sawtooth', f0: 49, f1: 98, dur: 0.6, a: 0.45, gain: 0.2, lp: 300, lp1: 1800 });
+      [146.83, 174.61, 220].forEach(f => tone({ type: 'triangle', f0: f, dur: 1.7, a: 0.4, gain: 0.06, rev: 0.9 }));
+    },
+    ultSlash(i) {
+      noise({ dur: 0.12, a: 0.01, gain: 0.4, type: 'bandpass', f0: 1500 + i * 250, f1: 6000, ft: 0.04, f2: 1200, q: 1.8, rev: 0.3 });
+      tone({ type: 'triangle', f0: 2200 + i * 180, f1: 1800, dur: 0.18, gain: 0.05, rev: 0.5 });
+    },
+    ultEnd() {
+      tone({ type: 'sine', f0: 90, f1: 26, dur: 1.6, gain: 0.9, rev: 0.5 });
+      noise({ dur: 1.2, gain: 0.7, type: 'lowpass', f0: 2000, f1: 90, q: 0.8, rev: 0.6 });
+      noise({ dur: 0.1, gain: 0.5, type: 'highpass', f0: 3000, q: 0.5 });
+      bell(110, 0.16);
+    },
+    ultReady() {
+      tone({ type: 'sine', f0: 587.3, dur: 0.5, gain: 0.07, rev: 0.7 });
+      tone({ t: 0.09, type: 'sine', f0: 880, dur: 0.7, gain: 0.07, rev: 0.7 });
+    },
+    perfect() {
+      tone({ type: 'sine', f0: 1175, dur: 0.4, gain: 0.09, rev: 0.7 });
+      tone({ t: 0.05, type: 'sine', f0: 1760, dur: 0.5, gain: 0.07, rev: 0.7 });
+      noise({ dur: 0.2, a: 0.02, gain: 0.12, type: 'highpass', f0: 6000, q: 0.5 });
+    },
+    hurt() {
+      tone({ type: 'sawtooth', f0: 240, f1: 95, dur: 0.26, gain: 0.22, lp: 900 });
+      tone({ type: 'sine', f0: 130, f1: 50, dur: 0.2, gain: 0.4 });
+      noise({ dur: 0.12, gain: 0.3, type: 'lowpass', f0: 1200, f1: 300 });
+    },
+    death() {
+      bell(98, 0.2);
+      tone({ type: 'sawtooth', f0: 110, f1: 36, dur: 1.6, gain: 0.2, lp: 500, rev: 0.6 });
+    },
+    deny() {                                     // not enough energy
+      tone({ type: 'triangle', f0: 150, dur: 0.07, gain: 0.16 });
+      tone({ t: 0.09, type: 'triangle', f0: 118, dur: 0.09, gain: 0.16 });
+    },
+    growl(pan, big) {                            // enemy is about to strike
+      tone({ type: 'sawtooth', f0: big ? 62 : 88, f1: big ? 44 : 64, dur: big ? 0.62 : 0.42, a: 0.08, gain: big ? 0.2 : 0.15, lp: 420, pan, trem: 28 });
+    },
+    enemySwing(pan, big) {
+      noise({ dur: big ? 0.3 : 0.2, a: 0.03, gain: big ? 0.4 : 0.26, type: 'bandpass', f0: 400, f1: 1500, ft: 0.08, f2: 350, q: 1.2, pan });
+    },
+    enemyDie(pan) {
+      tone({ type: 'sawtooth', f0: 170, f1: 38, dur: 0.8, gain: 0.18, lp: 700, pan, rev: 0.5, trem: 18 });
+      noise({ dur: 0.7, a: 0.05, gain: 0.14, type: 'highpass', f0: 2500, q: 0.5, pan, rev: 0.4 });
+    },
+    shrine() { bell(293.66, 0.1); bell(440, 0.06, 0.14); },
+    farBell() { bell(146.83, 0.035); },
+    thunder(close) {
+      if (close) noise({ dur: 0.2, gain: 0.3, type: 'bandpass', f0: 1800, f1: 300, q: 0.7, rev: 0.6 });
+      noise({ dur: 3.4, a: 0.05, gain: close ? 0.85 : 0.5, type: 'lowpass', f0: 420, f1: 60, q: 0.7, rev: 0.7 });
+      noise({ t: 0.3, dur: 2.6, a: 0.3, gain: close ? 0.5 : 0.3, type: 'lowpass', f0: 160, f1: 50, q: 0.7, rev: 0.5 });
+    },
+    // ---- the sounds of the pixel effects (js/06b-vfx.js) ----
+    skid() {                                     // boots scrape the wet stone when he turns around
+      noise({ dur: 0.17, a: 0.01, gain: 0.16, type: 'bandpass', f0: 2600, f1: 900, q: 1.2 });
+      noise({ dur: 0.1, gain: 0.05, type: 'highpass', f0: 4500, q: 0.5 });
+    },
+    rockBreak() {                                // K: the ground cracks open, pieces fall back
+      tone({ type: 'sine', f0: 120, f1: 38, dur: 0.4, gain: 0.6, rev: 0.3 });
+      noise({ dur: 0.09, gain: 0.5, type: 'bandpass', f0: 2400, f1: 700, q: 0.8 });
+      noise({ dur: 0.5, a: 0.02, gain: 0.4, type: 'lowpass', f0: 1100, f1: 160, q: 0.8, rev: 0.35 });
+      for (let i = 0; i < 6; i++) noise({ t: 0.1 + i * 0.05 + rand(0, 0.03), dur: 0.05, gain: 0.14, type: 'bandpass', f0: rand(700, 2200), q: 3 });
+    },
+    flame(t) {                                   // dark fire catches (t = seconds from now)
+      noise({ t: t || 0, dur: 0.75, a: 0.12, gain: 0.3, type: 'bandpass', f0: 300, f1: 1400, ft: 0.2, f2: 500, q: 0.8, rev: 0.3 });
+      noise({ t: t || 0, dur: 0.6, a: 0.1, gain: 0.08, type: 'highpass', f0: 3000, q: 0.5 });
+      tone({ t: t || 0, type: 'sine', f0: 90, f1: 60, dur: 0.5, a: 0.08, gain: 0.2 });
+    },
+    crackle(pan, near) {                         // one small pop of a fire (many of them make the brazier crackle)
+      noise({ dur: rand(0.012, 0.03), a: 0.001, gain: 0.05 * (near || 1) * rand(0.4, 1), type: 'bandpass', f0: rand(1800, 5200), q: 2.5, pan });
+    },
+    clang(pan) {                                 // blade on armour
+      [1, 1.51, 2.36, 3.47].forEach((m, i) => tone({ type: i ? 'sine' : 'triangle', f0: 1250 * m, dur: 0.32 / (1 + i * 0.5), a: 0.002, gain: 0.11 / (1 + i * 0.6), pan, rev: 0.35 }));
+      noise({ dur: 0.04, gain: 0.3, type: 'highpass', f0: 3800, q: 0.5, pan });
+    },
+    guardBreak(pan) {                            // the shield knight's swing is broken
+      [1, 1.47, 2.09, 2.9].forEach((m, i) => tone({ type: i ? 'sine' : 'triangle', f0: 620 * m, f1: 560 * m, dur: 0.5 / (1 + i * 0.4), a: 0.002, gain: 0.14 / (1 + i * 0.5), pan, rev: 0.4 }));
+      noise({ dur: 0.12, gain: 0.45, type: 'bandpass', f0: 3000, f1: 900, q: 0.8, pan });
+      tone({ type: 'sine', f0: 150, f1: 45, dur: 0.3, gain: 0.4, pan });
+    },
+    soul(pan) {                                  // a body turns to smoke and his soul rises
+      noise({ dur: 0.2, gain: 0.12, type: 'lowpass', f0: 900, f1: 300, pan });
+      tone({ t: 0.15, type: 'sine', f0: 420, f1: 880, dur: 1.0, a: 0.35, gain: 0.05, pan, rev: 0.8 });
+      noise({ t: 0.15, dur: 0.9, a: 0.35, gain: 0.05, type: 'bandpass', f0: 1200, f1: 3200, q: 4, pan, rev: 0.6 });
+    },
+    rise(pan) {                                  // an enemy claws his way back out of the ground
+      tone({ type: 'sawtooth', f0: 48, f1: 86, dur: 0.7, a: 0.3, gain: 0.16, lp: 380, pan, trem: 20 });
+      noise({ dur: 0.6, a: 0.2, gain: 0.2, type: 'lowpass', f0: 500, f1: 180, q: 0.8, pan, rev: 0.3 });
+      for (let i = 0; i < 4; i++) noise({ t: 0.12 + i * 0.09 + rand(0, 0.04), dur: 0.05, gain: 0.1, type: 'bandpass', f0: rand(600, 1600), q: 3, pan });
+    },
+    respawn() {                                  // Alexander comes back
+      [392, 587.3, 784].forEach((f, i) => tone({ t: i * 0.09, type: 'sine', f0: f, dur: 0.7, a: 0.01, gain: 0.06, rev: 0.8 }));
+      noise({ dur: 0.5, a: 0.3, gain: 0.06, type: 'highpass', f0: 5000, q: 0.5, rev: 0.5 });
+    },
+    emote() {                                    // X (only heard if sound_X.mp3 is missing): a low sigh
+      tone({ type: 'sine', f0: 230, f1: 150, dur: 0.7, a: 0.08, gain: 0.12, lp: 900, rev: 0.4 });
+      noise({ dur: 0.6, a: 0.1, gain: 0.04, type: 'bandpass', f0: 700, f1: 400, q: 2, rev: 0.3 });
+    },
+    arrowStick(pan) {                            // an arrow hits the stone and quivers
+      tone({ type: 'triangle', f0: 260, f1: 110, dur: 0.09, gain: 0.25, pan });
+      noise({ dur: 0.03, gain: 0.25, type: 'highpass', f0: 2500, q: 0.5, pan });
+      tone({ t: 0.02, type: 'sine', f0: 620, f1: 540, dur: 0.18, gain: 0.04, pan, trem: 38 });
+    },
+  };
+
+  const api = {
+    init,
+    toggleMute() {
+      muted = !muted;
+      if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.03);
+      if (muted) for (const k in FILES) for (const a of FILES[k].pool) { try { a.pause(); } catch (e) {} }
+      playMusic(!muted && G.mode === 'play');
+      return muted;
+    },
+    music: playMusic,
+    setMusic(v) { musicOn = !!v; if (!musicOn) { playMusic(false); if (menuTrack) { try { menuTrack.pause(); } catch (e) {} } } else if (G.mode === 'play') playMusic(true); else if (G.mode === 'menu') playMenuMusic(menuWanted); },   // only the music, not the effects
+    menuMusic: playMenuMusic,
+    mapMusic: setMapMusic,
+    mapMusicOn: () => mapMusic,
+    menuMusicPlaying: () => { const a = menuTrack || music; return !!a && !a.paused; },
+    musicPlaying: () => !!music && !music.paused,
+    files: FILES,
+    isMuted: () => muted,
+    pause(p) { playMusic(!p); if (!ac) return; try { (p ? ac.suspend() : ac.resume()).catch(() => {}); } catch (e) {} },
+    context: () => ac,
+    setAmbient(v) { ambLevel = v; if (ac) { ambBus.gain.cancelScheduledValues(ac.currentTime); ambBus.gain.setTargetAtTime(v, ac.currentTime, 0.05); } },   // 0 = no rain/wind, 0.42 = default
+    output: () => master,
+  };
+  for (const k in R) api[k] = (...a) => {
+    if (!unlocked) return;
+    if (SILENCED_BY[k] && fileReady(SILENCED_BY[k])) return;             // a recorded file already covers this moment
+    if (playFile(k === 'swing' ? 'swing' + (a[0] || 0) : k)) return;     // a recorded file, if there is one
+    if (!ac) return;
+    try { level = LEVEL[k] || 1; R[k](...a); } catch (e) {}              // otherwise the code-made sound
+  };
+  return api;
+})();

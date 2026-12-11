@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alexander 2D Dark Fantasy</title>
+<meta name="claude:search" content="A 2D dark fantasy action game that runs in the browser with no game engine. From a main menu with settings you play Alexander, a horned dark knight with a glowing greatsword: move with WASD and fight axe knights, big shield knights and Eilf the archers across a scrolling pixel-art map of purple gothic ruins and floating stone islands under a fixed blood-red moon, with a sword combo, a ground-breaking heavy strike, a shadow dash, a dark orb, a shockwave burst and an eclipse ultimate. Side-scrolling souls-like platformer with animated sprites, pixel-art effects, recorded sounds, three enemy difficulty levels, rain and mist.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage"><canvas id="game" width="1920" height="1080" tabindex="0" aria-label="Alexander, a 2D dark fantasy action game. Click to begin. Move with W A S D, attack with J and K, dash with L, abilities on U, I and O.">Your browser does not support the canvas element.</canvas></div>
+<div id="loading" role="status" aria-live="polite">
+  <div class="loading-box">
+    <p class="loading-title">Loading...</p>
+    <div class="loading-bar"><span id="loading-fill"></span></div>
+    <p id="loading-note"></p>
+  </div>
+</div>
+<!-- the main menu (js/08b-menu.js). To change its background, replace assets/menu-bg.jpg -->
+<div id="menu" hidden>
+  <div class="menu-panel">
+    <h1 class="menu-title">Alexander</h1>
+    <p class="menu-sub">Knight of the Blood Moon</p>
+    <nav id="menu-main" class="menu-list" aria-label="Main menu">
+      <button type="button" data-act="single">Singleplayer</button>
+      <button type="button" data-act="multi">Multiplayer <span id="menu-soon" class="menu-soon" role="status" aria-live="polite"></span></button>
+      <button type="button" data-act="settings">Settings</button>
+      <button type="button" data-act="exit">Exit</button>
+    </nav>
+    <div id="menu-settings" class="menu-list" hidden>
+      <h2 class="menu-head">Settings</h2>
+      <div class="menu-row">
+        <span id="lbl-music">Music</span>
+        <button type="button" id="set-music" class="menu-chip" aria-labelledby="lbl-music set-music" aria-pressed="true">On</button>
+      </div>
+      <div class="menu-row">
+        <span id="lbl-diff">Enemies</span>
+        <span class="menu-seg" role="group" aria-labelledby="lbl-diff">
+          <button type="button" class="menu-chip" data-diff="easy" aria-pressed="false">Easy</button>
+          <button type="button" class="menu-chip" data-diff="medium" aria-pressed="true">Medium</button>
+          <button type="button" class="menu-chip" data-diff="hard" aria-pressed="false">Hard</button>
+        </span>
+      </div>
+      <button type="button" data-act="back">Back</button>
+    </div>
+    <p class="menu-hint">W S or the arrow keys to choose, Enter to select</p>
+  </div>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+
+<!-- the game: plain scripts, loaded in this order -->
+<script src="js/01-settings.js"></script>
+<script src="js/02-audio.js"></script>
+<script src="js/03-level.js"></script>
+<script src="js/04-art.js"></script>
+<script src="js/05-sprites.js"></script>
+<script src="js/06-effects.js"></script>
+<script src="js/06a-vfx-data.js"></script>
+<script src="js/06b-vfx.js"></script>
+<script src="js/07-actors.js"></script>
+<script src="js/08-draw.js"></script>
+<script src="js/08b-menu.js"></script>
+<script src="js/09-main.js"></script>
+</body>
+</html>

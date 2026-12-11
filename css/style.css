@@ -1,0 +1,191 @@
+/* ALEXANDER - page style
+   layout: one 16:9 stage, centred and letter-boxed on a near-black field. Single dark theme by choice. */
+
+/* the game fonts are files in assets/fonts, so the game also works with no internet */
+@font-face { font-family: "Jacquard 24";   src: url("../assets/fonts/jacquard-24-latin-400-normal.woff2") format("woff2");   font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Pixelify Sans"; src: url("../assets/fonts/pixelify-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Pixelify Sans"; src: url("../assets/fonts/pixelify-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Pixelify Sans"; src: url("../assets/fonts/pixelify-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  --ink: #05060a;      /* page background */
+  --bone: #d9d2c2;     /* text */
+  --violet: #8f5bff;   /* accent */
+  --blood: #b3202f;
+  --stone: #23252f;
+  --mist: #8a90a8;
+  --display: "Jacquard 24", Georgia, serif;                               /* gothic pixel title face */
+  --body: "Pixelify Sans", "Trebuchet MS", Verdana, sans-serif;          /* pixel text face */
+  color-scheme: dark;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--body);
+  overflow: hidden;
+}
+
+/* the game canvas sits in the middle of the window; js/01-settings.js sets its size */
+#stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game {
+  display: block;
+  background: var(--ink);
+  outline: none;
+  touch-action: none;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game:focus-visible { outline: 1px solid var(--stone); }
+
+/* the loading box: shown until every picture, sound and font has arrived (js/09-main.js hides it) */
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  z-index: 2;
+}
+#loading[hidden] { display: none; }
+.loading-box {
+  width: min(360px, 80vw);
+  padding: 28px 32px 22px;
+  border: 2px solid var(--stone);
+  background: #0b0a12;
+  box-shadow: 0 0 0 2px #000, 0 0 60px rgba(143, 91, 255, .18);
+  text-align: center;
+}
+.loading-title { margin: 0 0 18px; font-family: var(--display); font-size: 44px; line-height: 1; color: var(--bone); }
+.loading-bar { height: 10px; border: 2px solid var(--stone); background: #000; }
+#loading-fill { display: block; height: 100%; width: 0; background: var(--violet); }
+#loading-note { margin: 12px 0 0; min-height: 1em; font-family: var(--body); font-size: 14px; color: var(--mist); font-variant-numeric: tabular-nums; }
+
+noscript {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------------------------------------------------------------------
+   the main menu (index.html #menu, js/08b-menu.js)
+   a column of big pixel words on the left, over a full-window picture
+   --------------------------------------------------------------------- */
+#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  background: var(--ink) url("../assets/menu-bg.jpg") center / cover no-repeat;
+  font-variant-ligatures: none;            /* the pixel font joins "fi" into a sign that reads like "A" */
+}
+#menu[hidden], #menu [hidden] { display: none; }
+#menu::before {                            /* darkness behind the words, clear picture on the right */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(5, 4, 12, .92) 0%, rgba(5, 4, 12, .78) 26%, rgba(5, 4, 12, .18) 58%, rgba(5, 4, 12, 0) 80%),
+    linear-gradient(0deg, rgba(5, 4, 12, .7) 0%, rgba(5, 4, 12, 0) 30%);
+}
+.menu-panel {
+  position: relative;
+  width: min(460px, 84vw);
+  margin-left: clamp(20px, 8vw, 130px);
+}
+.menu-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(64px, 11vw, 132px);
+  line-height: .9;
+  color: #efe8da;
+  text-shadow: 0 0 34px rgba(143, 91, 255, .55), 0 4px 0 #000;
+}
+.menu-sub {
+  margin: 10px 0 clamp(22px, 5vh, 46px) 4px;
+  font-size: 14px;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  color: #b79cf2;
+}
+.menu-list { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.menu-list > button {
+  position: relative;
+  padding: 7px 14px 7px 34px;
+  border: 0;
+  background: none;
+  font: 600 clamp(20px, 2.5vw, 28px)/1.15 var(--body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(217, 210, 194, .78);
+  cursor: pointer;
+  transition: color .12s, transform .12s;
+}
+.menu-list > button::before {              /* the diamond that marks the chosen line */
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--blood);
+  box-shadow: 0 0 12px rgba(224, 48, 74, .9);
+  transform: translateY(-50%) rotate(45deg) scale(0);
+  transition: transform .12s;
+}
+.menu-list > button:hover, .menu-list > button:focus-visible {
+  color: #fff;
+  transform: translateX(6px);
+  outline: none;
+  text-shadow: 0 0 18px rgba(143, 91, 255, .8);
+}
+.menu-list > button:hover::before, .menu-list > button:focus-visible::before { transform: translateY(-50%) rotate(45deg) scale(1); }
+.menu-soon {
+  margin-left: 12px;
+  padding: 2px 8px;
+  font-size: .55em;
+  letter-spacing: .2em;
+  color: #0b0a12;
+  background: #b79cf2;
+  vertical-align: middle;
+}
+.menu-soon:empty { display: none; }
+.menu-head { margin: 0 0 10px 34px; font: 600 15px/1 var(--body); letter-spacing: .42em; text-transform: uppercase; color: #b79cf2; }
+.menu-row { display: flex; align-items: center; gap: 16px; margin: 0 0 8px 34px; font: 600 clamp(17px, 2vw, 22px)/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: rgba(217, 210, 194, .85); }
+.menu-row > span:first-child { min-width: 5.6em; }
+.menu-seg { display: inline-flex; gap: 6px; }
+.menu-chip {
+  padding: 6px 12px;
+  border: 2px solid var(--stone);
+  background: rgba(11, 10, 18, .75);
+  font: 600 16px/1 var(--body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mist);
+  cursor: pointer;
+}
+.menu-chip:hover, .menu-chip:focus-visible { border-color: #b79cf2; color: #fff; outline: none; }
+.menu-chip[aria-pressed="true"] { border-color: var(--violet); background: var(--violet); color: #0b0a12; }
+.menu-chip[aria-pressed="true"]:focus-visible { box-shadow: 0 0 0 2px #fff; }
+.menu-hint { margin: clamp(20px, 5vh, 44px) 0 0 34px; font-size: 13px; letter-spacing: .06em; color: var(--mist); }
+@media (max-height: 520px) { .menu-title { font-size: 56px; } .menu-sub { margin-bottom: 14px; } .menu-hint { display: none; } }
