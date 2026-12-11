@@ -59,6 +59,7 @@ js/06-effects.js      particles, sword trails, rain
 js/06a-vfx-data.js    the list of all 353 effect pictures (size, frames, speed)
 js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
 js/07-actors.js       Alexander and the enemies (the game rules)
+js/07c-boss.js        ORIOS, the boss of the cave: his arrival, his moves, his effects, his health bar
 js/07b-alex.js        the moves of Alex (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
 js/08-draw.js         draws the world and the characters
 js/08d-hud.js         the HUD: portrait, health, energy, the four ability slots (pixel art)
@@ -81,6 +82,9 @@ tools/fix_sprites.py            repairs AI-made animation frames (see "AI frames
 assets/vfx/                     353 pixel-art effects (PVFX Foundry, CC0), one folder per family
 assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage, enemy death, background, menu music)
 assets/sounds/alex/             the recorded sounds of Alex: README.txt says which Pixabay sound goes in which file
+assets/sounds/orios/            the recorded sounds of ORIOS (optional, see its README.txt)
+assets/sprites/orios/           ORIOS's animations; source/ = the three AI sheets they are cut from
+tools/orios_cut.py              cuts and repairs ORIOS's sheets
 assets/fonts/                   the two game fonts and their licenses
 ```
 
@@ -129,6 +133,17 @@ assets/fonts/                   the two game fonts and their licenses
   in `ICON_ART` (16 x 16, `#` = colour, `+` = shade) and `ICON_FN`, the numbers and keys in the
   small pixel font `GLYPHS`. The portrait shows the part `face` of each hero (`js/05b-heroes.js`).
   `HUD_STYLE = 'classic'` brings back the first HUD.
+- **ORIOS, the boss of the cave** (`js/07c-boss.js`): two seconds after you enter the cave the
+  ground shakes, a rift opens, he rises, screams, and the view closes in on him while he laughs
+  and his name appears; then his health bar comes in. He hovers, dashes through you, leaps over
+  you and laughs at random moments. For now he does not attack and cannot die (his health stops
+  at 1): `BOSS.canDie = true` changes that. His numbers (health, size, speed, how often he
+  laughs, how long he waits) are in `BOSS`. His pictures were cut from the three AI sheets in
+  `assets/sprites/orios/source/` by `tools/orios_cut.py`, which also repairs them: the black
+  inside his halo and between his arms is made see-through (his face stays black), every frame
+  gets the same size, place and light, and the laugh is put together from the frames where he
+  really laughs (`ANIMS` in that file). His effects are the `boss...` lines of `VFX_USE`.
+  His sounds are made by code until you put recordings in `assets/sounds/orios/` (see its README.txt).
 - **Main menu**: the words are in `index.html` (`#menu`, with `#menu-multi` for Host / Join), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
 - **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,

@@ -230,6 +230,7 @@ function drawEnemyHp(e) {                         // small health bar after a hi
   ctx.globalAlpha = 1;
 }
 function drawEnemy(e) {
+  if (e.boss) { drawBoss(e); return; }            // ORIOS (js/07c-boss.js)
   const d = e.d, sp = enemySprite(e, e.dead ? 'dead' : e.anim);
   if (!sp) { drawEnemyByCode(e); return; }
   const cx = e.x + e.w / 2, fy = e.y + e.h, k = d.spriteScale || 1;
@@ -467,8 +468,9 @@ function render() {
   const cy = Math.round(clamp(cam.y + cam.sy, -14, (MAP.h || WORLD_H) - VIEW_H + 14) * SS) / SS;
   const p = player;
   const z = G.zoom;                                // X: the view goes close to Alexander (1 = normal)
-  if (z > 1.001) {                                 // the point in the middle of the zoomed view: his chest, kept far enough from the screen edges
-    const fx = clamp(pcx() - cx, VIEW_W / 2 / z, VIEW_W - VIEW_W / 2 / z), fy = clamp(p.y + p.h * 0.3 - cy, VIEW_H / 2 / z, VIEW_H - VIEW_H / 2 / z);
+  if (z > 1.001) {                                 // the point in the middle of the zoomed view: his chest (or G.zoomAt: the boss), kept far enough from the screen edges
+    const zx = G.zoomAt ? G.zoomAt.x : pcx(), zy = G.zoomAt ? G.zoomAt.y : p.y + p.h * 0.3;
+    const fx = clamp(zx - cx, VIEW_W / 2 / z, VIEW_W - VIEW_W / 2 / z), fy = clamp(zy - cy, VIEW_H / 2 / z, VIEW_H - VIEW_H / 2 / z);
     ctx.setTransform(SS * z, 0, 0, SS * z, SS * (VIEW_W / 2 - fx * z), SS * (VIEW_H / 2 - fy * z));
     G.viewX0 = cx + fx - VIEW_W / 2 / z; G.viewX1 = cx + fx + VIEW_W / 2 / z; G.viewY0 = cy + fy - VIEW_H / 2 / z;   // the part of the map that is on screen now
   } else { G.viewX0 = cx; G.viewX1 = cx + VIEW_W; G.viewY0 = cy; }
@@ -507,7 +509,8 @@ function render() {
 
   if (G.mode === 'title') drawTitle();
   else {
-    drawHUD();
+    if (!G.cutscene) drawHUD();                    // no HUD while ORIOS makes his entrance
+    drawBossScreen();
     if (p.state === 'dead') drawCenterText('Fallen', 'the moon calls you back', clamp((p.t - 0.5) / 0.6, 0, 1));
     if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }
   }

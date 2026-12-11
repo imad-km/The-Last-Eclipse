@@ -52,7 +52,11 @@ function step(dt) {
   if (G.travel) {                                 // on the way to the next map the keys do nothing: he walks on by himself
     down.up = down.down = down.left = false; down.right = !G.travel.arrived;
     for (const k in buf) buf[k] = 0;
+  } else if (G.cutscene) {                        // ORIOS makes his entrance: the keys wait
+    down.up = down.down = down.left = down.right = false;
+    for (const k in buf) buf[k] = 0;
   }
+  bossUpdateDirector(dt);                         // the boss of the cave (js/07c-boss.js)
   updatePlayer(dt);
   const scene = player.state === 'emote';                              // X: the enemies, their arrows and every effect wait until the scene is over
   G.enemyScale = (player.state === 'ult' ? 0.12 : scene ? 0 : 1) * diff().speed;   // the world slows down during Eclipse; the difficulty makes enemies slower or faster
@@ -80,7 +84,7 @@ function frame(ts) {
     if (perf.n >= 60) { if (perf.sum / perf.n > 0.028) setRenderScale(1); perf.sum = 0; perf.n = 0; }
   }
   G.flash = Math.max(0, G.flash - dt * 2.6); G.hurtFx = Math.max(0, G.hurtFx - dt * 1.8);
-  const zoomTo = G.mode === 'play' && player.state === 'emote' ? EMOTE.zoom : 1;      // X: the view glides close, and back when the scene is over
+  const zoomTo = G.mode === 'play' && G.zoomAt ? G.zoomAt.z : G.mode === 'play' && player.state === 'emote' ? EMOTE.zoom : 1;      // X (or ORIOS's entrance): the view glides close, and back when the scene is over
   G.zoom = lerp(G.zoom, zoomTo, 1 - Math.exp(-(zoomTo > 1 ? 11 : 9) * dt)); if (Math.abs(G.zoom - zoomTo) < 0.004) G.zoom = zoomTo;
   updateWeather(dt);
   if (G.mode === 'play') {
@@ -116,7 +120,7 @@ function snapshot() {
 let booted = false;
 function boot(data) {
   if (booted) return; booted = true;
-  buildLevel(); buildArt(); loadSprites(); loadVfx();
+  buildLevel(); buildArt(); loadSprites(); loadVfx(); loadBoss();
   useHero((data && data.hero) || SETTINGS.hero);                     // the hero chosen last time (the hero screen asks again)
   resetPlayer(true); spawnEnemies();
   if (data && data.v === 3 && data.map && data.map !== MAP.name && MAPS[data.map]) { setMap(data.map); spawnEnemies(); }   // he was on another map
@@ -136,7 +140,7 @@ function boot(data) {
   requestAnimationFrame(ts => { lastTs = ts; frame(ts); });
 }
 // handy in the browser console while you develop:  GAME.player.hp = 100
-window.GAME = { HEROES, useHero, hero: () => HERO, lances, rifts, MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
+window.GAME = { BOSS, bossDir, HEROES, useHero, hero: () => HERO, lances, rifts, MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
 
 const hot = window.claude && window.claude.hot;
 try { if (hot && hot.snapshot) hot.snapshot(snapshot); } catch (e) {}

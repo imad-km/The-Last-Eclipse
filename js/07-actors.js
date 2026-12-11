@@ -256,13 +256,13 @@ function perfectDodge() {                         // dashing through an attack g
   Sfx.perfect(); G.slow = 0.28; fxPerfect();
 }
 function respawnPlayer() {
-  resetPlayer(false); spawnEnemies();
+  resetPlayer(false); spawnEnemies(); bossAfterRespawn();
   shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; vfxClear(); alexClear();
   updateCamera(0, true);
   fxRespawn();
 }
 function restartGame() {
-  G.travel = null;
+  G.travel = null; bossReset();
   if (MAP.name !== FIRST_MAP) setMap(FIRST_MAP);  // a new game always starts on the first map
   for (const s of shrines) s.lit = false;
   player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;
@@ -305,6 +305,7 @@ function updateTravel(dt) {
 }
 function arriveAt(name) {                         // Alexander appears on the new map
   if (!setMap(name)) return;
+  bossReset();                                    // the boss of a map starts again (js/07c-boss.js)
   const p = player, s = MAP.spawn || SPAWN;
   p.spawnX = s.x; p.spawnY = s.y;
   p.x = p.spawnX - p.w / 2; p.y = p.spawnY - p.h; p.vx = p.vy = 0; p.face = 1;
@@ -523,6 +524,7 @@ function canAdvance(e, dir) {                     // is there floor (and no wall
 }
 function hitEnemy(e, dmg, kx, ky, stun, heavy, magic) {
   if (e.dead) return;
+  if (e.boss) { bossHurt(e, dmg, kx, heavy, magic); return; }   // ORIOS (js/07c-boss.js)
   e.hp -= dmg; e.flash = 0.12; e.showHp = 3;
   const ex = e.x + e.w / 2, ey = e.y + e.h * 0.4;
   floatText(ex + rand(-8, 8), e.y - 6, String(dmg), magic ? '#c9a8ff' : heavy ? '#ffe9c2' : '#f2efe6', heavy ? 22 : 16);
@@ -571,6 +573,7 @@ function enemyAnimName(e) {                       // which animation fits what t
   return v > e.d.walk + 14 ? 'run' : v > 6 ? 'walk' : 'idle';
 }
 function updateEnemy(e, dt) {
+  if (e.boss) { updateBoss(e, dt); return; }      // ORIOS has his own moves (js/07c-boss.js)
   const d = e.d, p = player;
   if (e.dead) {
     e.deadT += dt; e.flash = Math.max(0, e.flash - dt);

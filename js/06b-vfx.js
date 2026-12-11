@@ -86,6 +86,15 @@ const VFX_USE = {
   alexSweep:      'melee/greatsword-sweep_void',  // I and O: the wide cut around him
   alexUltOpen:    'shadow/void-rift',             // O: he melts into the dark
   alexUltCut:     'melee/quickdraw-slash_void',   // O: every cut
+  // ORIOS, the boss of the cave (js/07c-boss.js)
+  bossRift:       'shadow/void-rift',             // the rift he comes out of
+  bossPortal:     'arcane/portal-summon',         // the cold light he rises in
+  bossNova:       'explosions/frost-explosion',   // the blast of pale light when he is out
+  rockFall:       'nature/rockfall',              // stones falling while the cave shakes
+  bossGlint:      'telegraphs/attack-glint',      // the glint before his dash
+  bossDashBurst:  'movement/air-dash-burst',      // the start of his dash
+  bossLandRing:   'impacts/shockwave-ring',       // he lands after a jump
+  bossLaughRing:  'arcane/dispel',                // his laugh shakes the air
 };
 
 // effects that always play on the map: [effect, x, y, { scale, alpha, front: true = over the characters }]
