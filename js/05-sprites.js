@@ -16,8 +16,8 @@ const SPRITE_SCALE = 0.9;      // size of Alexander on screen (1 = the size he h
 const SPRITE_FOOT = 12;        // empty pixels under the feet in every frame
 
 const SPRITES = {
-  idle:       { src: 'alexander/idle.png',       frames: 4, fps: 5, pingpong: true },
-  run:        { src: 'alexander/run.png',        frames: 6, fps: 12 },
+  idle:       { src: 'alexander/idle.png',       frames: 4, fps: 4 },                  // made by tools/fix_sprites.py from one frame that breathes
+  run:        { src: 'alexander/run.png',        frames: 4, fps: 8 },                  // the 2 frames without his sword are left out (tools/fix_sprites.py)
   jump:       { src: 'alexander/jump.png',       frames: 2, fps: 7,    loop: false },
   fall:       { src: 'alexander/fall.png',       frames: 2, fps: 6 },
   dash:       { src: 'alexander/dash.png',       frames: 5, fps: 28,   loop: false },   // L
@@ -44,25 +44,25 @@ const FX_SPRITES = {
 // the enemies: assets/sprites/<folder>/<animation>.png  (the folder name is set in ENEMY, js/01-settings.js)
 const ENEMY_SPRITES = {
   'axe-knight': {
-    idle:   { frames: 4, fps: 5, pingpong: true },
+    idle:   { frames: 4, fps: 4 },                   // one frame that breathes (tools/fix_sprites.py)
     walk:   { frames: 5, fps: 8 },
-    run:    { frames: 5, fps: 11 },
+    run:    { frames: 4, fps: 9 },                   // the frame without his axe is left out
     windup: { frames: 2, fps: 5,  loop: false },     // the axe goes up: an attack is coming
     attack: { frames: 4, fps: 9,  loop: false },     // the slam
     hurt:   { frames: 3, fps: 8,  loop: false },
     dead:   { frames: 6, fps: 7,  loop: false },
   },
   'shield-knight': {
-    idle:   { frames: 4, fps: 5, pingpong: true },
+    idle:   { frames: 4, fps: 4 },                   // one frame that breathes (tools/fix_sprites.py)
     walk:   { frames: 5, fps: 7 },
-    run:    { frames: 5, fps: 9 },
+    run:    { frames: 3, fps: 7 },                   // only the frames with his mace (two had a sword)
     windup: { frames: 2, fps: 4,  loop: false },     // the mace goes up
     attack: { frames: 4, fps: 7,  loop: false },     // the slam with the ice burst
     hurt:   { frames: 3, fps: 8,  loop: false },
     dead:   { frames: 11, fps: 10, loop: false },
   },
   'archer': {                                        // Eilf
-    idle:   { frames: 4, fps: 5, pingpong: true },
+    idle:   { frames: 4, fps: 4 },                   // one frame that breathes (tools/fix_sprites.py)
     walk:   { frames: 5, fps: 8 },
     run:    { frames: 4, fps: 10 },
     windup: { frames: 4, fps: 6,  loop: false },     // he draws the bow; the arrow glows just before it flies

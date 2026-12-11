@@ -74,6 +74,8 @@ assets/sprites/axe-knight/      the normal enemy (red knight with the axe)
 assets/sprites/shield-knight/   the big armored enemy (blue knight with the shield)
 assets/sprites/archer/          Eilf, the enemy archer
 assets/sprites/fx/              effect pictures (orb, vortex, eruption, arrow)
+assets/sprites/_original/       the character strips as they were before tools/fix_sprites.py repaired them
+tools/fix_sprites.py            repairs AI-made animation frames (see "AI frames" below)
 assets/vfx/                     353 pixel-art effects (PVFX Foundry, CC0), one folder per family
 assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage, enemy death, background, menu music)
 assets/sounds/alex/             the recorded sounds of Alex: README.txt says which Pixabay sound goes in which file
@@ -110,6 +112,16 @@ assets/fonts/                   the two game fonts and their licenses
   (the list is `HERO_FILES` in `js/02-audio.js`). A missing file is fine: the usual sound plays.
 - **Hero screen**: the box `#select` in `index.html`, its look in `css/style.css`, what it does in
   `js/08c-select.js` (`SELECT_SHOW` = the moves each hero shows on his card).
+- **AI frames** (`tools/fix_sprites.py`): AI makes every frame on its own, so frames disagree:
+  the body slides, the light changes, a weapon vanishes, loose dots sit on the edges. The tool
+  reads the untouched strips in `assets/sprites/_original/` and writes repaired ones to
+  `assets/sprites/<character>/`: sharp edges without loose dots (the glow of magic stays soft),
+  the same light in every frame, walk and run without sliding, an idle made from ONE good frame
+  that breathes (it can never flicker), and only the good frames of a strip (`KEEP`: the run
+  frames where the sword or the axe is missing are left out). To repair a new or changed
+  picture: put it in `assets/sprites/_original/<character>/`, then run
+  `python tools/fix_sprites.py` (needs `pip install pillow numpy scipy`). If it prints new
+  frame numbers, write them in `js/05-sprites.js` or `js/05b-heroes.js`.
 - **Main menu**: the words are in `index.html` (`#menu`), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
 - **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,

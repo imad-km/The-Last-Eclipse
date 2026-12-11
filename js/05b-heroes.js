@@ -21,8 +21,8 @@ const ALEXANDER_SPRITES = Object.assign({}, SPRITES);          // the same anima
 // Every strip faces right, feet 12 pixels above the bottom, like Alexander's.
 const ALEX_SCALE = 1.06;       // makes him as tall as Alexander on screen
 const ALEX_SPRITES = {
-  idle:       { src: 'alex/idle.png',       frames: 5, fps: 6,  pingpong: true },
-  run:        { src: 'alex/run.png',        frames: 5, fps: 12 },
+  idle:       { src: 'alex/idle.png',       frames: 4, fps: 4 },                    // one frame that breathes (tools/fix_sprites.py)
+  run:        { src: 'alex/run.png',        frames: 4, fps: 10 },                   // the frame without his sword is left out
   walk:       { src: 'alex/walk.png',       frames: 5, fps: 8 },                    // used on the hero screen
   jump:       { src: 'alex/jump.png',       frames: 2, fps: 7,  loop: false },
   fall:       { src: 'alex/fall.png',       frames: 3, fps: 7 },
