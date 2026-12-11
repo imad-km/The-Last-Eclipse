@@ -42,15 +42,15 @@ ENEMY.orios = { w: 90, h: 215, hp: BOSS.hp, walk: 70, run: 0, sight: 9999, range
 // his animations (made by tools/reaper_cut.py from your three sheets): every frame stands on his feet;
 // ax = the middle of his body, ay = BOSS.faceToFeet pixels above his feet
 const BOSS_SPRITES = {
-  idle:      { frames: 9 , fps: 7, loop: true, pingpong: true, w: 210, h: 261, ax: 105, ay: 53 },   // standing, his cloak moving
+  idle:      { frames: 9 , fps: 7, loop: true, pingpong: true, w: 208, h: 261, ax: 104, ay: 53 },   // standing, his cloak moving
   dashStart: { frames: 2 , fps: 6, loop: false, w: 210, h: 206, ax: 105, ay: -2 },   // he leans in
   dash:      { frames: 9 , fps: 16, loop: true, w: 344, h: 222, ax: 172, ay: 14 },   // he runs at you
   dashEnd:   { frames: 2 , fps: 6, loop: false, w: 384, h: 207, ax: 192, ay: -1 },   // he stops
-  jumpStart: { frames: 3 , fps: 9.4, loop: false, w: 208, h: 260, ax: 104, ay: 52 },   // he crouches
-  jumpUp:    { frames: 2 , fps: 8, loop: true, w: 200, h: 242, ax: 100, ay: 34 },   // going up
-  jumpTop:   { frames: 2 , fps: 6, loop: true, pingpong: true, w: 212, h: 237, ax: 106, ay: 29 },   // the top of the jump
-  jumpLand:  { frames: 2 , fps: 5, loop: false, w: 258, h: 278, ax: 129, ay: 70 },   // he lands (dust)
-  laugh:     { frames: 18, fps: 7.5, loop: false, w: 252, h: 287, ax: 126, ay: 79 },   // he laughs, the blood whirls around him
+  jumpStart: { frames: 3 , fps: 9.4, loop: false, w: 206, h: 260, ax: 103, ay: 52 },   // he crouches
+  jumpUp:    { frames: 2 , fps: 8, loop: true, w: 198, h: 242, ax: 99, ay: 34 },   // going up
+  jumpTop:   { frames: 2 , fps: 6, loop: true, pingpong: true, w: 210, h: 237, ax: 105, ay: 29 },   // the top of the jump
+  jumpLand:  { frames: 2 , fps: 5, loop: false, w: 256, h: 278, ax: 128, ay: 70 },   // he lands (dust)
+  laugh:     { frames: 18, fps: 7.5, loop: false, w: 250, h: 287, ax: 125, ay: 79 },   // he laughs, the blood whirls around him
 };
 function loadBoss() {
   for (const k in BOSS_SPRITES) {
@@ -383,7 +383,7 @@ function bossAlive(e, dt) {                      // always alive with light: fla
   if (Math.random() < dt * 10 * e.alpha) addPart({ k: 'px', x: bossCx(e) + rand(-60, 60), y: e.y + rand(20, e.h), vx: rand(-10, 10), vy: -rand(30, 80), g: -10, life: rand(0.6, 1.1), max: 1.1, color: Math.random() < 0.6 ? '#ff3248' : '#7a0a18', s: 1, seed: (Math.random() * 100) | 0 });   // red embers
   if (e.alpha > 0.5 && e.state !== 'jumpAir') {                       // blood drips from his blade and his rags
     const cx = bossCx(e), feet = e.y + e.h, k = BOSS.blood.drips * dt;
-    if (Math.random() < k * 0.55) bloodDrop(cx - e.face * rand(70, 92), feet - rand(30, 60), rand(-6, 6), rand(0, 40), 2);   // the blade in his hand
+    if (Math.random() < k * 0.55) bloodDrop(cx + e.face * rand(70, 92), feet - rand(30, 60), rand(-6, 6), rand(0, 40), 2);   // the blade in his hand (in front of him)
     if (Math.random() < k * 0.45) bloodDrop(cx + rand(-55, 55), feet - rand(20, 90), rand(-10, 10), rand(0, 30), Math.random() < 0.3 ? 3 : 2);
     if (Math.random() < dt * 0.5) bloodPool(cx + rand(-50, 50), rand(8, 16));
   }

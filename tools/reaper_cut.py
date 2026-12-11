@@ -16,6 +16,7 @@ What it repairs:
   - the three sheets were drawn at three different sizes: every frame gets the same size
   - every frame stands on his feet at the same place (the middle of his body over the same point)
   - the same light in every frame
+  - he looks the same way in every animation (the AI drew some looking left, some right: FLIP)
 Run:  python tools/reaper_cut.py        (pip install pillow numpy scipy)
 """
 import os, sys, json
@@ -33,6 +34,9 @@ STAND = 250            # his height standing (pixels in the game, before BOSS.sc
 FACE_TO_FEET = 200     # BOSS.faceToFeet: the anchor ay of every strip is this many pixels above his feet
 PAD = 8                # pixels under his feet (dust, shadows)
 
+# the AI drew the idle, the laugh and the jump looking LEFT, and the dash looking RIGHT. Every picture of
+# the game looks right (the game turns it when he looks left), so these are turned around:
+FLIP = ('idle', 'jumpStart', 'jumpUp', 'jumpTop', 'jumpLand', 'laugh')
 # animation: [(sheet, row, frame), ...], fps, loop, pingpong
 ANIMS = {
     'idle':      dict(f=[('id', 0, k) for k in range(9)], fps=7, loop=True, pingpong=True),
@@ -140,7 +144,7 @@ def main():
             m = F[k][..., 3] > 0; F[k][..., :3][m] = np.clip(F[k][..., :3][m] * g, 0, 255)
     data = {}
     for name, A in ANIMS.items():
-        fr = [F[k] for k in A['f']]
+        fr = [F[k][:, ::-1].copy() if name in FLIP else F[k] for k in A['f']]
         anc = []
         for f in fr:
             ys, xs = np.nonzero(body(f)); anc.append((float(xs.mean()), feet_y(f)))
