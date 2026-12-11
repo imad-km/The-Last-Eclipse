@@ -8,10 +8,13 @@
 //    js/03-level.js      the map picture and its floor / ledges
 //    js/04-art.js        loads the map picture, fog, dark corners
 //    js/05-sprites.js    the character animations (assets/sprites)
+//    js/05b-heroes.js    the two heroes: Alexander and Alex (stats, moves, animations)
 //    js/06-effects.js    particles, sword trails, rain
 //    js/07-actors.js     Alexander and the enemies (the game rules)
+//    js/07b-alex.js      the moves of Alex (L, K, U, I, O)
 //    js/08-draw.js       draws the world, the characters, the HUD
 //    js/08b-menu.js      the main menu and its settings
+//    js/08c-select.js    the hero screen (after Singleplayer)
 //    js/09-main.js       keyboard events + the main loop
 //  All files share the same global names, so the order matters.
 // =====================================================================
@@ -65,12 +68,13 @@ const DIFFICULTY = {
   hard:   { label: 'Hard',   hp: 1.4,  dmg: 1.5, speed: 1.14 },
 };
 // what the player chose in Settings (remembered by the browser)
-const SETTINGS = { difficulty: 'medium', music: true };
+const SETTINGS = { difficulty: 'medium', music: true, hero: 'alexander' };   // hero: who you chose on the hero screen
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem('alexander.settings') || '{}');
     if (DIFFICULTY[s.difficulty]) SETTINGS.difficulty = s.difficulty;
     if (typeof s.music === 'boolean') SETTINGS.music = s.music;
+    if (typeof s.hero === 'string') SETTINGS.hero = s.hero;
   } catch (e) {}
 }
 function saveSettings() { try { localStorage.setItem('alexander.settings', JSON.stringify(SETTINGS)); } catch (e) {} }
@@ -151,7 +155,7 @@ function trackAsset(name) {
 
 // shared game state
 const G = {
-  mode: 'loading',      // 'loading' | 'menu' | 'play' | 'paused'   ('title' is the old start screen, no longer shown)
+  mode: 'loading',      // 'loading' | 'menu' | 'select' (the hero screen) | 'play' | 'paused'   ('title' is the old start screen, no longer shown)
   time: 0, hitstop: 0, slow: 0, eclipse: 0, flash: 0, hurtFx: 0, fade: 1,
   zoom: 1,              // how close the view is right now (X makes it grow, then it comes back to 1)
   travel: null,         // set while Alexander goes from one map to the next (js/07-actors.js)

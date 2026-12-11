@@ -22,7 +22,7 @@ const pcy = () => player.y + player.h / 2;
 const pfeet = () => player.y + player.h;
 function panOf(x) { return clamp((x - (cam.x + VIEW_W / 2)) / (VIEW_W / 2), -1, 1) * 0.7; }
 function addShake(n) { cam.shake = Math.max(cam.shake, G.reduced ? n * 0.3 : n); }
-function setState(s) { const p = player; p.state = s; p.t = 0; p.phase = 0; p.fired = false; p.animT = 0; }
+function setState(s) { const p = player; p.state = s; p.t = 0; p.phase = 0; p.fired = false; p.animT = 0; p.anim2 = null; p.alpha = 1; }   // anim2: an animation that replaces the usual one (Alex)
 function endCombo() { player.combo = 0; player.comboTimer = 0; }
 
 function resetPlayer(fresh) {
@@ -60,6 +60,7 @@ function tryDash(move) {
   p.invuln = Math.max(p.invuln, CFG.dashTime + 0.05);         // you cannot be hit while dashing
   p.vx = p.dashDir * CFG.dashSpeed; p.vy = 0;
   Sfx.dash(); fxDash();
+  if (HERO.id === 'alex') alexStepStart();          // Alex: Shadow Step (js/07b-alex.js)
   return true;
 }
 function startLight(move) {
@@ -67,6 +68,8 @@ function startLight(move) {
   if (move) p.face = move;
   setState('attack'); p.atkIndex = i; p.atk = a; p.combo = (i + 1) % LIGHT.length; p.comboTimer = 0; p.hits.clear();
   if (p.onGround) p.vx = p.face * a.step;
+  else if (SPRITES.attackAir) p.anim2 = 'attackAir';          // a hero with an air animation uses it for J in the air
+  if (HERO.id === 'alex') alexOnLight(i, !p.onGround);
   Sfx.swing(i);
   if (!spriteReady('attack' + (i + 1))) addSlash({ owner: p, face: p.face, ox: 2, oy: -40, kind: 'arc', a0: a.arc[0], a1: a.arc[1], R: a.R, thick: i === 2 ? 38 : 28, color: [170, 120, 255], delay: a.a0 * 0.4, life: i === 2 ? 0.28 : 0.22 });
 }
@@ -79,6 +82,7 @@ function startHeavy(move) {
   Sfx.heavyCharge(); fxHeavyCharge();
 }
 function startCast1(move) {
+  if (HERO.id === 'alex') return alexStartCast1(move);      // Alex: Phantom Lance
   const p = player;
   if (p.cd1 > 0) return false;
   if (p.energy < CFG.cost1) { deny(); return false; }
@@ -88,6 +92,7 @@ function startCast1(move) {
   return true;
 }
 function startCast2(move) {
+  if (HERO.id === 'alex') return alexStartCast2(move);      // Alex: Mirror Guard
   const p = player;
   if (p.cd2 > 0) return false;
   if (p.energy < CFG.cost2) { deny(); return false; }
@@ -98,6 +103,7 @@ function startCast2(move) {
   return true;
 }
 function startUlt() {
+  if (HERO.id === 'alex') return alexStartUlt();            // Alex: Night Reaper
   const p = player;
   if (p.energy < CFG.costUlt) { deny(); return false; }
   p.energy = 0; setState('ult'); endCombo(); p.jumping = false; p.ultHits = 0;
@@ -136,6 +142,7 @@ function strikeRect(x, y, w, h, o) {
     p.hits.add(e); n++;
     const dir = o.radial ? (sign(e.x + e.w / 2 - pcx()) || p.face) : p.face;
     hitEnemy(e, o.dmg, dir * o.kx, o.ky, o.stun, o.heavy, false);
+    if (HERO.id === 'alex') alexDetonate(e);              // a blade hit bursts the mark of his lance
     gainEnergy(o.energy || 0);
   }
   if (n) { G.hitstop = Math.max(G.hitstop, o.heavy ? 0.10 : 0.055); addShake(o.heavy ? 9 : 4); }
@@ -220,6 +227,7 @@ function onLand(vy) {
 // ---- taking damage ----
 function hurtPlayer(dmg, dir) {
   const p = player;
+  if (HERO.id === 'alex' && p.state === 'cast2' && alexParry(dir)) return true;   // Alex's Mirror Guard caught it: no damage
   if (p.state === 'dead' || p.invuln > 0 || p.state === 'ult') return false;
   p.hp = Math.max(0, p.hp - dmg); p.invuln = CFG.hurtInvuln; p.blink = CFG.hurtInvuln; p.flash = 0.16;
   floatText(pcx(), p.y - 8, '-' + dmg, '#ff6b78', 20);
@@ -249,7 +257,7 @@ function perfectDodge() {                         // dashing through an attack g
 }
 function respawnPlayer() {
   resetPlayer(false); spawnEnemies();
-  shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; vfxClear();
+  shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; vfxClear(); alexClear();
   updateCamera(0, true);
   fxRespawn();
 }
@@ -259,7 +267,7 @@ function restartGame() {
   for (const s of shrines) s.lit = false;
   player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;
   resetPlayer(true); spawnEnemies();
-  shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear();
+  shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear(); alexClear();
   G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0;
   updateCamera(0, true);
   resetWeather();
@@ -304,7 +312,7 @@ function arriveAt(name) {                         // Alexander appears on the ne
   endCombo(); setState('normal'); p.invuln = 0.8; p.blink = 0;
   cam.groundY = p.spawnY; cam.shake = 0;
   spawnEnemies();
-  shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear();
+  shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear(); alexClear();
   G.hitstop = 0; G.slow = 0; G.eclipse = 0;
   updateCamera(0, true);
   resetWeather();
@@ -312,6 +320,7 @@ function arriveAt(name) {                         // Alexander appears on the ne
 
 function playerAnimName() {
   const p = player;
+  if (p.anim2 && SPRITES[p.anim2]) return p.anim2;           // Alex: air cut, parry, counter, the cuts of his ultimate
   switch (p.state) {
     case 'attack': return 'attack' + (p.atkIndex + 1);
     case 'plunge': return p.phase === 2 ? 'plungeLand' : 'plunge';
@@ -354,7 +363,8 @@ function updatePlayer(dt) {
     case 'heavy': {                               // K: wind up, then a long thrust
       if (p.onGround) p.vx = approach(p.vx, 0, (p.t < HEAVY.a0 ? 900 : 1700) * dt);
       if (!p.fired && p.t >= HEAVY.a0) {
-        p.fired = true; p.vx = p.face * HEAVY.lunge; Sfx.heavySwing(); addShake(3); fxHeavyStrike();
+        p.fired = true; p.vx = p.face * HEAVY.lunge; Sfx.heavySwing(); addShake(3);
+        if (HERO.id === 'alex') alexRiftStart(); else fxHeavyStrike();   // Alex: Rift Cleave
         if (!spriteReady('heavy')) addSlash({ owner: p, face: p.face, ox: 6, oy: -36, kind: 'thrust', R: HEAVY.range + 14, color: [170, 120, 255], life: 0.24 });
       }
       if (p.t >= HEAVY.a0 && p.t <= HEAVY.a1) strikeFront({ range: HEAVY.range, h: HEAVY.h, dmg: HEAVY.dmg, kx: HEAVY.kx, ky: HEAVY.ky, stun: HEAVY.stun, heavy: true, energy: CFG.energyHeavy });
@@ -376,10 +386,12 @@ function updatePlayer(dt) {
       gravityOn = false; p.vy = 0; p.vx = p.dashDir * CFG.dashSpeed;
       p.ghostT -= dt;
       if (p.ghostT <= 0) { p.ghostT = 0.028; ghosts.push({ x: pcx(), y: pfeet(), face: p.face, life: 0.26, max: 0.26, t: p.animT, sprite: spriteReady('dash') }); }
+      if (HERO.id === 'alex') alexDashTick();                 // Shadow Step cuts what it passes through
       if (p.t >= CFG.dashTime) { setState('normal'); p.vx = p.dashDir * CFG.runSpeed; }
       break;
     }
     case 'cast1': {                               // U: Shadow Orb
+      if (HERO.id === 'alex') { gravityOn = alexCast1(dt); break; }   // Alex: Phantom Lance
       if (p.onGround) p.vx = approach(p.vx, 0, 2000 * dt);
       else { p.vx = approach(p.vx, 0, 600 * dt); if (p.vy > 60) p.vy = 60; }
       if (!p.fired && p.t >= 0.12) { p.fired = true; fireCrescent(); }
@@ -387,6 +399,7 @@ function updatePlayer(dt) {
       break;
     }
     case 'cast2': {                               // I: Umbral Burst
+      if (HERO.id === 'alex') { gravityOn = alexCast2(dt); break; }   // Alex: Mirror Guard
       p.vx = approach(p.vx, 0, 2200 * dt);
       if (!p.fired) {
         gravityOn = false; p.vy = approach(p.vy, 0, 3000 * dt);
@@ -397,6 +410,7 @@ function updatePlayer(dt) {
       break;
     }
     case 'ult': {                                 // O: Eclipse
+      if (HERO.id === 'alex') { gravityOn = alexUlt(dt); break; }     // Alex: Night Reaper
       gravityOn = false; p.vx = approach(p.vx, 0, 2400 * dt); p.vy = p.t < 0.5 ? -36 : 0;
       if (p.t < 0.5 && Math.random() < 0.7) { const a = rand(0, TAU), r = rand(90, 170); addPart({ k: 'px', x: pcx() + Math.cos(a) * r, y: pcy() + Math.sin(a) * r, vx: -Math.cos(a) * r * 2.4, vy: -Math.sin(a) * r * 2.4, g: 0, life: 0.4, max: 0.4, color: Math.random() < 0.5 ? PAL.pale : PAL.light, s: 2, seed: (Math.random() * 100) | 0 }); }
       else if (p.t >= 0.5 && Math.random() < 0.5) addPart({ k: 'px', x: pcx() + rand(-26, 26), y: pfeet() - rand(0, 20), vx: rand(-20, 20), vy: -rand(90, 220), g: 0, life: 0.45, max: 0.45, color: Math.random() < 0.5 ? PAL.light : PAL.mid, s: 2, seed: (Math.random() * 100) | 0 });   // dark power rises from him
@@ -492,7 +506,7 @@ function resetEnemy(e) {
   e.maxHp = Math.round(e.d.hp * diff().hp); e.hp = e.maxHp; e.state = 'patrol'; e.t = 0; e.homeX = e.spawnX; e.dead = false; e.deadT = 0; e.flash = 0;
   e.atkCd = 0; e.stunT = 0; e.lost = 0; e.turnCd = 0; e.showHp = 0; e.hitDone = false; e.perfect = false;
   e.onGround = false; e.walk = Math.random() * 6; e.born = 0; e.anim = 'idle'; e.animT = 0; e.flee = 0; e.fleeCd = 0;
-  e.poofed = false; e.fxStun = null;
+  e.poofed = false; e.fxStun = null; e.mark = 0; e.markFx = null;   // mark: Alex's lance (js/07b-alex.js)
   e.noPlatforms = true;                           // enemies never stand on the thin ledges: they stay on the walkway
 }
 function spawnEnemies() {

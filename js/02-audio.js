@@ -18,6 +18,9 @@ const Sfx = (() => {
     hurt: 1.4, death: 1, deny: 1.6, growl: 2.2, bow: 1.5, bowDraw: 2, enemySwing: 2, enemyDie: 1.7, shrine: 1.2, farBell: 1, thunder: 1.3,
     // the sounds of the pixel effects (js/06b-vfx.js)
     skid: 1.1, rockBreak: 0.6, flame: 1, crackle: 3, clang: 1, guardBreak: 0.75, soul: 2.2, rise: 2.2, respawn: 2, arrowStick: 1.1,
+    // Alex (js/07b-alex.js) and the hero screen
+    alexStepCut: 1.4, alexLance: 1.6, alexMark: 1.3, alexGuard: 1.5, alexCounter: 1.3, alexRift: 0.9,
+    alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4,
   };
   let level = 1;
 
@@ -42,6 +45,43 @@ const Sfx = (() => {
   };
   // while a file above is in use, these code-made sounds stay silent (they would play twice otherwise)
   const SILENCED_BY = { cast1: 'orbFire', nova: 'cast2Charge', ultSlash: 'ultStart', ultEnd: 'ultStart' };
+  // ---- recorded sounds of ONE hero ----------------------------------------
+  // While that hero is played, a line here is used INSTEAD of the line with the same name in FILES
+  // (or instead of the code-made sound). A file that is not there is not an error: the usual sound plays.
+  //   own: true = if the file is not there, use the code-made sound (not the FILES line), so Alex never speaks with Alexander's voice
+  // The names after "Pixabay:" are the sounds of pixabay.com/sound-effects/search/fantasy battle/ that fit each moment:
+  // download one, rename it as written in "src" and put it in assets/sounds/alex/ (see assets/sounds/alex/README.txt).
+  const HERO_FILES = {
+    alexander: {
+      heroSelect:   { src: 'select_alexander.mp3', volume: 0.6, start: 0 },   // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 02"
+    },
+    alex: {
+      heroSelect:   { src: 'alex/select.mp3',    volume: 0.6,  start: 0 },    // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 01"
+      swing0:       { src: 'alex/swing_1.mp3',   volume: 0.7,  start: 0 },    // J, first cut                Pixabay: "swordraw"
+      swing1:       { src: 'alex/swing_2.mp3',   volume: 0.7,  start: 0 },    // J, second cut               Pixabay: "sworddraw2"
+      swing2:       { src: 'alex/swing_3.mp3',   volume: 0.75, start: 0 },    // J, third cut                Pixabay: "My Sword Hit 1.wav"
+      heavySwing:   { src: 'alex/heavy.mp3',     volume: 0.5,  start: 0 },    // K, the blade hits the stone Pixabay: "A massive axe impact hitting metal (1)"
+      alexLance:    { src: 'alex/lance.mp3',     volume: 0.6,  start: 0 },    // U, the lance leaves his hand Pixabay: "dagger_drawn2"
+      alexCounter:  { src: 'alex/counter.mp3',   volume: 0.7,  start: 0 },    // I, he catches a blow        Pixabay: "Sword Block - The Ballad of Blades"
+      alexUltStart: { src: 'alex/ult_start.mp3', volume: 0.55, start: 0 },    // O, he vanishes              Pixabay: "Battle Start"
+      alexUltEnd:   { src: 'alex/ult_end.mp3',   volume: 0.6,  start: 0 },    // O, the last blow            Pixabay: "A massive axe impact hitting metal (2)"
+      emote:        { src: 'alex/voice_X.mp3',   volume: 1,    start: 0, own: true },   // X, his voice (your own recording)
+    },
+  };
+  for (const id in HERO_FILES) for (const k in HERO_FILES[id]) {   // loaded like FILES, but a missing file only means "not yet"
+    const f = HERO_FILES[id][k]; f.pool = []; f.next = 0; f.ok = typeof Audio !== 'undefined';
+    if (!f.ok) continue;
+    const done = trackAsset(SOUND_DIR + f.src);
+    const a = new Audio(); a.preload = 'auto';
+    a.addEventListener('error', () => { f.ok = false; done(true); }, { once: true });
+    a.addEventListener('canplaythrough', () => {     // the file is there: two more players, so fast repeats can overlap
+      done(true);
+      for (let i = 0; i < 2; i++) { const b = new Audio(); b.preload = 'auto'; b.src = a.src; f.pool.push(b); }
+    }, { once: true });
+    setTimeout(() => done(true), 8000);
+    a.src = SOUND_DIR + f.src; f.pool.push(a);
+  }
+  let heroFiles = null;                      // the HERO_FILES of the hero being played
   const MUSIC = { src: 'sound_background.mp3', volume: 0.32 };      // background loop, medium volume
   const MENU_MUSIC = { src: 'Great_Grey_Wolf_Sif.mp3', volume: 0.4 };   // the main menu (if this file is missing, the menu plays MUSIC instead)
   let unlocked = false;                      // browsers allow sound only after the first click or key
@@ -100,18 +140,19 @@ const Sfx = (() => {
     try { if (on && !muted && musicOn) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } else a.pause(); } catch (e) {}
   }
   // browsers only let a page make sound after the first click or key: try again then
-  const retryMenuMusic = () => { if (menuWanted && G.mode === 'menu') playMenuMusic(true); };
+  const inMenu = () => G.mode === 'menu' || G.mode === 'select';         // the hero screen keeps the menu music
+  const retryMenuMusic = () => { if (menuWanted && inMenu()) playMenuMusic(true); };
   window.addEventListener('pointerdown', retryMenuMusic, true); window.addEventListener('keydown', retryMenuMusic, true);
-  document.addEventListener('visibilitychange', () => { if (G.mode !== 'menu') return; if (document.hidden) { const a = menuTrack || music; if (a) { try { a.pause(); } catch (e) {} } } else retryMenuMusic(); });
+  document.addEventListener('visibilitychange', () => { if (!inMenu()) return; if (document.hidden) { const a = menuTrack || music; if (a) { try { a.pause(); } catch (e) {} } } else retryMenuMusic(); });
   function playMusic(on) {
     if (!music) return;
     if (on && !mapMusic) on = false;         // this map has no music: nothing may start it again (pause, mute, settings)
     if (on && fadeTimer) stopMusicFade();
     try { if (on && !muted && musicOn) { const pr = music.play(); if (pr && pr.catch) pr.catch(() => {}); } else music.pause(); } catch (e) {}
   }
-  function playFile(key) {                   // true = the recorded sound took care of it
-    const f = FILES[key];
-    if (!f || !f.ok) return false;
+  function playFile(key) { return playEntry(FILES[key]); }
+  function playEntry(f) {                    // true = the recorded sound took care of it
+    if (!f || !f.ok || !f.pool.length) return false;
     const a = f.pool[f.next];
     if (a.readyState < 2) return false;      // still loading: use the code-made sound this time
     if (muted) return true;
@@ -423,6 +464,52 @@ const Sfx = (() => {
       noise({ dur: 0.03, gain: 0.25, type: 'highpass', f0: 2500, q: 0.5, pan });
       tone({ t: 0.02, type: 'sine', f0: 620, f1: 540, dur: 0.18, gain: 0.04, pan, trem: 38 });
     },
+    // ---- Alex (used until his recorded files are in assets/sounds/alex) ----
+    alexStepCut(pan) {                           // L: a quick cut while he passes through
+      noise({ dur: 0.09, a: 0.005, gain: 0.32, type: 'bandpass', f0: 3200, f1: 1400, q: 2, pan });
+      tone({ type: 'triangle', f0: 1900, f1: 1500, dur: 0.12, gain: 0.04, pan, rev: 0.3 });
+    },
+    alexLance() {                                // U: the spear of shadow leaves his hand
+      noise({ dur: 0.22, a: 0.01, gain: 0.34, type: 'bandpass', f0: 1800, f1: 6000, ft: 0.06, f2: 1600, q: 1.6, rev: 0.25 });
+      tone({ type: 'sawtooth', f0: 520, f1: 1400, dur: 0.16, gain: 0.05, lp: 2600, rev: 0.3 });
+    },
+    alexMark(pan) {                              // a mark bursts
+      tone({ type: 'sine', f0: 880, f1: 220, dur: 0.3, gain: 0.12, pan, rev: 0.5 });
+      noise({ dur: 0.18, gain: 0.3, type: 'lowpass', f0: 2400, f1: 300, q: 0.8, pan, rev: 0.3 });
+    },
+    alexGuard() {                                // I: he raises both blades
+      [1, 1.5, 2.25].forEach((m, i) => tone({ type: i ? 'sine' : 'triangle', f0: 980 * m, dur: 0.26 / (1 + i * 0.4), a: 0.002, gain: 0.07 / (1 + i * 0.5), rev: 0.35 }));
+      noise({ dur: 0.12, a: 0.02, gain: 0.12, type: 'bandpass', f0: 2200, f1: 900, q: 1.4 });
+    },
+    alexCounter() {                              // I: steel on steel, then his answer
+      [1, 1.51, 2.36, 3.47].forEach((m, i) => tone({ type: i ? 'sine' : 'triangle', f0: 1400 * m, dur: 0.45 / (1 + i * 0.5), a: 0.002, gain: 0.13 / (1 + i * 0.6), rev: 0.45 }));
+      noise({ dur: 0.05, gain: 0.4, type: 'highpass', f0: 3500, q: 0.5 });
+      noise({ t: 0.08, dur: 0.3, a: 0.02, gain: 0.45, type: 'bandpass', f0: 600, f1: 3600, ft: 0.08, f2: 700, q: 1.3, rev: 0.3 });
+    },
+    alexRift() {                                 // K: the ground splits and the rift runs ahead
+      tone({ type: 'sine', f0: 100, f1: 34, dur: 0.6, gain: 0.55, rev: 0.3 });
+      noise({ dur: 0.55, a: 0.02, gain: 0.4, type: 'lowpass', f0: 1300, f1: 140, q: 0.8, rev: 0.4 });
+      for (let i = 0; i < 5; i++) noise({ t: 0.05 + i * 0.07, dur: 0.06, gain: 0.12, type: 'bandpass', f0: rand(500, 1800), q: 3 });
+    },
+    alexUltStart() {                             // O: he melts into the dark
+      noise({ dur: 0.45, a: 0.35, gain: 0.3, type: 'bandpass', f0: 4000, f1: 300, q: 2, rev: 0.4 });
+      tone({ type: 'sawtooth', f0: 98, f1: 49, dur: 0.6, a: 0.3, gain: 0.16, lp: 600, rev: 0.4 });
+      [196, 233.08, 293.66].forEach(f => tone({ type: 'triangle', f0: f, dur: 1.4, a: 0.3, gain: 0.05, rev: 0.9 }));
+    },
+    alexUltCut(i) {                              // O: one cut
+      noise({ dur: 0.1, a: 0.005, gain: 0.42, type: 'bandpass', f0: 2000 + i * 200, f1: 7000, ft: 0.03, f2: 1500, q: 2, rev: 0.3 });
+      tone({ type: 'triangle', f0: 2400 + i * 150, f1: 2000, dur: 0.16, gain: 0.05, rev: 0.5 });
+    },
+    alexUltEnd() {                               // O: the last blow on everybody
+      tone({ type: 'sine', f0: 120, f1: 30, dur: 1.3, gain: 0.85, rev: 0.5 });
+      noise({ dur: 1, gain: 0.65, type: 'lowpass', f0: 2600, f1: 100, q: 0.8, rev: 0.6 });
+      noise({ dur: 0.08, gain: 0.5, type: 'highpass', f0: 3200, q: 0.5 });
+      bell(130.81, 0.14);
+    },
+    heroSelect(id) {                             // the hero screen: a blade leaves its sheath
+      noise({ dur: 0.35, a: 0.02, gain: 0.22, type: 'bandpass', f0: 2600, f1: 5200, q: 3, rev: 0.3 });
+      tone({ t: 0.25, type: 'triangle', f0: id === 'alex' ? 1760 : 1320, dur: 0.6, gain: 0.05, rev: 0.7 });
+    },
   };
 
   const api = {
@@ -435,7 +522,7 @@ const Sfx = (() => {
       return muted;
     },
     music: playMusic,
-    setMusic(v) { musicOn = !!v; if (!musicOn) { playMusic(false); if (menuTrack) { try { menuTrack.pause(); } catch (e) {} } } else if (G.mode === 'play') playMusic(true); else if (G.mode === 'menu') playMenuMusic(menuWanted); },   // only the music, not the effects
+    setMusic(v) { musicOn = !!v; if (!musicOn) { playMusic(false); if (menuTrack) { try { menuTrack.pause(); } catch (e) {} } } else if (G.mode === 'play') playMusic(true); else if (inMenu()) playMenuMusic(menuWanted); },   // only the music, not the effects
     menuMusic: playMenuMusic,
     mapMusic: setMapMusic,
     mapMusicOn: () => mapMusic,
@@ -447,11 +534,24 @@ const Sfx = (() => {
     context: () => ac,
     setAmbient(v) { ambLevel = v; if (ac) { ambBus.gain.cancelScheduledValues(ac.currentTime); ambBus.gain.setTargetAtTime(v, ac.currentTime, 0.05); } },   // 0 = no rain/wind, 0.42 = default
     output: () => master,
+    setHero(id) { heroFiles = HERO_FILES[id] || null; },   // js/05b-heroes.js: the hero being played
+    selectSound(id) {                                       // the hero screen: the sound of choosing "id" (works before the game sound starts)
+      const hf = HERO_FILES[id] && HERO_FILES[id].heroSelect;
+      if (hf && playEntry(hf)) return;                       // his own file (select_alexander.mp3, alex/select.mp3)
+      if (playFile(id === 'alex' ? 'swing1' : 'swing0')) return;   // until then: a sword sound of the game
+      if (!ac || !unlocked) return;
+      try { level = LEVEL.heroSelect || 1; R.heroSelect(id); } catch (e) {}
+    },
+    heroFileReady(id, key) { const f = HERO_FILES[id] && HERO_FILES[id][key]; return !!(f && f.ok && f.pool[0] && f.pool[0].readyState >= 2); },
   };
   for (const k in R) api[k] = (...a) => {
     if (!unlocked) return;
+    const fk = k === 'swing' ? 'swing' + (a[0] || 0) : k;
+    const hf = heroFiles && heroFiles[fk];
+    if (hf && playEntry(hf)) return;                                     // this hero's own recorded file
+    if (hf && hf.own) { if (ac) { try { level = LEVEL[k] || 1; R[k](...a); } catch (e) {} } return; }
     if (SILENCED_BY[k] && fileReady(SILENCED_BY[k])) return;             // a recorded file already covers this moment
-    if (playFile(k === 'swing' ? 'swing' + (a[0] || 0) : k)) return;     // a recorded file, if there is one
+    if (playFile(fk)) return;                                            // a recorded file, if there is one
     if (!ac) return;
     try { level = LEVEL[k] || 1; R[k](...a); } catch (e) {}              // otherwise the code-made sound
   };

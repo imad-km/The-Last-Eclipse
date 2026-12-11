@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------
 // 8b. MAIN MENU  (the #menu box in index.html, styled in css/style.css)
-//    Singleplayer  starts a new game
+//    Singleplayer  opens the hero screen (js/08c-select.js), then starts a new game
 //    Multiplayer   only says "Soon"
 //    Settings      music on / off, enemies easy / medium / hard
 //    Exit          does nothing (a web page cannot close itself)
@@ -38,7 +38,7 @@ menuEl.addEventListener('click', e => {
   if (b.dataset.diff) { SETTINGS.difficulty = b.dataset.diff; saveSettings(); menuRefresh(); return; }
   if (b === menuMusic) { SETTINGS.music = !SETTINGS.music; saveSettings(); Sfx.setMusic(SETTINGS.music); menuRefresh(); return; }
   switch (b.dataset.act) {
-    case 'single':   hideMenu(); restartGame(); startGame(); break;      // a new game, with the chosen difficulty
+    case 'single':   showSelect(); break;                                // the hero screen (js/08c-select.js), then a new game
     case 'multi':    menuSoon.textContent = 'Soon'; clearTimeout(menuSoonTimer); menuSoonTimer = setTimeout(() => { menuSoon.textContent = ''; }, 2600); break;
     case 'settings': menuPage(true); break;
     case 'back':     menuEl.dataset.back = '1'; menuPage(false); break;

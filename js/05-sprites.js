@@ -81,7 +81,9 @@ function loadSprites() {
     s.img.onerror = () => done(false);
     s.img.src = SPRITE_DIR + src;
   };
-  for (const table of [SPRITES, FX_SPRITES]) for (const k in table) load(table[k], table[k].src);
+  const seen = new Set();                         // every hero's animations (js/05b-heroes.js), each picture once
+  const tables = [SPRITES, FX_SPRITES].concat(typeof HEROES !== 'undefined' ? Object.keys(HEROES).map(id => HEROES[id].sprites) : []);
+  for (const table of tables) for (const k in table) { const s = table[k]; if (seen.has(s)) continue; seen.add(s); load(s, s.src); }
   for (const folder in ENEMY_SPRITES) for (const k in ENEMY_SPRITES[folder]) load(ENEMY_SPRITES[folder][k], folder + '/' + k + '.png');
 }
 function enemySprite(e, name) {                   // the animation strip of an enemy, or null if the picture is missing

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alexander 2D Dark Fantasy</title>
-<meta name="claude:search" content="A 2D dark fantasy action game that runs in the browser with no game engine. From a main menu with settings you play Alexander, a horned dark knight with a glowing greatsword: move with WASD and fight axe knights, big shield knights and Eilf the archers across a scrolling pixel-art map of purple gothic ruins and floating stone islands under a fixed blood-red moon, with a sword combo, a ground-breaking heavy strike, a shadow dash, a dark orb, a shockwave burst and an eclipse ultimate. Side-scrolling souls-like platformer with animated sprites, pixel-art effects, recorded sounds, three enemy difficulty levels, rain and mist.">
+<meta name="claude:search" content="A 2D dark fantasy action game that runs in the browser with no game engine. From a main menu with settings you choose your hero, Alexander, a horned dark knight with a glowing greatsword, or Alex, a hooded shadow swordsman who blinks between his foes: move with WASD and fight axe knights, big shield knights and Eilf the archers across a scrolling pixel-art map of purple gothic ruins and floating stone islands under a fixed blood-red moon, with a sword combo, a ground-breaking heavy strike, a shadow dash, a dark orb, a shockwave burst and an eclipse ultimate. Side-scrolling souls-like platformer with animated sprites, pixel-art effects, recorded sounds, three enemy difficulty levels, rain and mist.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -46,6 +46,18 @@
     <p class="menu-hint">W S or the arrow keys to choose, Enter to select</p>
   </div>
 </div>
+<!-- the hero screen, after Singleplayer (js/08c-select.js) -->
+<div id="select" hidden>
+  <div class="select-panel">
+    <h2 class="select-title">Choose your hero</h2>
+    <div id="select-cards" class="select-cards" role="radiogroup" aria-label="Heroes"></div>
+    <div class="select-actions">
+      <button type="button" id="select-back" class="select-btn">Back</button>
+      <button type="button" id="select-go" class="select-btn select-go">Fight</button>
+    </div>
+    <p class="menu-hint select-hint">A D or the arrow keys to choose, Enter to fight, Esc to go back</p>
+  </div>
+</div>
 <noscript>This game needs JavaScript.</noscript>
 
 <!-- the game: plain scripts, loaded in this order -->
@@ -54,12 +66,15 @@
 <script src="js/03-level.js"></script>
 <script src="js/04-art.js"></script>
 <script src="js/05-sprites.js"></script>
+<script src="js/05b-heroes.js"></script>
 <script src="js/06-effects.js"></script>
 <script src="js/06a-vfx-data.js"></script>
 <script src="js/06b-vfx.js"></script>
 <script src="js/07-actors.js"></script>
+<script src="js/07b-alex.js"></script>
 <script src="js/08-draw.js"></script>
 <script src="js/08b-menu.js"></script>
+<script src="js/08c-select.js"></script>
 <script src="js/09-main.js"></script>
 </body>
 </html>

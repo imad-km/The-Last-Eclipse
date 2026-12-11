@@ -70,6 +70,22 @@ const VFX_USE = {
   warn:       'telegraphs/attack-glint',        // an enemy is about to strike
   stun:       'status/stun-stars',              // a stunned enemy
   arrowHit:   'projectiles/arrow-impact',       // an arrow sticks in the stone
+  // ALEX_VFX: the moves of Alex (js/07b-alex.js)
+  alexStep:       'arcane/blink-dash_void',       // L: the streak of Shadow Step
+  alexStepPuff:   'shadow/shadow-step',           // L: a puff of shadow where he was (also every jump of his ultimate)
+  alexStepCut:    'melee/quickdraw-slash_void',   // L: an enemy he passes through
+  alexCut:        'melee/quickdraw-slash_void',   // J: first and second cut
+  alexAirCut:     'melee/spin-slash_void',        // J in the air
+  alexRiftHit:    'shadow/bone-spike-erupt',      // K: the rift throws an enemy up
+  alexLanceFlash: 'impacts/shockwave-ring_void',  // U: the lance leaves his hand
+  alexMark:       'status/target-mark',           // U: the mark on an enemy
+  alexBurst:      'shadow/void-implosion',        // a mark bursts
+  alexGuard:      'scifi/energy-shield_void',     // I: the guard
+  alexParry:      'impacts/parry',                // I: a blow is caught
+  alexCounter:    'melee/spin-slash_void',        // I: his answer
+  alexSweep:      'melee/greatsword-sweep_void',  // I and O: the wide cut around him
+  alexUltOpen:    'shadow/void-rift',             // O: he melts into the dark
+  alexUltCut:     'melee/quickdraw-slash_void',   // O: every cut
 };
 
 // effects that always play on the map: [effect, x, y, { scale, alpha, front: true = over the characters }]

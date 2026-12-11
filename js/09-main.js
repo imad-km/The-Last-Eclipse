@@ -14,7 +14,7 @@ function setPaused(on) {
 }
 
 window.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || G.mode === 'loading' || G.mode === 'menu') return;   // the menu has its own keys (js/08b-menu.js)
+  if (e.ctrlKey || e.metaKey || e.altKey || G.mode === 'loading' || G.mode === 'menu' || G.mode === 'select') return;   // the menu and the hero screen have their own keys (js/08b-menu.js, js/08c-select.js)
   const k = (e.key || '').toLowerCase(), act = actionOf(e);
   if (act) e.preventDefault();                    // stop the page from scrolling on Space / arrows
   if (G.mode === 'title') { if (!e.repeat && (act || k === 'enter')) startGame(); return; }
@@ -57,7 +57,7 @@ function step(dt) {
   const scene = player.state === 'emote';                              // X: the enemies, their arrows and every effect wait until the scene is over
   G.enemyScale = (player.state === 'ult' ? 0.12 : scene ? 0 : 1) * diff().speed;   // the world slows down during Eclipse; the difficulty makes enemies slower or faster
   for (const e of enemies) updateEnemy(e, dt * G.enemyScale);
-  updateShots(scene ? 0 : dt); updateArrows(dt * G.enemyScale); updateShrines(dt); updateFx(scene ? 0 : dt);
+  updateShots(scene ? 0 : dt); alexUpdate(scene ? 0 : dt); updateArrows(dt * G.enemyScale); updateShrines(dt); updateFx(scene ? 0 : dt);
   G.eclipse = approach(G.eclipse, player.state === 'ult' ? 1 : 0, dt * (player.state === 'ult' ? 2.6 : 0.8));
   const dying = player.state === 'dead' && player.t > 1.2;
   G.fade = dying ? Math.min(1, G.fade + dt * 1.4) : Math.max(0, G.fade - dt * 1.2);
@@ -72,7 +72,7 @@ function frame(ts) {
   const raw = Math.max(0, (ts - lastTs) / 1000); lastTs = ts;
   let dt = Math.min(0.05, raw);
   if (G.mode === 'loading') { updateLoading(); return; }             // nothing of the game is drawn until every file is here
-  if (G.mode === 'menu') return;                                     // the main menu covers the screen
+  if (G.mode === 'menu' || G.mode === 'select') return;              // the main menu and the hero screen cover the screen
   if (G.mode === 'paused') { render(); return; }
   G.time += dt;
   if (SS > 1 && G.time > 1 && raw < 0.25) {                       // automatic quality: slow computer -> lower resolution
@@ -111,12 +111,13 @@ function updateLoading() {
 
 // keeps your place if the page is republished while you play
 function snapshot() {
-  return { v: 3, x: player.x, y: player.y, hp: player.hp, energy: player.energy, sx: player.spawnX, sy: player.spawnY, lit: shrines.map(s => s.lit), map: MAP.name };
+  return { v: 3, hero: HERO.id, x: player.x, y: player.y, hp: player.hp, energy: player.energy, sx: player.spawnX, sy: player.spawnY, lit: shrines.map(s => s.lit), map: MAP.name };
 }
 let booted = false;
 function boot(data) {
   if (booted) return; booted = true;
   buildLevel(); buildArt(); loadSprites(); loadVfx();
+  useHero((data && data.hero) || SETTINGS.hero);                     // the hero chosen last time (the hero screen asks again)
   resetPlayer(true); spawnEnemies();
   if (data && data.v === 3 && data.map && data.map !== MAP.name && MAPS[data.map]) { setMap(data.map); spawnEnemies(); }   // he was on another map
   if (data && data.v === 3 && data.x >= 0 && data.x <= WORLD_W - player.w && data.y >= 0 && data.y <= MAP.ground - player.h) {
@@ -135,7 +136,7 @@ function boot(data) {
   requestAnimationFrame(ts => { lastTs = ts; frame(ts); });
 }
 // handy in the browser console while you develop:  GAME.player.hp = 100
-window.GAME = { MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
+window.GAME = { HEROES, useHero, hero: () => HERO, lances, rifts, MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
 
 const hot = window.claude && window.claude.hot;
 try { if (hot && hot.snapshot) hot.snapshot(snapshot); } catch (e) {}

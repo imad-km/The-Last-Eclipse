@@ -100,6 +100,7 @@ function drawShrine(s) {                          // checkpoint: a stone with a 
 function drawAlexander() {
   const p = player, cx = pcx(), fy = pfeet(), T = G.time, st = p.state, t = p.t;
   if (p.blink > 0 && Math.floor(T * 28) % 2 === 0) ctx.globalAlpha = 0.4;
+  if (p.alpha !== undefined && p.alpha < 1) ctx.globalAlpha *= p.alpha;   // Alex fades into the dark during his ultimate
   const sp = SPRITES[p.anim];
   if (sp && sp.ready) {
     drawSprite(sp, p.animT, cx, fy, p.face);
@@ -200,7 +201,7 @@ function drawAlexander() {
 function drawEmoteBubble() {                      // X: the words over Alexander's head, written letter by letter
   const p = player;
   if (p.state !== 'emote') return;
-  const t = p.t, text = EMOTE.text, n = clamp(Math.floor((t - 0.1) / 0.06), 0, text.length);
+  const t = p.t, text = HERO.emoteText || EMOTE.text, n = clamp(Math.floor((t - 0.1) / 0.06), 0, text.length);
   const a = clamp(t / 0.12, 0, 1) * clamp((EMOTE.time - t) / 0.15, 0, 1);
   if (a <= 0.01) return;
   setFont(600, 11, F_BODY, 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -309,6 +310,22 @@ function drawIcon(kind, cx, cy, col) {
   ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (kind === 'dash') { ctx.lineWidth = 2.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(cx - 12 + i * 8, cy - 8); ctx.lineTo(cx - 4 + i * 8, cy); ctx.lineTo(cx - 12 + i * 8, cy + 8); ctx.stroke(); } }
   else if (kind === 'edge') { ctx.beginPath(); ctx.arc(cx - 4, cy, 14, -1.15, 1.15); ctx.arc(cx - 11, cy, 13.5, 0.9, -0.9, true); ctx.closePath(); ctx.fill(); }
+  else if (kind === 'step') {                     // Alex, L: a blade and the streak behind it
+    ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(cx - 14, cy + 9); ctx.lineTo(cx + 13, cy - 8); ctx.stroke();
+    ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(cx - 15, cy - 4 + i * 6); ctx.lineTo(cx - 4, cy - 4 + i * 6); ctx.stroke(); }
+  }
+  else if (kind === 'lance') {                    // Alex, U: a spear
+    ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(cx - 14, cy + 10); ctx.lineTo(cx + 8, cy - 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 15, cy - 11); ctx.lineTo(cx + 3, cy - 7); ctx.lineTo(cx + 11, cy + 1); ctx.closePath(); ctx.fill();
+  }
+  else if (kind === 'guard') {                    // Alex, I: two crossed blades
+    ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(cx - 12, cy + 12); ctx.lineTo(cx + 12, cy - 12); ctx.moveTo(cx + 12, cy + 12); ctx.lineTo(cx - 12, cy - 12); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 9, cy + 4); ctx.lineTo(cx - 4, cy + 9); ctx.moveTo(cx + 9, cy + 4); ctx.lineTo(cx + 4, cy + 9); ctx.stroke();
+  }
+  else if (kind === 'reaper') {                   // Alex, O: a crescent and three cuts
+    ctx.beginPath(); ctx.arc(cx - 2, cy, 13, -1.2, 1.2); ctx.arc(cx - 9, cy, 12.5, 0.95, -0.95, true); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 1.8; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(cx - 14, cy + i * 7 - 3); ctx.lineTo(cx - 4, cy + i * 7 + 3); ctx.stroke(); }
+  }
   else if (kind === 'burst') { ctx.beginPath(); ctx.arc(cx, cy, 4.6, 0, TAU); ctx.fill(); ctx.lineWidth = 2.2; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 8.5, cy + Math.sin(a) * 8.5); ctx.lineTo(cx + Math.cos(a) * 15, cy + Math.sin(a) * 15); ctx.stroke(); } }
   else { ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(cx + 2.5, cy - 1.5, 8.5, 0, TAU); ctx.fill(); }
 }
@@ -324,7 +341,7 @@ function drawHUD() {
   ctx.fillStyle = full ? '#e9dcff' : '#b9b2a2';
   ctx.beginPath(); ctx.arc(ex - 2, ey, 11, 0.7, TAU - 0.7); ctx.arc(ex + 3, ey, 9, TAU - 1.0, 1.0, true); ctx.closePath(); ctx.fill();
   // name
-  setFont(700, 14, F_DISPLAY, 3); ctx.textAlign = 'left'; ctx.fillStyle = '#b9b2a2'; ctx.fillText('ALEXANDER', 100, 31);
+  setFont(700, 14, F_DISPLAY, 3); ctx.textAlign = 'left'; ctx.fillStyle = '#b9b2a2'; ctx.fillText(HERO.name.toUpperCase(), 100, 31);
   // health
   const hx = 98, hy = 39, hw = 320, hh = 15, k = 7;
   slantBar(hx, hy, hw, hh, k); ctx.fillStyle = 'rgba(6,6,10,0.78)'; ctx.fill();
@@ -349,15 +366,16 @@ function drawHUD() {
   ctx.fillStyle = 'rgba(6,6,10,0.7)'; for (let i = 1; i < 4; i++) ctx.fillRect(qx + qw * i / 4 + qk / 2 - 0.6, qy, 1.2, qh);
   slantBar(qx, qy, qw, qh, qk); ctx.lineWidth = 1.1;
   ctx.strokeStyle = p.denyFlash > 0 ? `rgba(255,90,100,${0.5 + p.denyFlash})` : full ? '#c9a8ff' : '#6f6a5e'; ctx.stroke();
-  if (full) { setFont(700, 12, F_DISPLAY, 2); ctx.fillStyle = `rgba(214,190,255,${0.7 + 0.3 * Math.sin(T * 6)})`; ctx.fillText('ECLIPSE READY', qx + qw + 16, qy + 8.5); }
+  if (full) { setFont(700, 12, F_DISPLAY, 2); ctx.fillStyle = `rgba(214,190,255,${0.7 + 0.3 * Math.sin(T * 6)})`; ctx.fillText(HERO.ultReady || 'ECLIPSE READY', qx + qw + 16, qy + 8.5); }
   else if (p.denyFlash > 0) { setFont(700, 12, F_DISPLAY, 2); ctx.fillStyle = `rgba(255,120,130,${Math.min(1, p.denyFlash * 3)})`; ctx.fillText('NOT ENOUGH ENERGY', qx + qw + 16, qy + 8.5); }
 
   // ability bar
+  const ic = HERO.icons || ['dash', 'edge', 'burst', 'eclipse'];   // each hero has his own icons (js/05b-heroes.js)
   const slots = [
-    { key: 'L', icon: 'dash', cd: p.dashCd / CFG.dashCooldown, ok: true },
-    { key: 'U', icon: 'edge', cost: CFG.cost1, cd: p.cd1 / CFG.cd1, ok: p.energy >= CFG.cost1 },
-    { key: 'I', icon: 'burst', cost: CFG.cost2, cd: p.cd2 / CFG.cd2, ok: p.energy >= CFG.cost2 },
-    { key: 'O', icon: 'eclipse', cost: CFG.costUlt, cd: 0, ok: full, ult: true },
+    { key: 'L', icon: ic[0], cd: p.dashCd / CFG.dashCooldown, ok: true },
+    { key: 'U', icon: ic[1], cost: CFG.cost1, cd: p.cd1 / CFG.cd1, ok: p.energy >= CFG.cost1 },
+    { key: 'I', icon: ic[2], cost: CFG.cost2, cd: p.cd2 / CFG.cd2, ok: p.energy >= CFG.cost2 },
+    { key: 'O', icon: ic[3], cost: CFG.costUlt, cd: 0, ok: full, ult: true },
   ];
   const S = 50, gap = 18, x0 = VIEW_W / 2 - (S * 4 + gap * 3) / 2, y0 = VIEW_H - 88;
   slots.forEach((s, i) => {
@@ -376,7 +394,8 @@ function drawHUD() {
   const ha = G.showHelp ? clamp((34 - G.helpT) / 2, 0, 1) : 0;
   ctx.textAlign = 'right';
   if (ha > 0.01) {
-    const rows = [['A  D', 'move'], ['W', 'jump'], ['S', 'drop down, fall faster'], ['J', 'sword combo'], ['K', 'heavy strike, plunge in the air'], ['L', 'dash through attacks'], ['U', 'Shadow Orb'], ['I', 'Umbral Burst'], ['O', 'Eclipse, needs a full bar'], ['X', 'Ohhh....'], ['P  M  R  H', 'pause, mute, restart, hide this']];
+    const mv = HERO.moves;                       // the moves of the hero you play (js/05b-heroes.js)
+    const rows = [['A  D', 'move'], ['W', 'jump'], ['S', 'drop down, fall faster'], ['J', mv.j], ['K', mv.k], ['L', mv.l], ['U', mv.u], ['I', mv.i], ['O', mv.o + ', needs a full bar'], ['X', HERO.emoteText || EMOTE.text], ['P  M  R  H', 'pause, mute, restart, hide this']];
     const px = VIEW_W - 336, py = 22, lh = 19;
     ctx.globalAlpha = ha;
     ctx.fillStyle = 'rgba(5,5,9,0.5)'; ctx.fillRect(px - 14, py - 4, 334, rows.length * lh + 14);
@@ -461,7 +480,7 @@ function render() {
   if (p.state !== 'dead') drawShadow(p);
   drawVfx(true);                                  // pixel effects that lie on the ground behind everybody
   for (const e of enemies) drawEnemy(e);
-  drawGhosts(); drawAlexander(); drawShots(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble();
+  drawGhosts(); drawAlexander(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble();
   ctx.restore();
 
   drawFogBand(MAP.fogY || 418, 0.26, 1.1, 14, cx);

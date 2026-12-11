@@ -6,7 +6,22 @@ only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the s
 ## How to run
 
 Open `index.html` in a browser (double click). The main menu appears: choose
-Singleplayer to play. Settings has the music switch and the enemy difficulty.
+Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight.
+Settings has the music switch and the enemy difficulty.
+
+## The two heroes
+
+| Key | Alexander, Knight of the Blood Moon | Alex, Blade of the Violet Night |
+| --- | --- | --- |
+| J | sword combo (3 hits) | three quick cuts; in the air a spinning cut |
+| K | heavy slam, plunge in the air | Rift Cleave: a rift runs along the ground and throws enemies up; plunge in the air |
+| L | dash, no damage while dashing | Shadow Step: a longer dash that cuts every enemy it passes |
+| U | Shadow Orb (25) | Phantom Lance (20): pierces everybody and MARKS them; his next blade hit bursts the mark |
+| I | Umbral Burst (40) | Mirror Guard (35): catch a blow or an arrow, take no damage, get energy back and answer with a wide cut |
+| O | Eclipse | Night Reaper: appears behind every enemy near him, one cut each, then one blow on all of them |
+| X | "Ohhh...." | "Hmm...." |
+
+Alex has 90 health (Alexander 100) and runs faster. All his numbers are in `js/05b-heroes.js`.
 Keep the folders together: the game loads its files from `css/`, `js/` and `assets/`.
 
 ## Controls
@@ -16,12 +31,12 @@ Keep the folders together: the game loads its files from `css/`, `js/` and `asse
 | A / D | move |
 | W | jump |
 | S | drop through a ledge, fall faster |
-| J | sword combo (3 hits) |
-| K | heavy slam (plunge strike in the air) |
+| J | light attack (3 hits) |
+| K | heavy attack (plunge strike in the air) |
 | L | dash (no damage while dashing) |
-| U | Shadow Orb, costs 25 energy |
-| I | Umbral Burst, costs 40 energy |
-| O | Eclipse, the ultimate, needs a full energy bar |
+| U | ability 1 (Shadow Orb / Phantom Lance) |
+| I | ability 2 (Umbral Burst / Mirror Guard) |
+| O | the ultimate (Eclipse / Night Reaper), needs a full energy bar |
 | X | a 2-second scene: the view zooms on Alexander and he says "Ohhh...." |
 | P / M / R / H | pause, mute, restart, show or hide the controls |
 | Q (while paused) | back to the main menu |
@@ -38,12 +53,15 @@ js/02-audio.js        every sound effect, made by code
 js/03-level.js        the map pictures and where their floors and ledges are
 js/04-art.js          loads the map pictures, fog, dark corners
 js/05-sprites.js      the list of character animations
+js/05b-heroes.js      the two heroes: their numbers, animations, move names (HEROES)
 js/06-effects.js      particles, sword trails, rain
 js/06a-vfx-data.js    the list of all 353 effect pictures (size, frames, speed)
 js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
 js/07-actors.js       Alexander and the enemies (the game rules)
+js/07b-alex.js        the moves of Alex (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
 js/08-draw.js         draws the world, the characters and the HUD
 js/08b-menu.js        the main menu and its settings
+js/08c-select.js      the hero screen (after Singleplayer)
 js/09-main.js         keyboard events and the main loop
 assets/map/sky.png              the far background: sky, moon, cathedral (fixed on the screen)
 assets/map/map1.png, map2.png   the near parts of the two map pictures (they scroll)
@@ -51,12 +69,14 @@ assets/map/cave.png             the second map: the cave (one picture, as big as
 assets/map/source/              the map pictures as you made them
 assets/menu-bg.jpg              the picture behind the main menu
 assets/sprites/alexander/       one PNG strip per animation of Alexander
+assets/sprites/alex/            one PNG strip per animation of Alex, cut from his sheet (source-sheet.webp)
 assets/sprites/axe-knight/      the normal enemy (red knight with the axe)
 assets/sprites/shield-knight/   the big armored enemy (blue knight with the shield)
 assets/sprites/archer/          Eilf, the enemy archer
 assets/sprites/fx/              effect pictures (orb, vortex, eruption, arrow)
 assets/vfx/                     353 pixel-art effects (PVFX Foundry, CC0), one folder per family
 assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage, enemy death, background, menu music)
+assets/sounds/alex/             the recorded sounds of Alex: README.txt says which Pixabay sound goes in which file
 assets/fonts/                   the two game fonts and their licenses
 ```
 
@@ -80,6 +100,16 @@ assets/fonts/                   the two game fonts and their licenses
   To add a third map: write it like `CAVE`, add it to `MAPS`, and give the cave an
   exit `{ x, feet, to: 'name' }`. `TRAVEL` in `js/01-settings.js` is how long the
   dark moment lasts. Press G to see the exit as a green line.
+- **Heroes**: `HEROES` in `js/05b-heroes.js`. `cfg` replaces numbers of `CFG` for that hero
+  (health, speed, costs, damage), `light` / `heavy` / `plunge` are his J and K, `kit` holds the
+  numbers of Alex's own moves, `moves` the names shown on the hero screen, the HUD and the H panel,
+  `stats` the bars on the hero screen. What Alex's moves do is in `js/07b-alex.js`.
+- **Alex's animations**: `ALEX_SPRITES` in `js/05b-heroes.js` (frames, speed). `ALEX_SCALE` is his size.
+- **Alex's effects**: the `alex...` lines of `VFX_USE` in `js/06b-vfx.js`.
+- **Alex's sounds**: put the files in `assets/sounds/alex/` with the names of its `README.txt`
+  (the list is `HERO_FILES` in `js/02-audio.js`). A missing file is fine: the usual sound plays.
+- **Hero screen**: the box `#select` in `index.html`, its look in `css/style.css`, what it does in
+  `js/08c-select.js` (`SELECT_SHOW` = the moves each hero shows on his card).
 - **Main menu**: the words are in `index.html` (`#menu`), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
 - **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,
