@@ -6,10 +6,10 @@
 //    hall bleeds, a pool of blood opens and THE REAPER rises from it, screams, and the view
 //    closes in on him while he laughs and his name appears. Then the view
 //    goes to your hero, who says "Ohhh...." by himself (the X scene). Then his big
-//    health bar comes in and he moves: he hovers, dashes through you,
-//    leaps over you and laughs at you at random moments.
-//    For now he does not fight back (no damage to you) and he cannot die:
-//    your blows take his health down to 1 (BOSS.canDie = true changes that).
+//    health bar comes in and he fights: he walks at you, dashes through you,
+//    leaps over you, laughs at you, and attacks (js/07e-reaper.js): his sword,
+//    a big blood swing, Dark Slash, spikes of blood, and Blood Harvest.
+//    He can die (BOSS.canDie): then he sinks back into his blood.
 //    He is made of blood: it drips from his blade and his rags, pools under him,
 //    sprays when he dashes, splashes when he lands, rains when he laughs,
 //    spurts when he is hit, and his name bleeds on the screen.
@@ -21,7 +21,7 @@ const BOSS = {
   map: 'lair',                 // where he lives: the hall at the bottom of the abyss (it was the cave)
   spawnDelay: 2,               // seconds after the hero has got up from his fall
   spawnX: 880,                 // where he rises (middle of his body), in front of the throne
-  hp: 1500, canDie: false,
+  hp: 1500, canDie: true,      // canDie: false = your blows stop at 1 health
   scale: 1,                    // size of his pictures on screen (1 = as cut: about 2.4 times the heroes)
   faceToFeet: 200,             // the anchor of his pictures: this many pixels above his feet (tools/reaper_cut.py)
   hover: 0,                    // how high he bobs (he walks: no floating)
@@ -44,13 +44,18 @@ ENEMY.orios = { w: 90, h: 215, hp: BOSS.hp, walk: 70, run: 0, sight: 9999, range
 const BOSS_SPRITES = {
   idle:      { frames: 9 , fps: 7, loop: true, pingpong: true, w: 208, h: 261, ax: 104, ay: 53 },   // standing, his cloak moving
   dashStart: { frames: 2 , fps: 6, loop: false, w: 210, h: 206, ax: 105, ay: -2 },   // he leans in
-  dash:      { frames: 9 , fps: 16, loop: true, w: 344, h: 222, ax: 172, ay: 14 },   // he runs at you
+  dash:      { frames: 9 , fps: 16, loop: true, w: 342, h: 222, ax: 171, ay: 14 },   // he runs at you
   dashEnd:   { frames: 2 , fps: 6, loop: false, w: 384, h: 207, ax: 192, ay: -1 },   // he stops
-  jumpStart: { frames: 3 , fps: 9.4, loop: false, w: 206, h: 260, ax: 103, ay: 52 },   // he crouches
+  jumpStart: { frames: 3 , fps: 9.4, loop: false, w: 208, h: 260, ax: 104, ay: 52 },   // he crouches
   jumpUp:    { frames: 2 , fps: 8, loop: true, w: 198, h: 242, ax: 99, ay: 34 },   // going up
   jumpTop:   { frames: 2 , fps: 6, loop: true, pingpong: true, w: 210, h: 237, ax: 105, ay: 29 },   // the top of the jump
-  jumpLand:  { frames: 2 , fps: 5, loop: false, w: 256, h: 278, ax: 128, ay: 70 },   // he lands (dust)
+  jumpLand:  { frames: 2 , fps: 5, loop: false, w: 254, h: 278, ax: 127, ay: 70 },   // he lands (dust)
   laugh:     { frames: 18, fps: 7.5, loop: false, w: 250, h: 287, ax: 125, ay: 79 },   // he laughs, the blood whirls around him
+  melee:     { frames: 10, fps: 12, loop: false, w: 214, h: 294, ax: 107, ay: 86 },   // attack: the sword comes down (js/07e-reaper.js)
+  slash:     { frames: 8 , fps: 10, loop: false, w: 368, h: 338, ax: 184, ay: 130 },   // Dark Slash: he throws a crescent of blood
+  heavy:     { frames: 10, fps: 11, loop: false, w: 328, h: 324, ax: 164, ay: 116 },   // the big blood swing
+  spikes:    { frames: 10, fps: 10, loop: false, w: 260, h: 337, ax: 130, ay: 129 },   // fist in the ground: blood spikes run at you
+  ult:       { frames: 21, fps: 9, loop: false, w: 436, h: 294, ax: 218, ay: 81 },   // Blood Harvest: spikes of blood all around him
 };
 function loadBoss() {
   for (const k in BOSS_SPRITES) {
@@ -110,6 +115,7 @@ function drawBloodBack() {                       // the pools: under everybody
   ctx.globalAlpha = 1;
 }
 function drawBloodFront() {                      // the drops: over everybody
+  drawReaperHaz();                               // his crescents and spikes (js/07e-reaper.js)
   if (!BLOOD.drops.length) return;
   for (const b of BLOOD.drops) {
     ctx.fillStyle = b.c;
@@ -156,7 +162,7 @@ function bossFxLaugh(e) {                        // he laughs: the blood whirls,
 const bossDir = { phase: 'none', t: 0, boss: null, seen: false, bar: 0, title: 0, letter: 0 };
 function bossReset() {
   bossDir.phase = 'none'; bossDir.t = 0; bossDir.boss = null; bossDir.seen = false; bossDir.bar = 0; bossDir.title = 0; bossDir.letter = 0;
-  G.cutscene = false; G.zoomAt = null; G.letterbox = 0; bossDir.crack = bossDir.rift = false; bloodReset();
+  G.cutscene = false; G.zoomAt = null; G.letterbox = 0; bossDir.crack = bossDir.rift = false; bossDir.won = false; bloodReset(); reaperReset();
   Sfx.bossMusic(false);                          // his music fades away
 }
 function bossEntity() {
@@ -164,12 +170,12 @@ function bossEntity() {
   const e = { type: 'orios', boss: true, d, w: d.w, h: d.h, spawnX: x, spawnY: MAP.ground, x: x - d.w / 2, y: MAP.ground - d.h, vx: 0, vy: 0,
     face: -1, hp: BOSS.hp, maxHp: BOSS.hp, hpGhost: BOSS.hp, dead: false, deadT: 0, flash: 0, showHp: 0, onGround: true, mark: 0,
     state: 'rise', t: 0, anim: 'idle', animT: 0, alpha: 0, rise: 1, next: 1.2, laughCd: rand(4, 7),
-    inner: 0, innerNext: 0.6, cracks: [], trail: [], trailT: 0, target: 0, born: 0, stunT: 0, atkCd: 0, turnCd: 0, fleeCd: 0 };
+    inner: 0, innerNext: 0.6, cracks: [], trail: [], trailT: 0, target: 0, born: 0, stunT: 0, atkCd: 0, turnCd: 0, fleeCd: 0, fightT: 0, cd: {} };
   return e;
 }
 function bossUpdateDirector(dt) {               // called every step (js/09-main.js)
   if (MAP.name !== BOSS.map) { if (bossDir.phase !== 'none') bossReset(); return; }
-  bloodUpdate(dt);
+  bloodUpdate(dt); reaperHazUpdate(dt);
   const D = bossDir;
   if (D.phase === 'none') { if (fallBusy()) return; D.phase = 'wait'; D.t = 0; }   // the hero is still falling or getting up
   D.t += dt;
@@ -227,6 +233,7 @@ function bossUpdateDirector(dt) {               // called every step (js/09-main
     D.bar = Math.min(1, D.bar + dt * 1.2);
     G.letterbox = Math.max(0, (G.letterbox || 0) - dt * 2);
   }
+  if (D.phase === 'won') D.bar = Math.max(0, D.bar - dt * 0.6);   // he is dead: his bar empties away
 }
 function bossBeginFight(e) {                    // the show is over: your turn
   const D = bossDir;
@@ -236,6 +243,8 @@ function bossBeginFight(e) {                    // the show is over: your turn
 function bossAfterRespawn() {                   // you came back after falling: he is still there, no long show this time
   const D = bossDir;
   if (MAP.name !== BOSS.map || !D.seen) { if (MAP.name === BOSS.map) { D.phase = 'none'; G.cutscene = false; G.zoomAt = null; } return; }
+  reaperReset();
+  if (D.won) return;                             // you killed him: he stays dead
   D.boss = bossEntity(); D.boss.alpha = 0; D.boss.rise = 0; bossStart(D.boss, 'idle'); D.boss.state = 'appear';
   Sfx.bossMusic(true);
   enemies.push(D.boss); D.phase = 'fight';
@@ -247,7 +256,7 @@ function bossDebris(dt, k) {                     // stones and dust fall from th
 }
 
 // ---- his moves ----
-function bossStart(e, s) { e.state = s; e.t = 0; e.laughed = false; bossSetAnim(e, s === 'appear' || s === 'rise' ? 'idle' : s === 'jumpAir' ? 'jumpUp' : s); }
+function bossStart(e, s) { e.state = s; e.t = 0; e.laughed = false; e.fx1 = e.fx2 = 0; e.hitSet = null; if (REAPER_MOVES[s] && e.anim === s) e.animT = 0; bossSetAnim(e, s === 'appear' || s === 'rise' ? 'idle' : s === 'jumpAir' ? 'jumpUp' : s); }
 function bossSetAnim(e, a) {                     // a new animation: it blends in from the pose he had (no jump between two pictures)
   if (a === e.anim) return;
   if (e.anim && BOSS_SPRITES[e.anim]) { const fi = bossFrameInfo(e.anim, e.animT); e.prevAnim = e.anim; e.prevF = fi.u > 0.5 ? fi.f1 : fi.f0; e.blend = 0.16; }
@@ -259,6 +268,7 @@ function bossFacePlayer(e) { const d = bossTX(e) - bossCx(e); if (Math.abs(d) > 
 function bossClampX(x) { return clamp(x, BOSS.arena[0], Math.min(BOSS.arena[1], (MAP.w || WORLD_W) - 20)); }
 function bossThink(e) {                          // what next?
   const dx = bossTX(e) - bossCx(e), dist = Math.abs(dx), r = Math.random();
+  if (bossDir.phase === 'fight' && reaperChoose(e, dist)) return;     // an attack (js/07e-reaper.js)
   if (e.laughCd <= 0 && r < 0.5) { bossStart(e, 'laugh'); return; }
   if (dist > 380) { if (r < 0.55) bossStartDash(e); else bossStartJump(e); }
   else if (r < 0.5) bossStartJump(e); else bossStartDash(e);
@@ -290,18 +300,20 @@ function bossLaughNow(e) {                       // the laugh: sound, a cold fli
 }
 function updateBoss(e, dt) {                     // from updateEnemy (js/07-actors.js)
   e.t += dt; e.animT += dt; e.blend = Math.max(0, (e.blend || 0) - dt);
-  if (e.dead) { e.alpha = Math.max(0, e.alpha - dt * 0.7); return; }   // only when BOSS.canDie is true
+  if (e.dead) { bossDeadTick(e, dt); return; }   // he sinks back into his blood (js/07e-reaper.js)
   e.flash = Math.max(0, e.flash - dt); e.showHp = Math.max(0, e.showHp - dt); e.laughCd -= dt;
+  reaperClock(e, dt);
   if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - BOSS.hp * 0.25 * dt); else e.hpGhost = e.hp;
   if (e.scare > 0) { e.scare -= dt; if (e.scare > 0.42 || (e.scare < 0.3 && e.scare > 0.24)) G.flash = Math.max(G.flash, 0.22); }
   const ground = MAP.ground;
+  if (REAPER_MOVES[e.state]) bossAttackTick(e, dt);   // melee, heavy, slash, spikes, ult (js/07e-reaper.js)
   switch (e.state) {
     case 'rise': e.anim = 'idle'; break;
     case 'appear': e.alpha = Math.min(1, e.t / 0.6); if (!e.appeared) { e.appeared = true; vfx('bossPortal', bossCx(e), ground + 4, { scale: 3, back: true }); } if (e.t >= 0.6) { bossStart(e, 'idle'); e.next = 1; } break;
     case 'idle': {
       bossFacePlayer(e);
       const dx = bossTX(e) - bossCx(e), dist = Math.abs(dx), dir = sign(dx) || 1;
-      const want = dist < 220 ? -dir * 80 : dist > 440 ? dir * 90 : 0;     // he keeps a cruel distance
+      const want = dist > 170 ? dir * REAPER.walk : dist < 70 ? -dir * 60 : 0;   // he walks at you, slowly (js/07e-reaper.js)
       e.vx = approach(e.vx, want, 300 * dt);
       e.next -= dt;
       if (!G.cutscene && e.next <= 0) { e.next = rand(BOSS.think[0], BOSS.think[1]); bossThink(e); }
@@ -404,7 +416,7 @@ function bossHurt(e, dmg, kx, heavy, magic) {    // from hitEnemy: he feels it, 
   fxHit(e, ex, ey, sign(kx) || player.face, heavy, magic);
   Sfx.hit(heavy, panOf(ex)); Sfx.bossHit(panOf(ex));
   e.inner = Math.max(e.inner, 0.18);
-  if (e.hp <= 0) { e.dead = true; e.deadT = 0; G.kills++; }
+  if (e.hp <= 0) bossDie(e);                     // js/07e-reaper.js
 }
 
 // ---- drawing ----
@@ -565,7 +577,7 @@ function drawBossScreen() {
     ctx.restore();
   }
   const e = D.boss;
-  if (D.phase === 'fight' && e && D.bar > 0) {   // the big health bar, at the top of the screen
+  if ((D.phase === 'fight' || D.phase === 'won') && e && D.bar > 0) {   // the big health bar, at the top of the screen
     const W = 640, x = ev(VIEW_W / 2 - W / 2), y = 96, a = D.bar;
     ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.5);
     pxText(BOSS.name, x + 4, y - 6, '#ff5a6a', 16, 700, 'left', 6);

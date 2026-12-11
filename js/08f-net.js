@@ -493,13 +493,14 @@ function netBossFollow(e, r) {                   // ORIOS at the leader: where h
     }
   }
   if (anim && anim !== e.anim && BOSS_SPRITES[anim]) bossSetAnim(e, anim);
-  if (dead && !e.dead) { e.dead = true; e.deadT = 0; }
+  if (dead && !e.dead) bossDie(e);                // he died at the leader: the same end here (js/07e-reaper.js)
 }
 function netBossTick(e, dt) {
   if (e.nx !== undefined) { const k = 1 - Math.exp(-14 * dt); e.x += (e.nx - e.x) * k; e.y += (e.ny - e.y) * k; }
   e.t += dt; e.animT += dt; e.blend = Math.max(0, (e.blend || 0) - dt);
-  if (e.dead) { e.alpha = Math.max(0, e.alpha - dt * 0.7); return; }
+  if (e.dead) { bossDeadTick(e, dt); return; }
   e.flash = Math.max(0, e.flash - dt); e.showHp = Math.max(0, e.showHp - dt);
+  if (REAPER_MOVES[e.state]) bossAttackTick(e, dt);   // his attacks: the same effects here, the leader decides the blows
   if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - BOSS.hp * 0.25 * dt); else e.hpGhost = e.hp;
   if (e.scare > 0) { e.scare -= dt; if (e.scare > 0.42 || (e.scare < 0.3 && e.scare > 0.24)) G.flash = Math.max(G.flash, 0.22); }
   if (e.state === 'dash') bossDashBlood(e, dt);

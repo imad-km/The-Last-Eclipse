@@ -4,6 +4,9 @@ REAPER CUT - makes the animations of THE REAPER (the boss) from your three AI sh
   assets/sprites/reaper/source/idle-dash-sheet.png  idle (9 frames), dash (7 + 6 frames)  - transparent, with two labels
   assets/sprites/reaper/source/jump-sheet.png       jump (9 frames)                       - dark grey background, with a label
   assets/sprites/reaper/source/laugh-sheet.png      laugh / blood roar (3 rows of 6)      - a checkerboard painted by the AI
+  assets/sprites/reaper/source/fight1-sheet.png     melee attack (10), Dark Slash (8)     - transparent, with two labels
+  assets/sprites/reaper/source/fight2-sheet.png     heavy blood swing (10), ground spikes (10) - transparent
+  assets/sprites/reaper/source/ult-sheet.png        Blood Harvest, his ultimate (3 rows of 7)  - transparent
 
 It writes assets/sprites/reaper/<animation>.png and tools/reaper_data.json (the numbers of
 BOSS_SPRITES in js/07c-boss.js).
@@ -36,7 +39,7 @@ PAD = 8                # pixels under his feet (dust, shadows)
 
 # the AI drew the idle, the laugh and the jump looking LEFT, and the dash looking RIGHT. Every picture of
 # the game looks right (the game turns it when he looks left), so these are turned around:
-FLIP = ('idle', 'jumpStart', 'jumpUp', 'jumpTop', 'jumpLand', 'laugh')
+FLIP = ('idle', 'jumpStart', 'jumpUp', 'jumpTop', 'jumpLand', 'laugh', 'melee', 'slash', 'heavy', 'spikes', 'ult')
 # animation: [(sheet, row, frame), ...], fps, loop, pingpong
 ANIMS = {
     'idle':      dict(f=[('id', 0, k) for k in range(9)], fps=7, loop=True, pingpong=True),
@@ -48,6 +51,12 @@ ANIMS = {
     'jumpTop':   dict(f=[('j', 0, 5), ('j', 0, 6)], fps=6, loop=True, pingpong=True),
     'jumpLand':  dict(f=[('j', 0, 7), ('j', 0, 8)], fps=5, loop=False),
     'laugh':     dict(f=[('l', r, k) for r in range(3) for k in range(6)], fps=7.5, loop=False),
+    # his attacks (js/07e-reaper.js)
+    'melee':     dict(f=[('f1', 0, k) for k in range(10)], fps=12, loop=False),            # the sword comes down
+    'slash':     dict(f=[('f1', 1, k) for k in range(8)], fps=10, loop=False),             # Dark Slash: a crescent of blood
+    'heavy':     dict(f=[('f2', 0, k) for k in range(10)], fps=11, loop=False),            # the big blood swing
+    'spikes':    dict(f=[('f2', 1, k) for k in range(10)], fps=10, loop=False),            # fist in the ground: blood spikes
+    'ult':       dict(f=[('u', r, k) for r in range(3) for k in range(7)], fps=9, loop=False),   # Blood Harvest
 }
 
 def laugh_rgba():                                  # the painted checkerboard goes, the blood stays (soft)
@@ -80,6 +89,41 @@ def idle_dash_rgba():                              # already see-through: only t
     a = np.array(Image.open(os.path.join(SRC, 'idle-dash-sheet.png')).convert('RGBA')).astype(np.float32)
     a[:62, :430, 3] = 0; a[425:485, :430, 3] = 0
     return a
+
+def plain_rgba(name, labels=()):                  # already see-through: only the labels go
+    a = np.array(Image.open(os.path.join(SRC, name)).convert('RGBA')).astype(np.float32)
+    for (x0, y0, x1, y1) in labels: a[y0:y1, x0:x1, 3] = 0
+    a[..., :3][a[..., 3] == 0] = 0
+    return a
+
+def cut_bodies(rgba, count):                     # big effects overlap the next frame: every piece goes to the body it is nearest to
+    al = rgba[..., 3] > 24
+    lum = rgba[..., :3] @ np.array([0.3, 0.59, 0.11])
+    core = ndi.binary_erosion((rgba[..., 3] > 200) & (lum < 110), iterations=3)   # the dark solid bodies (the blood is not dark)
+    ys, xs = np.nonzero(core)
+    if len(xs) < count * 50: return None
+    x = xs.astype(float)
+    c = np.linspace(np.percentile(x, 2), np.percentile(x, 98), count)
+    for _ in range(60):                            # where the bodies are: 1D k-means on their dark pixels
+        k = np.argmin(np.abs(x[:, None] - c[None, :]), 1)
+        c = np.array([x[k == i].mean() if (k == i).any() else c[i] for i in range(count)])
+    body = np.full(al.shape, -1); body[ys, xs] = np.argmin(np.abs(x[:, None] - c[None, :]), 1)
+    dist = np.stack([ndi.distance_transform_edt(body != i) for i in range(count)], 0)   # how far every pixel is from each body
+    own = np.argmin(dist, 0)
+    comp, m = ndi.label(al, structure=np.ones((3, 3)))
+    whole = np.full(al.shape, -1)                 # a piece with one body inside goes whole to it; with no body, to the nearest; with two, shared
+    for ci, sl in enumerate(ndi.find_objects(comp), start=1):
+        r = comp[sl] == ci
+        ks = np.unique(body[sl][r & (body[sl] >= 0)])
+        if len(ks) == 1: whole[sl][r] = ks[0]
+        elif len(ks) == 0: whole[sl][r] = int(np.argmin(dist[:, sl[0], sl[1]][:, r].min(1)))
+    frames = []
+    for i in range(count):
+        m_i = (whole == i) | ((whole < 0) & al & (own == i))
+        yy, xx = np.nonzero(m_i)
+        sub = rgba.copy(); sub[..., 3] = np.where(m_i, sub[..., 3], 0)
+        frames.append(sub[yy.min():yy.max() + 1, xx.min():xx.max() + 1].copy())
+    return frames
 
 def tidy(f):                                       # no faint dirt, no lonely specks far from him
     f[..., 3][f[..., 3] < 16] = 0
@@ -121,15 +165,19 @@ def scaled(f, s):
 
 def main():
     sheets = {'id': (idle_dash_rgba(), [9, 7, 6], None), 'j': (jump_rgba(), [9], None),
-              'l': (laugh_rgba(), [6, 6, 6], [0, 337, 676, 1024])}     # the blood of the laugh rows touches: cut at these heights
+              'l': (laugh_rgba(), [6, 6, 6], [0, 337, 676, 1024]),     # the blood of the laugh rows touches: cut at these heights
+              'f1': (plain_rgba('fight1-sheet.png', [(20, 30, 400, 110), (20, 490, 380, 570)]), [10, 8], [0, 470, 1024]),
+              'f2': (plain_rgba('fight2-sheet.png'), [10, 10], [0, 362, 724]),
+              'u': (plain_rgba('ult-sheet.png'), [7, 7, 7], [0, 241, 482, 724])}
     F = {}
     for key, (rgba, counts, cuts) in sheets.items():
-        if cuts: rows = [cut_sheet(rgba[cuts[i]:cuts[i + 1]], [counts[i]])[0] for i in range(len(counts))]
+        if cuts and key in ('f1', 'f2', 'u'): rows = [cut_bodies(rgba[cuts[i]:cuts[i + 1]], counts[i]) or cut_sheet(rgba[cuts[i]:cuts[i + 1]], [counts[i]])[0] for i in range(len(counts))]
+        elif cuts: rows = [cut_sheet(rgba[cuts[i]:cuts[i + 1]], [counts[i]])[0] for i in range(len(counts))]
         else: rows = cut_sheet(rgba, counts)
         for r, row in enumerate(rows):
             for k, f in enumerate(row): F[(key, r, k)] = tidy(f)
     # the three sheets have three sizes: the standing frames decide
-    ref = {'id': ('id', 0, 0), 'j': ('j', 0, 0), 'l': ('l', 0, 0)}
+    ref = {'id': ('id', 0, 0), 'j': ('j', 0, 0), 'l': ('l', 0, 0), 'f1': ('f1', 0, 0), 'f2': ('f2', 0, 0), 'u': ('u', 0, 0)}
     for key, fk in ref.items():
         f = F[fk]; ys = np.nonzero(f[..., 3] > 170)[0]; h = ys.max() - ys.min() + 1
         s = STAND / h

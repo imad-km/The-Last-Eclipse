@@ -25,6 +25,8 @@ const Sfx = (() => {
     bossQuake: 1.3, bossRise: 1.1, bossScream: 1.2, bossLaugh: 1.5, bossLaugh2: 1.5, bossCharge: 1.2, bossDash: 1.3, bossLand: 1.2, bossHit: 1.1,
     // the fall into the abyss (js/07d-fall.js)
     bloodSplash: 1.3,
+    // THE REAPER fights (js/07e-reaper.js)
+    reaperWarn: 1.2, reaperSwing: 1.4, reaperHeavy: 1.3, reaperSlash: 1.3, reaperSpikes: 1.3, reaperStab: 0.9, reaperCharge: 1.2, reaperUlt: 1.3,
     fallRumble: 1.3, fallCrack: 1.2, fallBreak: 1.3, fallScream: 1.5, fallWind: 1.1, fallImpact: 1.4, fallSword: 1.1,
   };
   let level = 1;
@@ -654,6 +656,48 @@ const Sfx = (() => {
       noise({ dur: 0.45, a: 0.004, gain: 0.5, type: 'lowpass', f0: 1500, f1: 200, q: 1.2, pan, rev: 0.45 });
       tone({ type: 'sine', f0: 110, f1: 45, dur: 0.3, gain: 0.25, pan });
       for (let i = 0; i < 7; i++) tone({ t: 0.08 + i * 0.07 + rand(0, 0.05), type: 'sine', f0: rand(700, 1300), f1: rand(250, 450), dur: 0.06, gain: 0.05, pan: (pan || 0) + rand(-0.4, 0.4), rev: 0.5 });
+    },
+    // ---- THE REAPER fights (js/07e-reaper.js) ----
+    reaperWarn(pan) {                            // the glint before a blow: a cold ring, a breath
+      tone({ type: 'sine', f0: 1320, f1: 1760, dur: 0.28, a: 0.02, gain: 0.05, pan, rev: 0.8 });
+      noise({ dur: 0.25, a: 0.12, gain: 0.12, type: 'bandpass', f0: 900, f1: 2600, q: 3, pan, rev: 0.4 });
+    },
+    reaperSwing(pan) {                           // his sword cuts the air: a heavy whoosh, wet at the end
+      noise({ dur: 0.32, a: 0.03, gain: 0.55, type: 'bandpass', f0: 380, f1: 2400, ft: 0.12, f2: 500, q: 1.2, pan, rev: 0.35 });
+      tone({ type: 'sine', f0: 160, f1: 60, dur: 0.25, gain: 0.25, pan });
+      noise({ t: 0.12, dur: 0.18, gain: 0.15, type: 'lowpass', f0: 1200, f1: 300, q: 2, pan, rev: 0.4 });
+    },
+    reaperHeavy(pan) {                           // the big blood swing: a roar of air, then the stone shakes
+      noise({ dur: 0.55, a: 0.05, gain: 0.7, type: 'bandpass', f0: 260, f1: 1900, ft: 0.2, f2: 300, q: 1, pan, rev: 0.45 });
+      tone({ type: 'sine', f0: 110, f1: 32, dur: 0.7, gain: 0.7, pan, rev: 0.3 });
+      noise({ t: 0.1, dur: 0.5, gain: 0.35, type: 'lowpass', f0: 900, f1: 120, q: 0.9, pan, rev: 0.5 });
+      R.bloodSplash(pan);
+    },
+    reaperSlash(pan) {                           // Dark Slash: the crescent leaves the blade with a hiss
+      noise({ dur: 0.6, a: 0.02, gain: 0.45, type: 'bandpass', f0: 2400, f1: 600, q: 1.5, pan, rev: 0.5 });
+      tone({ type: 'sawtooth', f0: 220, f1: 90, dur: 0.4, gain: 0.07, pan, rev: 0.6 });
+      voice({ f0: 110, f1: 80, dur: 0.4, a: 0.03, gain: 0.05, F1: 500, F2: 900, pan, rev: 0.8 });
+    },
+    reaperSpikes(pan) {                          // his fist hits the ground: a deep punch, the floor splits
+      tone({ type: 'sine', f0: 90, f1: 26, dur: 0.8, gain: 0.9, pan, rev: 0.4 });
+      noise({ dur: 0.35, a: 0.002, gain: 0.7, type: 'bandpass', f0: 1400, f1: 200, q: 0.8, pan, rev: 0.5 });
+      R.fallCrack(pan);
+    },
+    reaperStab(pan) {                            // one spike of blood comes out of the stone
+      noise({ dur: 0.12, a: 0.002, gain: 0.3, type: 'bandpass', f0: 1800, f1: 500, q: 2, pan, rev: 0.3 });
+      tone({ type: 'sine', f0: 240, f1: 90, dur: 0.12, gain: 0.12, pan });
+    },
+    reaperCharge() {                             // Blood Harvest: the blood flows into him, a low choir rises
+      noise({ dur: 1.2, a: 0.9, gain: 0.4, type: 'bandpass', f0: 200, f1: 1600, q: 1.5, rev: 0.6 });
+      tone({ type: 'sine', f0: 40, f1: 70, dur: 1.2, a: 1, gain: 0.5, trem: 9 });
+      voice({ f0: 98, f1: 147, dur: 1.15, a: 0.8, gain: 0.08, F1: 520, F2: 900, vib: 5, rev: 0.9 });
+      voice({ f0: 147, f1: 220, dur: 1.15, a: 0.8, gain: 0.05, F1: 700, F2: 1150, vib: 6, pan: 0.3, rev: 1 });
+    },
+    reaperUlt() {                                // the eruption: a blast, the stone breaks, the blood falls back
+      tone({ type: 'sine', f0: 80, f1: 20, dur: 1.4, gain: 1, rev: 0.5 });
+      noise({ dur: 0.35, a: 0.002, gain: 0.9, type: 'bandpass', f0: 1600, f1: 180, q: 0.7, rev: 0.7 });
+      noise({ t: 0.04, dur: 1.6, a: 0.02, gain: 0.7, type: 'lowpass', f0: 1500, f1: 80, q: 0.7, rev: 0.7 });
+      for (let i = 0; i < 16; i++) noise({ t: 0.05 + rand(0, 0.6), dur: rand(0.05, 0.12), gain: rand(0.08, 0.2), type: 'bandpass', f0: rand(800, 2400), q: 2, rev: 0.4, pan: rand(-0.9, 0.9) });
     },
     // ---- the fall into the abyss (js/07d-fall.js), until the files of assets/sounds/fall are there ----
     fallRumble() {                               // the cave starts to shake: deep rumble, stones grinding

@@ -113,6 +113,11 @@ DESC = {
         'jumpTop': 'at the top of the jump (loops, forward then backward)',
         'jumpLand': 'lands hard, dust bursts at his feet',
         'laugh': 'throws his head back and laughs, arms open, blood whirls around him (played with the laugh sound)',
+        'melee': 'attack: raises the blade and cuts down in front of him (the blow lands on frames 5 to 7)',
+        'slash': 'Dark Slash: a wide swing that throws a crescent of blood forward (it leaves on frame 5)',
+        'heavy': 'the big blood swing: a slow, huge swing that reaches far in front of him (blow on frames 6 to 8)',
+        'spikes': 'punches the ground: spikes of blood run forward along the floor (from frame 4)',
+        'ult': 'Blood Harvest, his ultimate: the blood gathers into him, then spikes of blood erupt all around him (frame 10)',
     },
 }
 LOOKS = {

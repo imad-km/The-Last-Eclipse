@@ -62,6 +62,7 @@ js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
 js/07-actors.js       Alexander and the enemies (the game rules)
 js/07c-boss.js        THE REAPER, the boss at the bottom of the abyss: his arrival, his moves, his effects, his health bar
 js/07d-fall.js        the fall: the ground of the cave breaks and the hero falls into THE REAPER's hall
+js/07e-reaper.js      THE REAPER's attacks: sword, blood swing, Dark Slash, blood spikes, Blood Harvest; his death
 js/07b-alex.js        the moves of Alex (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
 js/08-draw.js         draws the world and the characters
 js/08d-hud.js         the HUD: portrait, health, energy, the four ability slots (pixel art)
@@ -90,7 +91,7 @@ assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage
 assets/sounds/alex/             the recorded sounds of Alex: README.txt says which Pixabay sound goes in which file
 assets/sounds/orios/            the recorded sounds of ORIOS (optional, see its README.txt)
 assets/sounds/fall/             the recorded sounds of the fall (optional, see its README.txt)
-assets/sprites/reaper/          THE REAPER's animations; source/ = your three AI sheets they are cut from
+assets/sprites/reaper/          THE REAPER's animations; source/ = your six AI sheets they are cut from
 tools/reaper_cut.py             cuts and repairs THE REAPER's sheets
 tools/reaper_data.json          what tools/reaper_cut.py measured (BOSS_SPRITES)
 assets/sprites/orios/           the old boss ORIOS (not used now); tools/orios_cut.py cut him
@@ -172,10 +173,22 @@ assets/fonts/                   the two game fonts and their licenses
   his fall, the hall shakes and starts to bleed. Blood seeps from the stone, a geyser of blood
   bursts out, a pool opens, and THE REAPER rises out of it, screams in a storm of blood, and the
   view closes in on him while he laughs and his name appears, written in blood that runs down
-  from the letters. Then his blood-red health bar comes in. He runs at you, leaps over you and
-  laughs at random moments. For now he does not attack and cannot die (his health stops at 1):
-  `BOSS.canDie = true` changes that. His numbers (health, size, speed, how often he laughs,
-  how much he bleeds: `BOSS.blood`) are in `BOSS`.
+  from the letters. Then his blood-red health bar comes in. He walks at you, runs through you,
+  leaps over you, laughs at random moments, and **fights** (`js/07e-reaper.js`, numbers in `REAPER`):
+  - **Sword** (`melee`): a red glint, then the blade comes down in front of him. Step back or dash through.
+  - **Blood swing** (`heavy`): a wider, slower swing that reaches far and shakes the hall. Jump or dash through.
+  - **Dark Slash** (`slash`): a crescent of blood flies at you along the floor. Jump over it or dash through.
+  - **Blood spikes** (`spikes`): his fist hits the floor, red cracks run toward you, then spikes of blood
+    burst out one after the other. Move away or jump.
+  - **Blood Harvest** (`ult`, his ultimate, the first one after 12 s of fight, then every 24 s): a red
+    circle fills on the floor while the blood flows into him, then everything inside it erupts.
+    Get out of the circle, or be in the air when it erupts.
+  Dashing through any blow is a perfect dodge (energy), and Alex's Mirror Guard catches them. Damage
+  follows the difficulty. In multiplayer he goes for the nearest player, and every player sees the
+  same attacks; the leader's game decides who is hit.
+  **He can die** (`BOSS.canDie`): blood bursts out of him, "THE REAPER HAS FALLEN" appears, his music
+  fades and he sinks back into his pool of blood. If you die after that, he stays dead.
+  His numbers (health, size, speed, how often he laughs, how much he bleeds: `BOSS.blood`) are in `BOSS`.
   **His blood** (`BLOOD` in the same file): it always drips from his blade and his rags and
   makes pools on the floor that spread and dry away; red embers rise from him, veins of blood
   run through his cloak, a red glow breathes inside him, and a ring of blood turns under his

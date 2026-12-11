@@ -439,9 +439,9 @@
    "fps": 7,
    "loop": true,
    "pingpong": true,
-   "w": 210,
+   "w": 208,
    "h": 261,
-   "ax": 105,
+   "ax": 104,
    "ay": 53
   },
   "dashStart": {
@@ -451,16 +451,18 @@
    "w": 210,
    "h": 206,
    "ax": 105,
-   "ay": -2
+   "ay": -2,
+   "pingpong": false
   },
   "dash": {
    "frames": 9,
    "fps": 16,
    "loop": true,
-   "w": 344,
+   "w": 342,
    "h": 222,
-   "ax": 172,
-   "ay": 14
+   "ax": 171,
+   "ay": 14,
+   "pingpong": false
   },
   "dashEnd": {
    "frames": 2,
@@ -469,7 +471,8 @@
    "w": 384,
    "h": 207,
    "ax": 192,
-   "ay": -1
+   "ay": -1,
+   "pingpong": false
   },
   "jumpStart": {
    "frames": 3,
@@ -478,44 +481,98 @@
    "w": 208,
    "h": 260,
    "ax": 104,
-   "ay": 52
+   "ay": 52,
+   "pingpong": false
   },
   "jumpUp": {
    "frames": 2,
    "fps": 8,
    "loop": true,
-   "w": 200,
+   "w": 198,
    "h": 242,
-   "ax": 100,
-   "ay": 34
+   "ax": 99,
+   "ay": 34,
+   "pingpong": false
   },
   "jumpTop": {
    "frames": 2,
    "fps": 6,
    "loop": true,
    "pingpong": true,
-   "w": 212,
+   "w": 210,
    "h": 237,
-   "ax": 106,
+   "ax": 105,
    "ay": 29
   },
   "jumpLand": {
    "frames": 2,
    "fps": 5,
    "loop": false,
-   "w": 258,
+   "w": 254,
    "h": 278,
-   "ax": 129,
-   "ay": 70
+   "ax": 127,
+   "ay": 70,
+   "pingpong": false
   },
   "laugh": {
    "frames": 18,
    "fps": 7.5,
    "loop": false,
-   "w": 252,
+   "w": 250,
    "h": 287,
-   "ax": 126,
-   "ay": 79
+   "ax": 125,
+   "ay": 79,
+   "pingpong": false
+  },
+  "melee": {
+   "frames": 10,
+   "fps": 12,
+   "loop": false,
+   "pingpong": false,
+   "w": 214,
+   "h": 294,
+   "ax": 107,
+   "ay": 86
+  },
+  "slash": {
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "pingpong": false,
+   "w": 368,
+   "h": 338,
+   "ax": 184,
+   "ay": 130
+  },
+  "heavy": {
+   "frames": 10,
+   "fps": 11,
+   "loop": false,
+   "pingpong": false,
+   "w": 328,
+   "h": 324,
+   "ax": 164,
+   "ay": 116
+  },
+  "spikes": {
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "pingpong": false,
+   "w": 260,
+   "h": 337,
+   "ax": 130,
+   "ay": 129
+  },
+  "ult": {
+   "frames": 21,
+   "fps": 9,
+   "loop": false,
+   "pingpong": false,
+   "w": 436,
+   "h": 294,
+   "ax": 218,
+   "ay": 81
   }
  },
  "fx": {

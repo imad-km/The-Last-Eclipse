@@ -24,9 +24,9 @@
   "fps": 16,
   "loop": true,
   "pingpong": false,
-  "w": 344,
+  "w": 342,
   "h": 222,
-  "ax": 172,
+  "ax": 171,
   "ay": 14
  },
  "dashEnd": {
@@ -44,9 +44,9 @@
   "fps": 9.4,
   "loop": false,
   "pingpong": false,
-  "w": 206,
+  "w": 208,
   "h": 260,
-  "ax": 103,
+  "ax": 104,
   "ay": 52
  },
  "jumpUp": {
@@ -74,9 +74,9 @@
   "fps": 5,
   "loop": false,
   "pingpong": false,
-  "w": 256,
+  "w": 254,
   "h": 278,
-  "ax": 128,
+  "ax": 127,
   "ay": 70
  },
  "laugh": {
@@ -88,5 +88,55 @@
   "h": 287,
   "ax": 125,
   "ay": 79
+ },
+ "melee": {
+  "frames": 10,
+  "fps": 12,
+  "loop": false,
+  "pingpong": false,
+  "w": 214,
+  "h": 294,
+  "ax": 107,
+  "ay": 86
+ },
+ "slash": {
+  "frames": 8,
+  "fps": 10,
+  "loop": false,
+  "pingpong": false,
+  "w": 368,
+  "h": 338,
+  "ax": 184,
+  "ay": 130
+ },
+ "heavy": {
+  "frames": 10,
+  "fps": 11,
+  "loop": false,
+  "pingpong": false,
+  "w": 328,
+  "h": 324,
+  "ax": 164,
+  "ay": 116
+ },
+ "spikes": {
+  "frames": 10,
+  "fps": 10,
+  "loop": false,
+  "pingpong": false,
+  "w": 260,
+  "h": 337,
+  "ax": 130,
+  "ay": 129
+ },
+ "ult": {
+  "frames": 21,
+  "fps": 9,
+  "loop": false,
+  "pingpong": false,
+  "w": 436,
+  "h": 294,
+  "ax": 218,
+  "ay": 81
  }
 }

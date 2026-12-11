@@ -100,7 +100,7 @@ def bands_of(al):
         prev = y
     bands.append((start, prev)); return bands
 
-def cut_sheet(rgba, counts):
+def cut_sheet(rgba, counts, cuts_out=None):      # cuts_out (a list): gets the x where each row was cut
     al = rgba[..., 3] > 24
     bands = bands_of(al); assert len(bands) == len(counts), (bands, counts)
     out = []
@@ -131,6 +131,7 @@ def cut_sheet(rgba, counts):
             a, b = segs[i]; w = b - a; lo = a + int(w * 0.3); hi = a + int(w * 0.7)
             j = lo + int(np.argmin(sm[lo:hi])); segs[i:i + 1] = [[a, j], [j, b]]
         cuts = [(segs[k][1] + segs[k + 1][0]) // 2 for k in range(cnt - 1)]
+        if cuts_out is not None: cuts_out.append(cuts)
         lab, n = ndi.label(band)
         com = ndi.center_of_mass(band, lab, range(1, n + 1))
         byx = np.searchsorted(cuts, np.arange(band.shape[1]), side='right')[None, :].repeat(band.shape[0], 0)
