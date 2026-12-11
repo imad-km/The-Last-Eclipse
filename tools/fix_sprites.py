@@ -14,6 +14,9 @@ changes or vanishes, his edges are full of loose dots. This tool:
                    (the chest goes down 1, 2, 1 pixels): it can never flicker
   5. BAD FRAMES    frames listed in KEEP are the only ones used (for example the
                    run frames where the sword is missing are left out)
+  6. LOST THINGS   a part the AI forgot in some animations is copied from a frame
+                   that has it (PROPS: the shield knight's shield, which was missing
+                   when he winds up, strikes and is hurt)
 
 It reads the untouched pictures in assets/sprites/_original/<character>/
 and writes the repaired ones to assets/sprites/<character>/.
@@ -49,6 +52,16 @@ KEEP = {
     ('axe-knight', 'run'): [0, 1, 2, 3],        # frame 4: no axe
     ('shield-knight', 'run'): [1, 2, 3],        # frames 0 and 4: a sword instead of his mace
 }
+# PROPS: copy a part of one frame onto the frames of other animations.
+#   src    (animation, frame) that has the part;  box = (x0, y0, x1, y1) of the part in that frame
+#   skip   boxes inside it to leave out (what overlaps the part, like the mace on the shield)
+#   to     animation -> None (the part follows the head, found by itself) or a list of
+#          (x, y) = the top middle of the head in each frame, when something is above the head
+#   front  the animations where it is drawn over the body (the others: behind him)
+PROPS = [
+    dict(ch='shield-knight', src=('idle', 0), box=(56, 17, 82, 103), skip=[(0, 72, 68, 103)], front=('windup', 'hurt'),
+         to={'windup': None, 'hurt': None, 'attack': [(96, 40), (98, 46), (100, 46), (102, 44)]}),   # attack: behind him, so the blow stays in sight
+]
 STEADY = ('walk', 'run')         # animations where the head is kept in place (NO SLIDING)
 SAME_LIGHT = (0.88, 1.14)        # the most a frame may be made darker / lighter
 
@@ -109,6 +122,42 @@ def breathe(base, d):            # the chest goes down d pixels, the hips and fe
         if 0 <= src < base.shape[0]: out[y] = base[src]
     return out
 
+def head_top(f):                 # the top middle of the head: (x, y)
+    a = f[..., 3] > 128; ys, xs = np.nonzero(a)
+    top = ys.min(); hy, hx = np.nonzero(a[top:top + 18])
+    return float(np.median(hx)), int(top)
+
+def add_prop(frames, prop, heads, front):
+    part, (ox, oy) = prop
+    out = []
+    for k, f in enumerate(frames):
+        hx, top = heads[k] if heads else head_top(f)
+        h, w = part.shape[:2]
+        x0 = int(round(hx + ox)); y0 = int(round(top + oy))
+        pad = max(0, x0 + w - f.shape[1] + 1, -x0 + 1)             # wider on BOTH sides: the middle (his feet) stays the middle
+        g = np.pad(f, ((0, 0), (pad, pad), (0, 0))); x0 += pad
+        y1 = min(g.shape[0], y0 + h); p = part[:y1 - y0]           # never below the frame: the feet line stays
+        reg = g[y0:y1, x0:x0 + w].astype(np.float32)
+        sa = p[..., 3:] / 255.0; ra = reg[..., 3:] / 255.0
+        if front: rgb = p[..., :3] * sa + reg[..., :3] * (1 - sa); a = sa + ra * (1 - sa)
+        else:     rgb = reg[..., :3] * ra + p[..., :3] * (1 - ra); a = ra + sa * (1 - ra)
+        g[y0:y1, x0:x0 + w, :3] = np.where(a > 0, rgb / np.maximum(a, 1e-3), 0)
+        g[y0:y1, x0:x0 + w, 3] = a[..., 0] * 255
+        out.append(g)
+    W = max(g.shape[1] for g in out)                                 # all frames of a strip: the same width
+    return [np.pad(g, ((0, 0), ((W - g.shape[1]) // 2, (W - g.shape[1]) - (W - g.shape[1]) // 2), (0, 0))) for g in out]
+
+def cut_prop(P):
+    f = load(P['ch'], P['src'][0])[P['src'][1]]
+    x0, y0, x1, y1 = P['box']
+    m = np.zeros(f.shape[:2], bool); m[y0:y1 + 1, x0:x1 + 1] = True
+    for (a, b, c, d) in P.get('skip', []): m[b:d + 1, a:c + 1] = False
+    m &= f[..., 3] > 0
+    ys, xs = np.nonzero(m)
+    part = np.where(m[..., None], f, 0)[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    hx, top = head_top(f)
+    return part, (xs.min() - hx, ys.min() - top)
+
 def strip(frames, pad=0):
     h = frames[0].shape[0]; w = frames[0].shape[1] + 2 * pad
     out = np.zeros((h, w * len(frames), 4), np.float32)
@@ -134,6 +183,8 @@ def main():
         for a in anims:
             fr = load(ch, a)
             if (ch, a) in KEEP: fr = [fr[i] for i in KEEP[(ch, a)]]
+            for P in PROPS:
+                if P['ch'] == ch and a in P['to']: fr = add_prop(fr, cut_prop(P), P['to'][a], a in P['front'])
             if a == 'idle':
                 fr = [breathe(base, d) for d in BREATH]
             else:

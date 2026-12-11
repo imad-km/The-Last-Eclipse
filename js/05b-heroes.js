@@ -55,6 +55,7 @@ const HEROES = {
     moves: { j: 'sword combo', k: 'heavy strike, plunge in the air', l: 'dash through attacks', u: 'Shadow Orb', i: 'Umbral Burst', o: 'Eclipse' },
     icons: ['dash', 'edge', 'burst', 'eclipse'],          // the four slots of the ability bar: L U I O
     ultReady: 'ECLIPSE READY',
+    face: { x: 32, y: 2, size: 48 },                      // the part of his first idle frame shown in the HUD portrait
     emoteText: null,                                      // null = EMOTE.text ("Ohhh....")
     stats: { Power: 5, Speed: 3, Magic: 5, Defense: 3 },
   },
@@ -80,6 +81,7 @@ const HEROES = {
     moves: { j: 'three quick cuts', k: 'Rift Cleave, plunge in the air', l: 'Shadow Step, cuts what it passes', u: 'Phantom Lance', i: 'Mirror Guard', o: 'Night Reaper' },
     icons: ['step', 'lance', 'guard', 'reaper'],
     ultReady: 'NIGHT REAPER READY',
+    face: { x: 29, y: 1, size: 48 },
     emoteText: 'Hmm....',
     stats: { Power: 3, Speed: 5, Magic: 4, Defense: 4 },
     // numbers of his moves that are not in CFG (used by js/07b-alex.js)

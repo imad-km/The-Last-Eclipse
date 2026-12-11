@@ -7,7 +7,8 @@ only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the s
 
 Open `index.html` in a browser (double click). The main menu appears: choose
 Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight.
-Settings has the music switch and the enemy difficulty.
+Settings has the music switch and the enemy difficulty. Multiplayer opens Host and Join
+(both say "Soon" for now).
 
 ## The two heroes
 
@@ -59,7 +60,8 @@ js/06a-vfx-data.js    the list of all 353 effect pictures (size, frames, speed)
 js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
 js/07-actors.js       Alexander and the enemies (the game rules)
 js/07b-alex.js        the moves of Alex (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
-js/08-draw.js         draws the world, the characters and the HUD
+js/08-draw.js         draws the world and the characters
+js/08d-hud.js         the HUD: portrait, health, energy, the four ability slots (pixel art)
 js/08b-menu.js        the main menu and its settings
 js/08c-select.js      the hero screen (after Singleplayer)
 js/09-main.js         keyboard events and the main loop
@@ -118,11 +120,16 @@ assets/fonts/                   the two game fonts and their licenses
   `assets/sprites/<character>/`: sharp edges without loose dots (the glow of magic stays soft),
   the same light in every frame, walk and run without sliding, an idle made from ONE good frame
   that breathes (it can never flicker), and only the good frames of a strip (`KEEP`: the run
-  frames where the sword or the axe is missing are left out). To repair a new or changed
+  frames where the sword or the axe is missing are left out), and a part the AI forgot is put
+  back (`PROPS`: the shield knight's shield in his wind-up, attack and hurt frames). To repair a new or changed
   picture: put it in `assets/sprites/_original/<character>/`, then run
   `python tools/fix_sprites.py` (needs `pip install pillow numpy scipy`). If it prints new
   frame numbers, write them in `js/05-sprites.js` or `js/05b-heroes.js`.
-- **Main menu**: the words are in `index.html` (`#menu`), the look in `css/style.css`,
+- **HUD** (`js/08d-hud.js`): hand-made pixel art on a 2-pixel grid. Colours in `HC`, the icons
+  in `ICON_ART` (16 x 16, `#` = colour, `+` = shade) and `ICON_FN`, the numbers and keys in the
+  small pixel font `GLYPHS`. The portrait shows the part `face` of each hero (`js/05b-heroes.js`).
+  `HUD_STYLE = 'classic'` brings back the first HUD.
+- **Main menu**: the words are in `index.html` (`#menu`, with `#menu-multi` for Host / Join), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
 - **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,
   the words). The pose is `assets/sprites/alexander/emote.png`, the voice is

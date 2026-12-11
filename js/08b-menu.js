@@ -2,25 +2,37 @@
 // ---------------------------------------------------------------------
 // 8b. MAIN MENU  (the #menu box in index.html, styled in css/style.css)
 //    Singleplayer  opens the hero screen (js/08c-select.js), then starts a new game
-//    Multiplayer   only says "Soon"
+//    Multiplayer   opens Host / Join (both only say "Soon" for now)
 //    Settings      music on / off, enemies easy / medium / hard
 //    Exit          does nothing (a web page cannot close itself)
 //    The choices live in SETTINGS (js/01-settings.js) and are remembered.
 // ---------------------------------------------------------------------
 const menuEl = document.getElementById('menu'), menuMain = document.getElementById('menu-main'), menuSet = document.getElementById('menu-settings');
 const menuSoon = document.getElementById('menu-soon'), menuMusic = document.getElementById('set-music');
+const menuMulti = document.getElementById('menu-multi');           // Multiplayer: Host / Join
+const menuSoonTimers = new Map();
+function menuSaySoon(b) {                         // "Soon" next to a line, for a moment
+  const tag = b.querySelector('.menu-soon');
+  if (!tag) return;
+  tag.textContent = 'Soon';
+  clearTimeout(menuSoonTimers.get(tag));
+  menuSoonTimers.set(tag, setTimeout(() => { tag.textContent = ''; }, 2600));
+}
 let menuSoonTimer = 0;
 
-function menuButtons() { return Array.from((menuSet.hidden ? menuMain : menuSet).querySelectorAll('button')); }
+function menuButtons() { const list = !menuSet.hidden ? menuSet : !menuMulti.hidden ? menuMulti : menuMain; return Array.from(list.querySelectorAll('button')); }
 function menuFocus(i) { const b = menuButtons(); if (b.length) { try { b[(i + b.length) % b.length].focus({ preventScroll: true }); } catch (e) {} } }
 function menuRefresh() {                          // show the current settings on the buttons
   menuMusic.textContent = SETTINGS.music ? 'On' : 'Off';
   menuMusic.setAttribute('aria-pressed', SETTINGS.music ? 'true' : 'false');
   for (const b of menuSet.querySelectorAll('[data-diff]')) b.setAttribute('aria-pressed', b.dataset.diff === SETTINGS.difficulty ? 'true' : 'false');
 }
-function menuPage(settings) {                     // the first list, or the settings
-  menuMain.hidden = settings; menuSet.hidden = !settings;
-  menuRefresh(); menuFocus(settings ? 0 : 2 * (menuEl.dataset.back === '1'));
+function menuPage(page) {                         // 'main' (the first list), 'settings' or 'multi' (true / false = settings / main)
+  if (page === true) page = 'settings'; else if (page === false || !page) page = 'main';
+  menuMain.hidden = page !== 'main'; menuSet.hidden = page !== 'settings'; menuMulti.hidden = page !== 'multi';
+  for (const tag of menuEl.querySelectorAll('.menu-soon')) tag.textContent = '';
+  const from = menuEl.dataset.back;               // coming back: the line we came from has the focus
+  menuRefresh(); menuFocus(page !== 'main' ? 0 : from === 'settings' ? 2 : from === 'multi' ? 1 : 0);
   menuEl.dataset.back = '';
 }
 function showMenu() {
@@ -39,9 +51,11 @@ menuEl.addEventListener('click', e => {
   if (b === menuMusic) { SETTINGS.music = !SETTINGS.music; saveSettings(); Sfx.setMusic(SETTINGS.music); menuRefresh(); return; }
   switch (b.dataset.act) {
     case 'single':   showSelect(); break;                                // the hero screen (js/08c-select.js), then a new game
-    case 'multi':    menuSoon.textContent = 'Soon'; clearTimeout(menuSoonTimer); menuSoonTimer = setTimeout(() => { menuSoon.textContent = ''; }, 2600); break;
-    case 'settings': menuPage(true); break;
-    case 'back':     menuEl.dataset.back = '1'; menuPage(false); break;
+    case 'multi':    menuPage('multi'); break;                             // Host / Join
+    case 'host':     menuSaySoon(b); break;                                // not ready yet
+    case 'join':     menuSaySoon(b); break;
+    case 'settings': menuPage('settings'); break;
+    case 'back':     menuEl.dataset.back = menuMulti.hidden ? 'settings' : 'multi'; menuPage('main'); break;
     case 'exit':     break;                                               // nothing happens, on purpose
   }
 });
@@ -50,7 +64,7 @@ menuEl.addEventListener('keydown', e => {         // W S / arrows move, Enter an
   const k = (e.key || '').toLowerCase(), b = menuButtons(), i = b.indexOf(document.activeElement);
   if (k === 'arrowdown' || k === 's' || k === 'arrowright' || k === 'd') { e.preventDefault(); menuFocus(i + 1); }
   else if (k === 'arrowup' || k === 'w' || k === 'arrowleft' || k === 'a') { e.preventDefault(); menuFocus(i < 0 ? 0 : i - 1); }
-  else if (k === 'escape' && !menuSet.hidden) { e.preventDefault(); menuEl.dataset.back = '1'; menuPage(false); }
+  else if (k === 'escape' && menuMain.hidden) { e.preventDefault(); menuEl.dataset.back = menuMulti.hidden ? 'settings' : 'multi'; menuPage('main'); }
 });
 window.addEventListener('keydown', e => {         // a key pressed while nothing in the menu has the focus: give it to the first line
   if (G.mode !== 'menu' || menuEl.contains(document.activeElement)) return;

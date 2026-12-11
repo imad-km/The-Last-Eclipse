@@ -219,12 +219,14 @@ function drawEmoteBubble() {                      // X: the words over Alexander
   ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 }
-function drawEnemyHp(e) {                         // small health bar after a hit
+function drawEnemyHp(e) {                         // small health bar after a hit: pixel bar, dark rim, lit top row
   if (e.dead || e.showHp <= 0) return;
-  const w = 40 * e.d.scale, x = e.x + e.w / 2 - w / 2, y = e.y - 14;
+  const w = Math.round(20 * e.d.scale) * 2, x = Math.round((e.x + e.w / 2 - w / 2) / 2) * 2, y = Math.round((e.y - 16) / 2) * 2;
+  const f = Math.round(w * clamp(e.hp / (e.maxHp || e.d.hp), 0, 1) / 2) * 2;
   ctx.globalAlpha = Math.min(1, e.showHp);
-  ctx.fillStyle = 'rgba(5,5,8,0.8)'; ctx.fillRect(x - 1, y - 1, w + 2, 5);
-  ctx.fillStyle = '#b3202f'; ctx.fillRect(x, y, w * clamp(e.hp / (e.maxHp || e.d.hp), 0, 1), 3);
+  ctx.fillStyle = '#0a0710'; ctx.fillRect(x - 2, y - 2, w + 4, 8); ctx.fillRect(x - 4, y, w + 8, 4);   // rim with cut corners
+  ctx.fillStyle = '#2a1018'; ctx.fillRect(x, y, w, 4);
+  if (f > 0) { ctx.fillStyle = '#9e1c2b'; ctx.fillRect(x, y, f, 4); ctx.fillStyle = '#d23a45'; ctx.fillRect(x, y, f, 2); }
   ctx.globalAlpha = 1;
 }
 function drawEnemy(e) {
@@ -329,7 +331,7 @@ function drawIcon(kind, cx, cy, col) {
   else if (kind === 'burst') { ctx.beginPath(); ctx.arc(cx, cy, 4.6, 0, TAU); ctx.fill(); ctx.lineWidth = 2.2; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 8.5, cy + Math.sin(a) * 8.5); ctx.lineTo(cx + Math.cos(a) * 15, cy + Math.sin(a) * 15); ctx.stroke(); } }
   else { ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(cx + 2.5, cy - 1.5, 8.5, 0, TAU); ctx.fill(); }
 }
-function drawHUD() {
+function drawHUDClassic() {                       // the first HUD (HUD_STYLE = 'classic' in js/08d-hud.js brings it back)
   const p = player, T = G.time, full = p.energy >= CFG.maxEnergy;
   ctx.save(); ctx.textBaseline = 'alphabetic';
   // emblem
@@ -390,6 +392,10 @@ function drawHUD() {
     if (s.cost) { setFont(600, 13, F_BODY, 0); ctx.textAlign = 'right'; ctx.fillStyle = s.ok ? '#cdb8ff' : '#5a5466'; ctx.fillText(String(s.cost), x + S - 5, y0 + 12); }
   });
 
+  ctx.restore();
+}
+function drawHelpPanel() {                        // the H panel and "sound off" (the same with both HUD styles)
+  ctx.save(); ctx.textBaseline = 'alphabetic';
   // controls panel (H)
   const ha = G.showHelp ? clamp((34 - G.helpT) / 2, 0, 1) : 0;
   ctx.textAlign = 'right';
