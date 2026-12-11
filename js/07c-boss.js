@@ -30,13 +30,13 @@ ENEMY.orios = { w: 80, h: 190, hp: BOSS.hp, walk: 70, run: 0, sight: 9999, range
 
 // his animations (made by tools/orios_cut.py): ax, ay = where his face is in every frame
 const BOSS_SPRITES = {
-  idle:      { frames: 8,  fps: 8,  loop: true,  w: 177, h: 269, ax: 107, ay: 84 },
+  idle:      { frames: 8,  fps: 6,  loop: true,  pingpong: true, w: 177, h: 269, ax: 107, ay: 84 },
   dashStart: { frames: 1,  fps: 1,  loop: false, w: 167, h: 239, ax: 97,  ay: 84 },
   dash:      { frames: 4,  fps: 14, loop: true,  w: 260, h: 234, ax: 194, ay: 84 },
   dashEnd:   { frames: 2,  fps: 6,  loop: false, w: 189, h: 245, ax: 123, ay: 84 },
   jumpStart: { frames: 2,  fps: 7,  loop: false, w: 167, h: 250, ax: 114, ay: 84 },
   jumpUp:    { frames: 3,  fps: 10, loop: true,  w: 181, h: 285, ax: 114, ay: 84 },
-  jumpTop:   { frames: 3,  fps: 8,  loop: true,  w: 179, h: 245, ax: 114, ay: 84 },
+  jumpTop:   { frames: 3,  fps: 7,  loop: true,  pingpong: true, w: 179, h: 245, ax: 114, ay: 84 },
   jumpLand:  { frames: 4,  fps: 9,  loop: false, w: 197, h: 245, ax: 128, ay: 84 },
   laugh:     { frames: 10, fps: 5.5, loop: false, w: 212, h: 284, ax: 124, ay: 84 },
 };
@@ -55,6 +55,7 @@ const bossDir = { phase: 'none', t: 0, boss: null, seen: false, bar: 0, title: 0
 function bossReset() {
   bossDir.phase = 'none'; bossDir.t = 0; bossDir.boss = null; bossDir.seen = false; bossDir.bar = 0; bossDir.title = 0; bossDir.letter = 0;
   G.cutscene = false; G.zoomAt = null; G.letterbox = 0; bossDir.crack = bossDir.rift = false;
+  Sfx.bossMusic(false);                          // his music fades away
 }
 function bossEntity() {
   const d = ENEMY.orios, x = BOSS.spawnX;
@@ -79,6 +80,7 @@ function bossUpdateDirector(dt) {               // called every step (js/09-main
     if (D.t > 1.35 && Math.random() < dt * 4) G.flash = Math.max(G.flash, 0.25);   // flashes of cold light
     if (D.t >= 1.7) {
       D.phase = 'rise'; D.t = 0; D.boss = bossEntity(); enemies.push(D.boss);
+      Sfx.bossMusic(true);                        // he is here: his music (assets/sounds/orios/music.mp3)
       vfx('bossPortal', BOSS.spawnX, MAP.ground + 4, { scale: 3, back: true });
     }
   }
@@ -114,6 +116,7 @@ function bossAfterRespawn() {                   // you came back after falling: 
   const D = bossDir;
   if (MAP.name !== BOSS.map || !D.seen) { if (MAP.name === BOSS.map) { D.phase = 'none'; G.cutscene = false; G.zoomAt = null; } return; }
   D.boss = bossEntity(); D.boss.alpha = 0; D.boss.rise = 0; bossStart(D.boss, 'idle'); D.boss.state = 'appear';
+  Sfx.bossMusic(true);
   enemies.push(D.boss); D.phase = 'fight';
 }
 function bossDebris(dt, k) {                     // stones and dust fall from the roof of the cave
@@ -123,7 +126,12 @@ function bossDebris(dt, k) {                     // stones and dust fall from th
 }
 
 // ---- his moves ----
-function bossStart(e, s) { e.state = s; e.t = 0; e.animT = 0; e.laughed = false; e.anim = s === 'appear' ? 'idle' : s === 'jumpAir' ? 'jumpUp' : s; }
+function bossStart(e, s) { e.state = s; e.t = 0; e.laughed = false; bossSetAnim(e, s === 'appear' || s === 'rise' ? 'idle' : s === 'jumpAir' ? 'jumpUp' : s); }
+function bossSetAnim(e, a) {                     // a new animation: it blends in from the pose he had (no jump between two pictures)
+  if (a === e.anim) return;
+  if (e.anim && BOSS_SPRITES[e.anim]) { const fi = bossFrameInfo(e.anim, e.animT); e.prevAnim = e.anim; e.prevF = fi.u > 0.5 ? fi.f1 : fi.f0; e.blend = 0.16; }
+  e.anim = a; e.animT = 0;
+}
 const bossCx = e => e.x + e.w / 2;
 function bossFacePlayer(e) { const d = pcx() - bossCx(e); if (Math.abs(d) > 10) e.face = d > 0 ? 1 : -1; }
 function bossClampX(x) { return clamp(x, BOSS.arena[0], Math.min(BOSS.arena[1], (MAP.w || WORLD_W) - 20)); }
@@ -154,7 +162,7 @@ function bossLaughNow(e) {                       // the laugh: sound, a cold fli
   vfx('bossLaughRing', bossCx(e), e.y + 30, { scale: 3 });
 }
 function updateBoss(e, dt) {                     // from updateEnemy (js/07-actors.js)
-  e.t += dt; e.animT += dt;
+  e.t += dt; e.animT += dt; e.blend = Math.max(0, (e.blend || 0) - dt);
   if (e.dead) { e.alpha = Math.max(0, e.alpha - dt * 0.7); return; }   // only when BOSS.canDie is true
   e.flash = Math.max(0, e.flash - dt); e.showHp = Math.max(0, e.showHp - dt); e.laughCd -= dt;
   if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - BOSS.hp * 0.25 * dt); else e.hpGhost = e.hp;
@@ -212,7 +220,7 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
     case 'jumpAir': {
       e.vy += BOSS.jumpGravity * dt;
       const a = Math.abs(e.vy) < 260 ? 'jumpTop' : e.vy < 0 ? 'jumpUp' : 'jumpTop';
-      if (a !== e.anim) { e.anim = a; }
+      bossSetAnim(e, a);
       e.trailT -= dt;
       if (e.trailT <= 0) { e.trailT = 0.06; e.trail.push({ anim: e.anim, f: Math.floor(e.animT * BOSS_SPRITES[e.anim].fps) % BOSS_SPRITES[e.anim].frames, x: bossCx(e), y: e.y + e.h, face: e.face, life: 0.25 }); }
       e.y += e.vy * dt;
@@ -263,21 +271,59 @@ function bossHurt(e, dmg, kx, heavy, magic) {    // from hitEnemy: he feels it, 
 }
 
 // ---- drawing ----
-function bossFrame(name, t) {
-  const s = BOSS_SPRITES[name];
-  const f = Math.floor(t * s.fps);
-  return s.loop ? f % s.frames : Math.min(f, s.frames - 1);
+//    He is never a still picture: the frames melt into each other, the lower part of
+//    his robe ripples like cloth in the wind (and trails behind him in a dash), he
+//    breathes, crouches before he jumps or dashes, stretches when he rises, squashes
+//    when he lands, leans into his dash, and his shoulders shake when he laughs.
+const BOSS_STRIPS = 26;                          // the picture is drawn in thin slices, so the robe can ripple
+function bossFrameInfo(name, t) {                // the frame now, the next one, and how far between them (0 to 1)
+  const s = BOSS_SPRITES[name], n = s.frames, p = t * s.fps, i = Math.floor(p), u = p - i;
+  const at = k => {
+    if (n === 1) return 0;
+    if (s.pingpong) { const per = 2 * n - 2, m = ((k % per) + per) % per; return m < n ? m : per - m; }
+    return s.loop ? k % n : Math.min(k, n - 1);
+  };
+  const f0 = at(i), f1 = at(i + 1);
+  return { f0, f1, u: f0 === f1 ? 0 : smooth(u) };
 }
-function drawBossSprite(name, f, cx, feet, face, alpha, mode) {
+function bossPose(e) {                           // squash, stretch, lean, shiver and ripple for what he is doing now
+  const T = G.time, t = e.t, br = Math.sin(T * 2.4);
+  const o = { sx: 1 - 0.012 * br, sy: 1 + 0.02 * br, rot: 0, jx: 0, wave: 3, trail: 0 };
+  switch (e.state) {
+    case 'dashStart': { const k = smooth(clamp(t / 0.38, 0, 1)); o.sx = 1 + 0.08 * k; o.sy = 1 - 0.1 * k; o.rot = -0.12 * k; o.wave = 5; o.jx = Math.sin(T * 60) * 1.5 * k; break; }
+    case 'dash': o.sx = 1.07; o.sy = 0.95; o.rot = 0.2; o.wave = 6; o.trail = 26; break;
+    case 'dashEnd': { const k = 1 - easeOut(clamp(t / 0.4, 0, 1)); o.rot = 0.2 * k - 0.05 * Math.sin(t * 16) * k; o.trail = 14 * k; o.wave = 5; break; }
+    case 'jumpStart': { const k = smooth(clamp(t / 0.32, 0, 1)); o.sx = 1 + 0.1 * k; o.sy = 1 - 0.14 * k; o.wave = 4; break; }
+    case 'jumpAir': { const k = clamp(Math.abs(e.vy) / 1000, 0, 1); o.sx = 1 - 0.06 * k; o.sy = 1 + 0.1 * k; o.rot = clamp(e.vx / 3000, -0.12, 0.12) * e.face; o.wave = 7; o.trail = e.vy < 0 ? 0 : -10; break; }
+    case 'jumpLand': { const d = Math.exp(-t * 7) * Math.cos(t * 18); o.sx = 1 + 0.1 * d; o.sy = 1 - 0.15 * d; o.wave = 6; break; }
+    case 'laugh': { const k = e.anim === 'laugh' ? 1 : 0; o.jx = Math.sin(T * 34) * 1.6 * k; o.rot = Math.sin(T * 11) * 0.035 * k; o.sy += Math.abs(Math.sin(T * 17)) * 0.015 * k; o.wave = 4; break; }
+  }
+  return o;
+}
+function drawBossSprite(name, f, cx, feet, face, alpha, mode, pose) {
   const s = BOSS_SPRITES[name];
-  if (!s || !s.ready) return;
-  const k = BOSS.scale, fx = cx, fy = feet - BOSS.faceToFeet * k;      // his face sits faceToFeet above the ground
+  if (!s || !s.ready || alpha <= 0.01) return;
+  const k = BOSS.scale, P = pose || { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 }, T = G.time;
   ctx.save();
-  ctx.translate(Math.round(fx * SS) / SS, Math.round(fy * SS) / SS); ctx.scale(face, 1);
+  ctx.translate(Math.round((cx + P.jx) * SS) / SS, Math.round(feet * SS) / SS);   // everything turns and squashes around his feet
+  ctx.scale(face, 1);
+  if (P.rot) ctx.rotate(P.rot);
+  ctx.scale(P.sx, P.sy);
   ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = alpha;
   if (mode) ctx.globalCompositeOperation = mode;
-  ctx.drawImage(s.img, f * s.w, 0, s.w, s.h, -s.ax * k, -s.ay * k, s.w * k, s.h * k);
+  const top = -BOSS.faceToFeet * k - s.ay * k, x0 = -s.ax * k, sx0 = f * s.w;
+  if (!P.wave && !P.trail) ctx.drawImage(s.img, sx0, 0, s.w, s.h, x0, top, s.w * k, s.h * k);
+  else {
+    const bh = Math.ceil(s.h / BOSS_STRIPS);
+    for (let i = 0; i < BOSS_STRIPS; i++) {
+      const y = i * bh, h = Math.min(bh, s.h - y);
+      if (h <= 0) break;
+      const rel = clamp((y + h / 2 - s.ay - 30) / (s.h - s.ay - 30), 0, 1), w = Math.pow(rel, 1.4);   // the head stays still, the hem moves most
+      const off = (Math.sin(T * 3.1 + i * 0.55) * P.wave - P.trail) * w;
+      ctx.drawImage(s.img, sx0, y, s.w, h, Math.round((x0 + off) * 2) / 2, top + y * k, s.w * k, h * k + 0.6);
+    }
+  }
   ctx.restore();
   ctx.imageSmoothingEnabled = true;
 }
@@ -286,6 +332,7 @@ function drawBoss(e) {                            // from drawEnemy (js/08-draw.
   const T = G.time, cx = bossCx(e);
   const bob = e.state === 'jumpAir' ? 0 : Math.sin(T * 2.3) * BOSS.hover - BOSS.hover;
   const feet = e.y + e.h + bob + e.rise * 140;
+  const pose = bossPose(e);
   // the cold vortex on the ground under him: pixel dots turning
   const ga = e.alpha * clamp(1 - (MAP.ground - (e.y + e.h)) / 200, 0, 1);
   if (ga > 0.02) {
@@ -300,13 +347,17 @@ function drawBoss(e) {                            // from drawEnemy (js/08-draw.
   // his halo shines a little
   glow(cx, feet - BOSS.faceToFeet * BOSS.scale - 40, 90, '220,228,255', (0.12 + 0.05 * Math.sin(T * 3)) * e.alpha);
   // after-images of a dash or a jump
-  for (const g of e.trail) drawBossSprite(g.anim, g.f, g.x, g.y, g.face, (g.life / 0.3) * 0.35 * e.alpha, 'lighter');
-  const f = bossFrame(e.anim, e.animT);
-  drawBossSprite(e.anim, f, cx, feet, e.face, e.alpha);
+  for (const g of e.trail) drawBossSprite(g.anim, g.f, g.x, g.y, g.face, (g.life / 0.3) * 0.35 * e.alpha, 'lighter', { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 });
+  // the picture: the last pose melting away, this frame, and the next frame coming in
+  const fi = bossFrameInfo(e.anim, e.animT);
+  const bl = e.blend > 0 && e.prevAnim ? e.blend / 0.16 : 0;
+  if (bl > 0) drawBossSprite(e.prevAnim, e.prevF, cx, feet, e.face, e.alpha * bl, null, pose);
+  drawBossSprite(e.anim, fi.f0, cx, feet, e.face, e.alpha * (bl > 0 ? 1 - bl * 0.5 : 1), null, pose);
+  if (fi.u > 0.02) drawBossSprite(e.anim, fi.f1, cx, feet, e.face, e.alpha * fi.u, null, pose);
   // the light inside him: always breathing, and a flash now and then
   const breath = 0.1 + 0.06 * Math.sin(T * 3.1);
   const flash = e.inner > 0 ? Math.sin(Math.PI * (1 - e.inner / 0.32)) * 0.75 : 0;
-  drawBossSprite(e.anim, f, cx, feet, e.face, (breath + flash + (e.flash > 0 ? 0.8 : 0)) * e.alpha, 'lighter');
+  drawBossSprite(e.anim, fi.u > 0.5 ? fi.f1 : fi.f0, cx, feet, e.face, (breath + flash + (e.flash > 0 ? 0.8 : 0)) * e.alpha, 'lighter', pose);
   // small lightning running through his robe
   ctx.globalCompositeOperation = 'lighter';
   for (const c of e.cracks) {

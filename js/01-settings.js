@@ -16,6 +16,8 @@
 //    js/08-draw.js       draws the world, the characters, the HUD
 //    js/08b-menu.js      the main menu and its settings
 //    js/08c-select.js    the hero screen (after Singleplayer)
+//    js/08d-hud.js       the HUD (pixel art)
+//    js/08e-intro.js     the start of a game: loading screen, fade in, the hero arrives
 //    js/09-main.js       keyboard events + the main loop
 //  All files share the same global names, so the order matters.
 // =====================================================================

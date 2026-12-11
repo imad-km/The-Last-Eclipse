@@ -262,7 +262,7 @@ function respawnPlayer() {
   fxRespawn();
 }
 function restartGame() {
-  G.travel = null; bossReset();
+  G.travel = null; bossReset(); introAbort();
   if (MAP.name !== FIRST_MAP) setMap(FIRST_MAP);  // a new game always starts on the first map
   for (const s of shrines) s.lit = false;
   player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;

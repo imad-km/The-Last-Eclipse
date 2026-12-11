@@ -6,7 +6,8 @@ only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the s
 ## How to run
 
 Open `index.html` in a browser (double click). The main menu appears: choose
-Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight.
+Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight: a black loading
+screen, the map fades in, and a beam of light brings your hero down (`js/08e-intro.js`, times in `INTRO`).
 Settings has the music switch and the enemy difficulty. Multiplayer opens Host and Join
 (both say "Soon" for now).
 
@@ -144,6 +145,11 @@ assets/fonts/                   the two game fonts and their licenses
   gets the same size, place and light, and the laugh is put together from the frames where he
   really laughs (`ANIMS` in that file). His effects are the `boss...` lines of `VFX_USE`.
   His sounds are made by code until you put recordings in `assets/sounds/orios/` (see its README.txt).
+  His music (`assets/sounds/orios/music.mp3`, "Vordt of the Boreal Valley", trimmed so it loops
+  without a silent gap) starts when he appears and follows Settings > Music, M, pause and restart
+  (`BOSS_MUSIC` in `js/02-audio.js`). His pictures are never still: the frames blend into each other,
+  his robe ripples, he breathes, crouches, stretches, squashes when he lands and leans into his dash
+  (`bossPose` in `js/07c-boss.js`).
 - **Main menu**: the words are in `index.html` (`#menu`, with `#menu-multi` for Host / Join), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
 - **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,

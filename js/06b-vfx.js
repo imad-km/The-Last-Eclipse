@@ -86,6 +86,9 @@ const VFX_USE = {
   alexSweep:      'melee/greatsword-sweep_void',  // I and O: the wide cut around him
   alexUltOpen:    'shadow/void-rift',             // O: he melts into the dark
   alexUltCut:     'melee/quickdraw-slash_void',   // O: every cut
+  // the start of a game: the hero arrives (js/08e-intro.js)
+  introRing:      'impacts/shockwave-ring_void',  // the ring on the ground
+  introNova:      'arcane/teleport-in',           // the light he steps out of
   // ORIOS, the boss of the cave (js/07c-boss.js)
   bossRift:       'shadow/void-rift',             // the rift he comes out of
   bossPortal:     'arcane/portal-summon',         // the cold light he rises in

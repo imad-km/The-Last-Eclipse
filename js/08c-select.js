@@ -82,7 +82,7 @@ function selectStart() {                          // the chosen hero, a new game
   SETTINGS.hero = id; saveSettings();
   useHero(id);
   hideSelect();
-  restartGame(); startGame();
+  beginGame();                                    // black loading screen, the map fades in, then the hero arrives (js/08e-intro.js)
 }
 function selectBackToMenu() { if (G.mode !== 'select') return; hideSelect(); showMenu(); }
 

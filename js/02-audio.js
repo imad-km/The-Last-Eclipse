@@ -20,7 +20,7 @@ const Sfx = (() => {
     skid: 1.1, rockBreak: 0.6, flame: 1, crackle: 3, clang: 1, guardBreak: 0.75, soul: 2.2, rise: 2.2, respawn: 2, arrowStick: 1.1,
     // Alex (js/07b-alex.js) and the hero screen
     alexStepCut: 1.4, alexLance: 1.6, alexMark: 1.3, alexGuard: 1.5, alexCounter: 1.3, alexRift: 0.9,
-    alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4,
+    alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4, heroSpawn: 1.2,
     // ORIOS, the boss of the cave (js/07c-boss.js)
     bossQuake: 1.3, bossRise: 1.1, bossScream: 1.2, bossLaugh: 1.5, bossCharge: 1.2, bossDash: 1.3, bossLand: 1.2, bossHit: 1.1,
   };
@@ -138,6 +138,38 @@ const Sfx = (() => {
     menuTrack.addEventListener('error', () => { menuTrack = null; done(true); if (menuWanted) playMenuMusic(true); }, { once: true });   // no such file: not an error, the menu uses MUSIC
     setTimeout(() => done(true), 8000);
     menuTrack.src = SOUND_DIR + MENU_MUSIC.src;
+  }
+  // ---- ORIOS's music: starts when he appears, loops, fades away when you leave ----
+  const BOSS_MUSIC = { src: 'orios/music.mp3', volume: 0.5 };          // "Vordt of the Boreal Valley", trimmed so it loops without a silent gap
+  let bossTrack = null, bossWanted = false, bossFade = 0;
+  if (typeof Audio !== 'undefined') {
+    bossTrack = new Audio(); bossTrack.preload = 'auto'; bossTrack.loop = true; bossTrack.volume = 0;
+    const done = trackAsset(SOUND_DIR + BOSS_MUSIC.src);
+    bossTrack.addEventListener('canplaythrough', () => done(true), { once: true });
+    bossTrack.addEventListener('error', () => { bossTrack = null; done(true); }, { once: true });
+    setTimeout(() => done(true), 8000);
+    bossTrack.src = SOUND_DIR + BOSS_MUSIC.src;
+  }
+  function bossMusicFade(to, sec, then) {    // the volume glides to "to" in "sec" seconds
+    if (!bossTrack) return;
+    clearInterval(bossFade);
+    const from = bossTrack.volume, t0 = performance.now();
+    bossFade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / (sec * 1000));
+      if (bossTrack) bossTrack.volume = clamp(from + (to - from) * k, 0, 1);
+      if (k >= 1) { clearInterval(bossFade); bossFade = 0; if (then) then(); }
+    }, 40);
+  }
+  function bossMusicApply() {                // plays if he is there, the music is on, the sound is not muted and the game runs
+    if (!bossTrack) return;
+    const on = bossWanted && musicOn && !muted && G.mode === 'play';
+    if (on) {
+      if (bossTrack.paused) { try { const pr = bossTrack.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+      bossMusicFade(BOSS_MUSIC.volume, 1.5);
+    } else if (!bossTrack.paused) {
+      if (bossWanted) { clearInterval(bossFade); try { bossTrack.pause(); } catch (e) {} }   // pause / mute: stop at once, go on later
+      else bossMusicFade(0, 1.2, () => { if (!bossWanted && bossTrack) { try { bossTrack.pause(); bossTrack.currentTime = 0; } catch (e) {} } });
+    }
   }
   let mapMusic = true, fadeTimer = 0;        // mapMusic: false on a map without music (the cave)
   function stopMusicFade() { if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = 0; } if (music) music.volume = MUSIC.volume; }
@@ -587,6 +619,14 @@ const Sfx = (() => {
       tone({ type: 'sine', f0: 1320, f1: 990, dur: 0.4, gain: 0.06, pan, rev: 0.8 });
       noise({ dur: 0.15, gain: 0.12, type: 'highpass', f0: 4000, q: 0.5, pan, rev: 0.5 });
     },
+    heroSpawn(id) {                              // the hero appears at the start of a game: light falls, then the impact
+      noise({ dur: 0.9, a: 0.8, gain: 0.25, type: 'bandpass', f0: 400, f1: 4200, q: 1.6, rev: 0.6 });
+      [293.66, 440, 587.33].forEach((f, i) => tone({ t: 0.1 + i * 0.07, type: 'sine', f0: id === 'alex' ? f * 1.06 : f, dur: 1.6, a: 0.6, gain: 0.045, rev: 0.95 }));
+      tone({ t: 0.85, type: 'sine', f0: 130, f1: 34, dur: 0.8, gain: 0.85, rev: 0.4 });
+      noise({ t: 0.85, dur: 0.6, gain: 0.55, type: 'lowpass', f0: 1800, f1: 120, q: 0.8, rev: 0.5 });
+      noise({ t: 0.85, dur: 0.1, gain: 0.4, type: 'highpass', f0: 3000, q: 0.5 });
+      bell(146.83, 0.1, 0.9);
+    },
     heroSelect(id) {                             // the hero screen: a blade leaves its sheath
       noise({ dur: 0.35, a: 0.02, gain: 0.22, type: 'bandpass', f0: 2600, f1: 5200, q: 3, rev: 0.3 });
       tone({ t: 0.25, type: 'triangle', f0: id === 'alex' ? 1760 : 1320, dur: 0.6, gain: 0.05, rev: 0.7 });
@@ -600,10 +640,18 @@ const Sfx = (() => {
       if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.03);
       if (muted) for (const k in FILES) for (const a of FILES[k].pool) { try { a.pause(); } catch (e) {} }
       playMusic(!muted && G.mode === 'play');
+      bossMusicApply();
       return muted;
     },
+    bossMusic(on) {                                          // js/07c-boss.js: he appeared (true) / he is gone (false)
+      if (!!on === bossWanted && (!on || (bossTrack && !bossTrack.paused))) return;
+      bossWanted = !!on;
+      if (on && bossTrack) { try { bossTrack.currentTime = 0; } catch (e) {} bossTrack.volume = 0; }
+      bossMusicApply();
+    },
+    bossMusicPlaying: () => !!bossTrack && !bossTrack.paused,
     music: playMusic,
-    setMusic(v) { musicOn = !!v; if (!musicOn) { playMusic(false); if (menuTrack) { try { menuTrack.pause(); } catch (e) {} } } else if (G.mode === 'play') playMusic(true); else if (inMenu()) playMenuMusic(menuWanted); },   // only the music, not the effects
+    setMusic(v) { musicOn = !!v; if (!musicOn) { playMusic(false); if (menuTrack) { try { menuTrack.pause(); } catch (e) {} } } else if (G.mode === 'play') playMusic(true); else if (inMenu()) playMenuMusic(menuWanted); bossMusicApply(); },   // only the music, not the effects
     menuMusic: playMenuMusic,
     mapMusic: setMapMusic,
     mapMusicOn: () => mapMusic,
@@ -611,7 +659,7 @@ const Sfx = (() => {
     musicPlaying: () => !!music && !music.paused,
     files: FILES,
     isMuted: () => muted,
-    pause(p) { playMusic(!p); if (!ac) return; try { (p ? ac.suspend() : ac.resume()).catch(() => {}); } catch (e) {} },
+    pause(p) { playMusic(!p); bossMusicApply(); if (!ac) return; try { (p ? ac.suspend() : ac.resume()).catch(() => {}); } catch (e) {} },
     context: () => ac,
     setAmbient(v) { ambLevel = v; if (ac) { ambBus.gain.cancelScheduledValues(ac.currentTime); ambBus.gain.setTargetAtTime(v, ac.currentTime, 0.05); } },   // 0 = no rain/wind, 0.42 = default
     output: () => master,

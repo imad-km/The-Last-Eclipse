@@ -15,3 +15,6 @@ The game finds it by itself (the list is EXTRA_FILES in js/02-audio.js).
 
 Too loud or too soft? Change its "volume" (0 to 1) in EXTRA_FILES.
 Silence at the start of the file? Raise its "start" (seconds).
+
+music.mp3 is his music: it starts when he appears and loops. To use another one, put it here
+with this name (or change BOSS_MUSIC in js/02-audio.js).

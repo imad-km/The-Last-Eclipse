@@ -98,6 +98,7 @@ function drawShrine(s) {                          // checkpoint: a stone with a 
 
 // ---- Alexander: his sprite animation, or a code-drawn figure if a picture is missing ----
 function drawAlexander() {
+  if (player.hidden) return;                      // not arrived yet (js/08e-intro.js)
   const p = player, cx = pcx(), fy = pfeet(), T = G.time, st = p.state, t = p.t;
   if (p.blink > 0 && Math.floor(T * 28) % 2 === 0) ctx.globalAlpha = 0.4;
   if (p.alpha !== undefined && p.alpha < 1) ctx.globalAlpha *= p.alpha;   // Alex fades into the dark during his ultimate
@@ -485,10 +486,10 @@ function render() {
   if (G.eclipse > 0.01) { ctx.fillStyle = `rgba(4,2,9,${0.5 * G.eclipse})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   ctx.save(); ctx.translate(-cx, -cy);
   for (const e of enemies) if (!e.dead) drawShadow(e);
-  if (p.state !== 'dead') drawShadow(p);
+  if (p.state !== 'dead' && !p.hidden) drawShadow(p);
   drawVfx(true);                                  // pixel effects that lie on the ground behind everybody
   for (const e of enemies) drawEnemy(e);
-  drawGhosts(); drawAlexander(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble();
+  drawGhosts(); drawAlexander(); drawIntroWorld(); drawShots(); drawAlexFx(); drawArrows(); drawFxSprites(); drawVfx(false); drawPixelFx(); drawSlashes(); drawParts(); drawVfxAmbient(true); drawRainFront(); drawEmoteBubble();
   ctx.restore();
 
   drawFogBand(MAP.fogY || 418, 0.26, 1.1, 14, cx);
@@ -509,7 +510,7 @@ function render() {
 
   if (G.mode === 'title') drawTitle();
   else {
-    if (!G.cutscene) drawHUD();                    // no HUD while ORIOS makes his entrance
+    if (!G.cutscene && !(G.introLock && player.hidden)) drawHUD();   // no HUD while ORIOS makes his entrance, or before the hero arrives
     drawBossScreen();
     if (p.state === 'dead') drawCenterText('Fallen', 'the moon calls you back', clamp((p.t - 0.5) / 0.6, 0, 1));
     if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }

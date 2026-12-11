@@ -52,20 +52,21 @@ function step(dt) {
   if (G.travel) {                                 // on the way to the next map the keys do nothing: he walks on by himself
     down.up = down.down = down.left = false; down.right = !G.travel.arrived;
     for (const k in buf) buf[k] = 0;
-  } else if (G.cutscene) {                        // ORIOS makes his entrance: the keys wait
+  } else if (G.cutscene || G.introLock) {         // ORIOS makes his entrance, or the hero is arriving: the keys wait
     down.up = down.down = down.left = down.right = false;
     for (const k in buf) buf[k] = 0;
   }
   bossUpdateDirector(dt);                         // the boss of the cave (js/07c-boss.js)
   updatePlayer(dt);
   const scene = player.state === 'emote';                              // X: the enemies, their arrows and every effect wait until the scene is over
-  G.enemyScale = (player.state === 'ult' ? 0.12 : scene ? 0 : 1) * diff().speed;   // the world slows down during Eclipse; the difficulty makes enemies slower or faster
+  G.enemyScale = (player.state === 'ult' ? 0.12 : scene || G.introLock ? 0 : 1) * diff().speed;   // the enemies wait while the hero arrives (js/08e-intro.js)   // the world slows down during Eclipse; the difficulty makes enemies slower or faster
   for (const e of enemies) updateEnemy(e, dt * G.enemyScale);
   updateShots(scene ? 0 : dt); alexUpdate(scene ? 0 : dt); updateArrows(dt * G.enemyScale); updateShrines(dt); updateFx(scene ? 0 : dt);
   G.eclipse = approach(G.eclipse, player.state === 'ult' ? 1 : 0, dt * (player.state === 'ult' ? 2.6 : 0.8));
   const dying = player.state === 'dead' && player.t > 1.2;
   G.fade = dying ? Math.min(1, G.fade + dt * 1.4) : Math.max(0, G.fade - dt * 1.2);
   if (G.travel) updateTravel(dt); else checkExits();                   // the exits of the map (js/07-actors.js)
+  introUpdate(dt);                                                     // the start of a game (js/08e-intro.js)
   G.helpT += dt;
 }
 
@@ -77,6 +78,7 @@ function frame(ts) {
   let dt = Math.min(0.05, raw);
   if (G.mode === 'loading') { updateLoading(); return; }             // nothing of the game is drawn until every file is here
   if (G.mode === 'menu' || G.mode === 'select') return;              // the main menu and the hero screen cover the screen
+  if (G.intro && G.intro.phase === 'loading') introLoading(dt);          // the loading screen goes on even if the game is paused
   if (G.mode === 'paused') { render(); return; }
   G.time += dt;
   if (SS > 1 && G.time > 1 && raw < 0.25) {                       // automatic quality: slow computer -> lower resolution
