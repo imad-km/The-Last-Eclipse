@@ -86,6 +86,10 @@ assets/sounds/alex/             the recorded sounds of Alex: README.txt says whi
 assets/sounds/orios/            the recorded sounds of ORIOS (optional, see its README.txt)
 assets/sprites/orios/           ORIOS's animations; source/ = the three AI sheets they are cut from
 tools/orios_cut.py              cuts and repairs ORIOS's sheets
+tools/fix_vfx_edges.py          repairs effects whose pictures were cut at the edge (see "Effects cut at the edge")
+tools/make_art_pack.py          builds art-pack/: every character and animation, ready to send to an image AI
+tools/art_pack_docs/            the README.md and PROMPT.txt that go into the art pack
+tools/sprite_data.json          the sprite numbers the art pack is built from
 assets/fonts/                   the two game fonts and their licenses
 ```
 
@@ -150,6 +154,30 @@ assets/fonts/                   the two game fonts and their licenses
   (`BOSS_MUSIC` in `js/02-audio.js`). His pictures are never still: the frames blend into each other,
   his robe ripples, he breathes, crouches, stretches, squashes when he lands and leans into his dash
   (`bossPose` in `js/07c-boss.js`).
+- **ORIOS's laugh**: `laugh.mp3` and `laugh2.mp3` in `assets/sounds/orios/` are the two halves of
+  your long laugh recording, cut at the pause in the middle (2.56 s and 2.01 s, no
+  silence before them). He uses them one after the other. The laugh animation is stretched so it
+  lasts exactly as long as the sound that plays with it: `BOSS.laughs` in `js/07c-boss.js` (sound name
+  and length).
+- **"Ohhh...." after his entrance**: when his name fades, the view goes to your hero by itself (like
+  pressing X): the box says "Ohhh...." and the voice plays, then the fight begins and the keys work
+  again. The words and the sound are `BOSS.react`. Alexander's voice is `sound_X.mp3`; Alex uses
+  `assets/sounds/alex/voice_ohh.mp3` if you add one, otherwise a code-made voice (never Alexander's).
+- **The ruins must be cleared**: in the first map a killed enemy stays dead (also after you die or
+  respawn), and the way to the cave stays sealed (red runes) until every enemy is dead. A skull counter
+  under the HUD shows how many are left; near the sealed way a box says so. When the last one falls,
+  "THE WAY IS OPEN" appears. This is `clear: true` on the map in `js/03-level.js` (remove it to bring
+  back the old rule). R or a new game brings all 8 enemies back.
+- **Effects cut at the edge**: a few effect pictures of the pack were cut at the top or the side (the
+  purple beam of both ultimates ended in a flat line). `tools/fix_vfx_edges.py` makes those frames
+  bigger and lets the light fade out instead: `magic-circle`, `fire-pillar`, `ground-slam`,
+  `shadow-cast`. The old pictures are in `assets/vfx/_original/`, the new sizes in
+  `js/06a-vfx-data.js` (marked "fixed edges").
+- **Art pack (better characters)**: `python tools/make_art_pack.py` writes `../art-pack/Alexander-Art-Pack/`:
+  every character, every animation (strip, single frames, GIF at game speed), a contact sheet and a
+  reference picture of each character, the untouched AI originals, the maps with their collision lines,
+  `manifest.json` with all the numbers, `PROMPT.txt` to paste into the image AI and a README that says
+  how the new pictures go back into the game.
 - **Main menu**: the words are in `index.html` (`#menu`, with `#menu-multi` for Host / Join), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
 - **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,

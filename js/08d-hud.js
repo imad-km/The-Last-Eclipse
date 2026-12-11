@@ -217,7 +217,41 @@ function drawPixelHUD() {
   ctx.restore();
 }
 
+// on a map to clear: how many enemies are left (under the energy bar), and the big messages
+function drawFoesLeft() {
+  const n = foesLeft();
+  if (!MAP.clear || n <= 0) return;
+  const x = 88, y = 80;
+  for (const [dx, dy, w, h] of [[2, 0, 8, 2], [0, 2, 12, 6], [2, 8, 2, 2], [8, 8, 2, 2], [4, 10, 4, 2]]) hr(x + dx, y + dy, w, h, HC.blood[2]);   // a small skull
+  hr(x + 2, y + 4, 2, 2, HC.ink); hr(x + 8, y + 4, 2, 2, HC.ink);
+  pxText('ENEMIES', x + 18, y + 10, HC.boneD, 11, 700, 'left', 2);
+  pxNum(n, x + 90, y + 1, HC.bone, 2);
+  // near the sealed exit: say why it does not open
+  const a = Math.min(1, Math.max((G.sealNear || 0) * 1.6 - 0.4, G.sealMsg > 0 ? 1 : 0));
+  if (a > 0.02) {
+    ctx.save(); ctx.globalAlpha = a;
+    const W = 420, bx = ev(VIEW_W / 2 - W / 2), by = 112;
+    pxBox(bx, by, W, 52, '#150b10', [HC.blood[2], HC.blood[1], HC.blood[0]]);
+    pxText('THE WAY IS SEALED', VIEW_W / 2, by + 24, HC.blood[3], 15, 700, 'center', 5);
+    pxText((n === 1 ? 'KILL THE LAST ENEMY' : 'KILL THE ' + n + ' ENEMIES LEFT') + ' TO OPEN IT', VIEW_W / 2, by + 42, HC.boneD, 10, 600, 'center', 2);
+    ctx.restore();
+  }
+}
+function drawBanner() {
+  const b = G.banner;
+  if (!b || b.t >= b.life) return;
+  const a = clamp(b.t / 0.3, 0, 1) * clamp((b.life - b.t) / 0.6, 0, 1);
+  ctx.save(); ctx.globalAlpha = a;
+  for (let i = 0; i < 5; i++) { ctx.globalAlpha = a * 0.13 * (i + 1); hr(0, 196 + i * 6, VIEW_W, 6, '#000000'); hr(0, 304 - (i + 1) * 6, VIEW_W, 6, '#000000'); }
+  ctx.globalAlpha = a * 0.7; hr(0, 226, VIEW_W, 48, '#000000'); ctx.globalAlpha = a;
+  pxText(b.text, VIEW_W / 2, 258, HC.bone, 30, 700, 'center', 8);
+  if (b.sub) pxText(b.sub.toUpperCase(), VIEW_W / 2, 282, HC.boneD, 11, 600, 'center', 3);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+}
 function drawHUD() {
   if (HUD_STYLE === 'classic') drawHUDClassic(); else drawPixelHUD();
+  drawFoesLeft();
+  drawBanner();
   drawHelpPanel();
 }

@@ -111,13 +111,14 @@ function startUlt() {
   Sfx.ultStart(); fxUltStart();
   return true;
 }
-function startEmote() {                           // X: a short scene. The view zooms on him, he says his words, the enemies wait
-  const p = player;
+function startEmote(line) {                       // X: a short scene. The view zooms on him, he says his words, the enemies wait
+  const p = player;                               // line (optional) = { text, sound }: other words and voice for this one time (ORIOS's entrance)
   if (!p.onGround || p.emoteCd > 0) return false;
   setState('emote'); endCombo(); p.jumping = false; p.vx = 0;
   p.invuln = Math.max(p.invuln, EMOTE.time + 0.4);            // nothing can hurt him during the scene
   p.emoteCd = EMOTE.time + EMOTE.cooldown;
-  Sfx.emote();
+  p.emoteLine = line && line.text || null;
+  if (line && line.sound && Sfx[line.sound]) Sfx[line.sound](); else Sfx.emote();
   return true;
 }
 // reads the buffered key presses and starts the first action that is possible
@@ -268,7 +269,9 @@ function restartGame() {
   player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;
   resetPlayer(true); spawnEnemies();
   shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear(); alexClear();
-  G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0;
+  G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0; G.banner = null; G.sealMsg = 0;
+  G.slain = {}; G.opened = {};                    // a new game: every enemy is back
+  spawnEnemies();
   updateCamera(0, true);
   resetWeather();
 }
@@ -288,7 +291,10 @@ function checkExits() {                           // is Alexander standing in an
   const p = player;
   if (G.travel || p.state === 'dead' || !MAP.exits) return;
   for (const ex of MAP.exits) {
-    if (pcx() >= ex.x && pfeet() <= ex.feet + 8 && MAPS[ex.to]) { startTravel(ex); return; }
+    if (pcx() >= ex.x && pfeet() <= ex.feet + 8 && MAPS[ex.to]) {
+      if (foesLeft() > 0) { G.sealMsg = 0.4; return; }          // sealed: every enemy must die first
+      startTravel(ex); return;
+    }
   }
 }
 function startTravel(ex) {
@@ -512,9 +518,23 @@ function resetEnemy(e) {
 }
 function spawnEnemies() {
   enemies.length = 0;
-  for (const [type, x, y] of MAP.enemies || ENEMY_SPAWNS) {
-    const d = ENEMY[type], e = { type, d, w: d.w, h: d.h, spawnX: x, spawnY: y, roam: 150 };
+  (MAP.enemies || ENEMY_SPAWNS).forEach(([type, x, y], idx) => {
+    if (MAP.clear && slainSet().has(idx)) return;   // on a map to clear, the dead stay dead (even after you die)
+    const d = ENEMY[type], e = { type, d, w: d.w, h: d.h, spawnX: x, spawnY: y, roam: 150, idx };
     resetEnemy(e); enemies.push(e);
+  });
+}
+// ---- a map to clear (MAP.clear in js/03-level.js): every enemy must die before its exits open ----
+function slainSet() { G.slain = G.slain || {}; return G.slain[MAP.name] || (G.slain[MAP.name] = new Set()); }
+function foesLeft() { return MAP.clear ? enemies.filter(e => !e.dead && !e.boss).length : 0; }
+function markSlain(e) {                           // an enemy died for good
+  if (!MAP.clear || e.idx === undefined || e.boss) return;
+  slainSet().add(e.idx);
+  if (foesLeft() === 0 && !(G.opened || {})[MAP.name]) {          // the last one: the way opens
+    (G.opened = G.opened || {})[MAP.name] = true;
+    G.banner = { text: 'THE WAY IS OPEN', sub: 'the cave awaits at the end of the terrace', t: 0, life: 3.6 };
+    Sfx.rise(); Sfx.respawn();
+    for (const ex of MAP.exits || []) { vfx('respawn', ex.x + 10, ex.feet, { scale: 3 }); vfx('introRing', ex.x + 10, ex.feet - 4, { scale: 2 }); }
   }
 }
 function canAdvance(e, dir) {                     // is there floor (and no wall) ahead?
@@ -532,7 +552,7 @@ function hitEnemy(e, dmg, kx, ky, stun, heavy, magic) {
   fxHit(e, ex, ey, sign(kx) || player.face, heavy, magic);
   Sfx.hit(heavy, panOf(ex));
   if (e.hp <= 0) {                                // dead: energy + a little health back
-    e.dead = true; e.deadT = 0; e.vx = kx * 0.4; G.kills++;
+    e.dead = true; e.deadT = 0; e.vx = kx * 0.4; G.kills++; markSlain(e);
     for (let i = 0; i < 18; i++) addPart({ k: 'dot', x: ex + rand(-e.w / 2, e.w / 2), y: e.y + rand(0, e.h), vx: rand(-90, 90) + kx * 0.2, vy: -rand(40, 260), g: 500, life: rand(0.4, 0.9), max: 0.9, color: Math.random() < 0.5 ? '#16171e' : '#6b0f1b', w: rand(2, 4.5) });
     Sfx.enemyDie(panOf(ex)); fxKill(e, ex, ey, sign(kx) || player.face);
     gainEnergy(CFG.energyKill);
@@ -579,7 +599,7 @@ function updateEnemy(e, dt) {
     e.deadT += dt; e.flash = Math.max(0, e.flash - dt);
     if (!e.poofed && e.deadT > d.deathTime + 0.3) { e.poofed = true; fxSoul(e); }   // the body fades: a puff, and his soul rises
     if (e.deadT < 3) { e.vx = approach(e.vx, 0, 900 * dt); e.vy = Math.min(e.vy + CFG.gravity * dt, CFG.maxFall); moveEntity(e, dt); }   // the body still falls to the ground
-    if (e.deadT > 14 && Math.abs(pcx() - e.spawnX) > 380 && p.state !== 'dead') {   // they rise again when you walk away
+    if (!MAP.clear && e.deadT > 14 && Math.abs(pcx() - e.spawnX) > 380 && p.state !== 'dead') {   // they rise again when you walk away (not on a map to clear)
       resetEnemy(e); e.born = 0.7;
       if (!fxRise(e)) for (let i = 0; i < 14; i++) addPart({ k: 'dust', x: e.spawnX + rand(-16, 16), y: e.spawnY - rand(0, e.h), vx: rand(-40, 40), vy: -rand(10, 60), g: -20, life: rand(0.4, 0.8), max: 0.8, r: rand(6, 12), color: '70,45,105' });
     }
@@ -660,7 +680,7 @@ function updateEnemy(e, dt) {
   moveEntity(e, dt);
   const a = enemyAnimName(e);
   if (a !== e.anim) { e.anim = a; e.animT = 0; } else e.animT += dt;
-  if (e.y > WORLD_H + 300) { e.dead = true; e.deadT = 1; }
+  if (e.y > WORLD_H + 300) { e.dead = true; e.deadT = 1; markSlain(e); }   // fell into a pit
 }
 
 // ---------------------------------------------------------------------

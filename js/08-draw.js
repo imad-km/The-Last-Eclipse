@@ -61,9 +61,12 @@ function drawDebug() {                            // G: show the collision on to
   ctx.strokeStyle = '#ff6666'; for (const e of enemies) if (!e.dead) ctx.strokeRect(e.x, e.y, e.w, e.h);
 }
 function drawExitHints() {                        // small arrows that show the way to the next map, when Alexander is near
+  const sealed = foesLeft() > 0;
+  G.sealNear = 0;
   for (const ex of MAP.exits || []) {
     if (ex.hint === false) continue;
     const near = clamp(1 - (ex.x - pcx()) / 560, 0, 1) * clamp(1 - Math.abs(pfeet() - ex.feet) / 260, 0, 1);
+    if (sealed) { drawExitSeal(ex, near); continue; }
     if (near <= 0.02 || G.travel) continue;
     const x0 = Math.min(ex.x + 4, (MAP.w || WORLD_W) - 46), y0 = ex.feet - 52;
     for (let i = 0; i < 3; i++) {                 // three > that light up one after the other
@@ -72,6 +75,19 @@ function drawExitHints() {                        // small arrows that show the 
       for (let k = 0; k < 4; k++) { ctx.fillRect(x0 + i * 13 + k * 2, y0 - 8 + k * 2, 3, 3); ctx.fillRect(x0 + i * 13 + k * 2, y0 + 6 - k * 2, 3, 3); }
     }
   }
+}
+function drawExitSeal(ex, near) {                 // the way is sealed: a wall of red runes, and how many enemies are left
+  const T = G.time, x = Math.round(Math.min(ex.x + 14, (MAP.w || WORLD_W) - 24) / 2) * 2, foot = ex.feet;
+  const a = 0.55 + 0.45 * near;
+  for (let i = 0; i < 9; i++) {                   // runes stacked one above the other, flickering
+    const y = foot - 12 - i * 14, f = 0.5 + 0.5 * Math.sin(T * 4 + i * 1.7);
+    ctx.globalAlpha = a * (0.45 + 0.55 * f) * (1 - i / 11);
+    ctx.fillStyle = i % 2 ? '#d23a45' : '#9e1c2b';
+    ctx.fillRect(x - 4, y - 4, 8, 2); ctx.fillRect(x - 2, y - 8, 4, 10); ctx.fillRect(x + (i % 2 ? 2 : -4), y - 8, 2, 2);
+  }
+  ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#ff6070'; ctx.fillRect(x - 1, foot - 132, 2, 130);
+  ctx.globalAlpha = 1;
+  G.sealNear = Math.max(G.sealNear || 0, near);   // the HUD shows the message (js/08d-hud.js)
 }
 function drawShadow(o) {                          // a soft dark spot under the feet
   if (!o.onGround) return;
@@ -202,7 +218,7 @@ function drawAlexander() {
 function drawEmoteBubble() {                      // X: the words over Alexander's head, written letter by letter
   const p = player;
   if (p.state !== 'emote') return;
-  const t = p.t, text = HERO.emoteText || EMOTE.text, n = clamp(Math.floor((t - 0.1) / 0.06), 0, text.length);
+  const t = p.t, text = p.emoteLine || HERO.emoteText || EMOTE.text, n = clamp(Math.floor((t - 0.1) / 0.06), 0, text.length);
   const a = clamp(t / 0.12, 0, 1) * clamp((EMOTE.time - t) / 0.15, 0, 1);
   if (a <= 0.01) return;
   setFont(600, 11, F_BODY, 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';

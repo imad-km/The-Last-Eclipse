@@ -1,0 +1,547 @@
+{
+ "_note": "the sprite numbers of the game (copied from js/05-sprites.js, js/05b-heroes.js, js/07c-boss.js, js/03-level.js) for tools/make_art_pack.py",
+ "heroes": {
+  "alexander": {
+   "idle": {
+    "src": "alexander/idle.png",
+    "frames": 4,
+    "fps": 4
+   },
+   "run": {
+    "src": "alexander/run.png",
+    "frames": 4,
+    "fps": 8
+   },
+   "jump": {
+    "src": "alexander/jump.png",
+    "frames": 2,
+    "fps": 7,
+    "loop": false
+   },
+   "fall": {
+    "src": "alexander/fall.png",
+    "frames": 2,
+    "fps": 6
+   },
+   "dash": {
+    "src": "alexander/dash.png",
+    "frames": 5,
+    "fps": 28,
+    "loop": false
+   },
+   "attack1": {
+    "src": "alexander/attack1.png",
+    "frames": 3,
+    "fps": 30,
+    "loop": false
+   },
+   "attack2": {
+    "src": "alexander/attack2.png",
+    "frames": 4,
+    "fps": 20,
+    "loop": false
+   },
+   "attack3": {
+    "src": "alexander/attack3.png",
+    "frames": 3,
+    "fps": 14,
+    "loop": false
+   },
+   "heavy": {
+    "src": "alexander/heavy.png",
+    "frames": 6,
+    "fps": 11.1,
+    "loop": false
+   },
+   "plunge": {
+    "src": "alexander/plunge.png",
+    "frames": 1
+   },
+   "plungeLand": {
+    "src": "alexander/plungeLand.png",
+    "frames": 2,
+    "fps": 9,
+    "loop": false
+   },
+   "cast1": {
+    "src": "alexander/cast1.png",
+    "frames": 2,
+    "fps": 8.3,
+    "loop": false
+   },
+   "cast2": {
+    "src": "alexander/cast2.png",
+    "frames": 4,
+    "fps": 8.3,
+    "loop": false
+   },
+   "ult": {
+    "src": "alexander/ult.png",
+    "frames": 1
+   },
+   "hurt": {
+    "src": "alexander/hurt.png",
+    "frames": 1
+   },
+   "dead": {
+    "src": "alexander/dead.png",
+    "frames": 5,
+    "fps": 7,
+    "loop": false
+   },
+   "emote": {
+    "src": "alexander/emote.png",
+    "frames": 1,
+    "scale": 0.3722
+   }
+  },
+  "alex": {
+   "idle": {
+    "src": "alex/idle.png",
+    "frames": 4,
+    "fps": 4,
+    "scale": 1.06
+   },
+   "run": {
+    "src": "alex/run.png",
+    "frames": 4,
+    "fps": 10,
+    "scale": 1.06
+   },
+   "walk": {
+    "src": "alex/walk.png",
+    "frames": 5,
+    "fps": 8,
+    "scale": 1.06
+   },
+   "jump": {
+    "src": "alex/jump.png",
+    "frames": 2,
+    "fps": 7,
+    "loop": false,
+    "scale": 1.06
+   },
+   "fall": {
+    "src": "alex/fall.png",
+    "frames": 3,
+    "fps": 7,
+    "scale": 1.06
+   },
+   "dash": {
+    "src": "alex/dash.png",
+    "frames": 5,
+    "fps": 30,
+    "loop": false,
+    "scale": 1.06
+   },
+   "attack1": {
+    "src": "alex/attack1.png",
+    "frames": 2,
+    "fps": 10,
+    "loop": false,
+    "scale": 1.06
+   },
+   "attack2": {
+    "src": "alex/attack2.png",
+    "frames": 2,
+    "fps": 10,
+    "loop": false,
+    "scale": 1.06
+   },
+   "attack3": {
+    "src": "alex/attack3.png",
+    "frames": 3,
+    "fps": 9,
+    "loop": false,
+    "scale": 1.06
+   },
+   "attackAir": {
+    "src": "alex/attackAir.png",
+    "frames": 5,
+    "fps": 16,
+    "loop": false,
+    "scale": 1.06
+   },
+   "heavy": {
+    "src": "alex/heavy.png",
+    "frames": 6,
+    "fps": 9,
+    "loop": false,
+    "scale": 1.06
+   },
+   "plunge": {
+    "src": "alex/plunge.png",
+    "frames": 1,
+    "scale": 1.06
+   },
+   "plungeLand": {
+    "src": "alex/plungeLand.png",
+    "frames": 2,
+    "fps": 8,
+    "loop": false,
+    "scale": 1.06
+   },
+   "cast1": {
+    "src": "alex/cast1.png",
+    "frames": 3,
+    "fps": 10,
+    "loop": false,
+    "scale": 1.06
+   },
+   "cast2": {
+    "src": "alex/cast2.png",
+    "frames": 1,
+    "scale": 1.06
+   },
+   "parry": {
+    "src": "alex/parry.png",
+    "frames": 2,
+    "fps": 10,
+    "loop": false,
+    "scale": 1.06
+   },
+   "counter": {
+    "src": "alex/counter.png",
+    "frames": 2,
+    "fps": 9,
+    "loop": false,
+    "scale": 1.06
+   },
+   "ult": {
+    "src": "alex/ult.png",
+    "frames": 4,
+    "fps": 18,
+    "scale": 1.06
+   },
+   "ultStrike": {
+    "src": "alex/ultStrike.png",
+    "frames": 1,
+    "scale": 1.06
+   },
+   "hurt": {
+    "src": "alex/hurt.png",
+    "frames": 3,
+    "fps": 10,
+    "loop": false,
+    "scale": 1.06
+   },
+   "dead": {
+    "src": "alex/dead.png",
+    "frames": 4,
+    "fps": 6,
+    "loop": false,
+    "scale": 1.06
+   },
+   "emote": {
+    "src": "alex/emote.png",
+    "frames": 2,
+    "fps": 2,
+    "scale": 1.06
+   }
+  }
+ },
+ "enemies": {
+  "axe-knight": {
+   "idle": {
+    "frames": 4,
+    "fps": 4
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 8
+   },
+   "run": {
+    "frames": 4,
+    "fps": 9
+   },
+   "windup": {
+    "frames": 2,
+    "fps": 5,
+    "loop": false
+   },
+   "attack": {
+    "frames": 4,
+    "fps": 9,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 3,
+    "fps": 8,
+    "loop": false
+   },
+   "dead": {
+    "frames": 6,
+    "fps": 7,
+    "loop": false
+   }
+  },
+  "shield-knight": {
+   "idle": {
+    "frames": 4,
+    "fps": 4
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 7
+   },
+   "run": {
+    "frames": 3,
+    "fps": 7
+   },
+   "windup": {
+    "frames": 2,
+    "fps": 4,
+    "loop": false
+   },
+   "attack": {
+    "frames": 4,
+    "fps": 7,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 3,
+    "fps": 8,
+    "loop": false
+   },
+   "dead": {
+    "frames": 11,
+    "fps": 10,
+    "loop": false
+   }
+  },
+  "archer": {
+   "idle": {
+    "frames": 4,
+    "fps": 4
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 8
+   },
+   "run": {
+    "frames": 4,
+    "fps": 10
+   },
+   "windup": {
+    "frames": 4,
+    "fps": 6,
+    "loop": false
+   },
+   "attack": {
+    "frames": 2,
+    "fps": 5,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 3,
+    "fps": 8,
+    "loop": false
+   },
+   "dead": {
+    "frames": 6,
+    "fps": 7,
+    "loop": false
+   }
+  }
+ },
+ "boss": {
+  "idle": {
+   "frames": 8,
+   "fps": 6,
+   "loop": true,
+   "pingpong": true,
+   "w": 177,
+   "h": 269,
+   "ax": 107,
+   "ay": 84
+  },
+  "dashStart": {
+   "frames": 1,
+   "fps": 1,
+   "loop": false,
+   "w": 167,
+   "h": 239,
+   "ax": 97,
+   "ay": 84
+  },
+  "dash": {
+   "frames": 4,
+   "fps": 14,
+   "loop": true,
+   "w": 260,
+   "h": 234,
+   "ax": 194,
+   "ay": 84
+  },
+  "dashEnd": {
+   "frames": 2,
+   "fps": 6,
+   "loop": false,
+   "w": 189,
+   "h": 245,
+   "ax": 123,
+   "ay": 84
+  },
+  "jumpStart": {
+   "frames": 2,
+   "fps": 7,
+   "loop": false,
+   "w": 167,
+   "h": 250,
+   "ax": 114,
+   "ay": 84
+  },
+  "jumpUp": {
+   "frames": 3,
+   "fps": 10,
+   "loop": true,
+   "w": 181,
+   "h": 285,
+   "ax": 114,
+   "ay": 84
+  },
+  "jumpTop": {
+   "frames": 3,
+   "fps": 7,
+   "loop": true,
+   "pingpong": true,
+   "w": 179,
+   "h": 245,
+   "ax": 114,
+   "ay": 84
+  },
+  "jumpLand": {
+   "frames": 4,
+   "fps": 9,
+   "loop": false,
+   "w": 197,
+   "h": 245,
+   "ax": 128,
+   "ay": 84
+  },
+  "laugh": {
+   "frames": 10,
+   "fps": 5.5,
+   "loop": false,
+   "w": 212,
+   "h": 284,
+   "ax": 124,
+   "ay": 84
+  }
+ },
+ "fx": {
+  "orb": {
+   "src": "fx/orb.png",
+   "frames": 1,
+   "shows": "the projectile of Alexander's U (Shadow Orb)"
+  },
+  "vortex": {
+   "src": "fx/vortex.png",
+   "frames": 1,
+   "shows": "flash at his hand when U is thrown"
+  },
+  "eruption": {
+   "src": "fx/eruption.png",
+   "frames": 5,
+   "shows": "shadow tendrils under the enemies during O (small ones around Alexander during I)"
+  },
+  "arrow": {
+   "src": "fx/arrow.png",
+   "frames": 1,
+   "shows": "the arrow of the archer"
+  }
+ },
+ "maps": {
+  "ruins": {
+   "pictures": [
+    [
+     "assets/map/map1.png",
+     0,
+     0,
+     1280,
+     894
+    ],
+    [
+     "assets/map/map2.png",
+     1240,
+     165,
+     1280,
+     720
+    ]
+   ],
+   "floors": [
+    [
+     0,
+     1710,
+     600
+    ],
+    [
+     1710,
+     1980,
+     530
+    ],
+    [
+     2040,
+     2520,
+     570
+    ]
+   ],
+   "platforms": [
+    [
+     60,
+     330,
+     450
+    ],
+    [
+     190,
+     335,
+     540
+    ],
+    [
+     2250,
+     2300,
+     520
+    ],
+    [
+     2285,
+     2345,
+     490
+    ],
+    [
+     2335,
+     2520,
+     470
+    ],
+    [
+     2102,
+     2245,
+     410
+    ]
+   ]
+  },
+  "cave": {
+   "pictures": [
+    [
+     "assets/map/cave.png",
+     0,
+     0,
+     1280,
+     720
+    ]
+   ],
+   "floors": [
+    [
+     0,
+     1280,
+     610
+    ],
+    [
+     0,
+     190,
+     0
+    ]
+   ],
+   "platforms": []
+  }
+ }
+}

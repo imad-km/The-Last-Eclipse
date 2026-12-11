@@ -22,7 +22,7 @@ const Sfx = (() => {
     alexStepCut: 1.4, alexLance: 1.6, alexMark: 1.3, alexGuard: 1.5, alexCounter: 1.3, alexRift: 0.9,
     alexUltStart: 1.2, alexUltCut: 1.5, alexUltEnd: 0.7, heroSelect: 1.4, heroSpawn: 1.2,
     // ORIOS, the boss of the cave (js/07c-boss.js)
-    bossQuake: 1.3, bossRise: 1.1, bossScream: 1.2, bossLaugh: 1.5, bossCharge: 1.2, bossDash: 1.3, bossLand: 1.2, bossHit: 1.1,
+    bossQuake: 1.3, bossRise: 1.1, bossScream: 1.2, bossLaugh: 1.5, bossLaugh2: 1.5, bossCharge: 1.2, bossDash: 1.3, bossLand: 1.2, bossHit: 1.1,
   };
   let level = 1;
 
@@ -56,6 +56,7 @@ const Sfx = (() => {
   const HERO_FILES = {
     alexander: {
       heroSelect:   { src: 'select_alexander.mp3', volume: 0.6, start: 0 },   // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 02"
+      bossReact:    { src: 'sound_X.mp3', volume: 1, start: 0.1 },              // "Ohhh...." when ORIOS appears: his own X voice
     },
     alex: {
       heroSelect:   { src: 'alex/select.mp3',    volume: 0.6,  start: 0 },    // chosen on the hero screen   Pixabay: "Fantasy sword unsheath SFX - type 01"
@@ -68,6 +69,7 @@ const Sfx = (() => {
       alexUltStart: { src: 'alex/ult_start.mp3', volume: 0.55, start: 0 },    // O, he vanishes              Pixabay: "Battle Start"
       alexUltEnd:   { src: 'alex/ult_end.mp3',   volume: 0.6,  start: 0 },    // O, the last blow            Pixabay: "A massive axe impact hitting metal (2)"
       emote:        { src: 'alex/voice_X.mp3',   volume: 1,    start: 0, own: true },   // X, his voice (your own recording)
+      bossReact:    { src: 'alex/voice_ohh.mp3', volume: 1,    start: 0, own: true },   // "Ohhh...." when ORIOS appears (your own recording; until then a code-made voice)
     },
   };
   for (const id in HERO_FILES) for (const k in HERO_FILES[id]) {   // loaded like FILES, but a missing file only means "not yet"
@@ -87,7 +89,8 @@ const Sfx = (() => {
   // ---- recorded sounds of ORIOS (assets/sounds/orios/, see its README.txt) ----
   // Missing files are fine: the code-made sound with the same name plays.
   const EXTRA_FILES = {
-    bossLaugh:  { src: 'orios/laugh.mp3',  volume: 0.8,  start: 0 },    // his laugh
+    bossLaugh:  { src: 'orios/laugh.mp3',  volume: 0.85, start: 0 },    // his laugh (2.6 s, cut from your recording: the start of it)
+    bossLaugh2: { src: 'orios/laugh2.mp3', volume: 0.85, start: 0 },    // his second laugh (2 s, the middle of it); the two take turns
     bossQuake:  { src: 'orios/quake.mp3',  volume: 0.7,  start: 0 },    // the earthquake before he comes
     bossScream: { src: 'orios/spawn.mp3',  volume: 0.75, start: 0 },    // the moment he appears
     bossDash:   { src: 'orios/dash.mp3',   volume: 0.6,  start: 0 },    // his dash
@@ -524,6 +527,11 @@ const Sfx = (() => {
       [392, 587.3, 784].forEach((f, i) => tone({ t: i * 0.09, type: 'sine', f0: f, dur: 0.7, a: 0.01, gain: 0.06, rev: 0.8 }));
       noise({ dur: 0.5, a: 0.3, gain: 0.06, type: 'highpass', f0: 5000, q: 0.5, rev: 0.5 });
     },
+    bossReact() {                                // "Ohhh...." when ORIOS appears (Alexander uses sound_X.mp3, Alex his own file or this): a low, falling "oh"
+      voice({ f0: 150, f1: 104, dur: 1.25, a: 0.12, gain: 0.13, F1: 470, F2: 820, F3: 2500, vib: 5, vibDepth: 0.02, rev: 0.55 });
+      voice({ t: 0.02, f0: 75, f1: 52, dur: 1.2, a: 0.14, gain: 0.05, F1: 420, F2: 760, vib: 4, rev: 0.5 });
+      noise({ dur: 1.0, a: 0.25, gain: 0.025, type: 'bandpass', f0: 600, f1: 380, q: 1.5, rev: 0.4 });
+    },
     emote() {                                    // X (only heard if sound_X.mp3 is missing): a low sigh
       tone({ type: 'sine', f0: 230, f1: 150, dur: 0.7, a: 0.08, gain: 0.12, lp: 900, rev: 0.4 });
       noise({ dur: 0.6, a: 0.1, gain: 0.04, type: 'bandpass', f0: 700, f1: 400, q: 2, rev: 0.3 });
@@ -602,6 +610,7 @@ const Sfx = (() => {
         t += d + 0.065 + rand(0, 0.03);
       }
     },
+    bossLaugh2(pan) { R.bossLaugh(pan); },       // used only if laugh2.mp3 is missing
     bossCharge() {                               // he gathers himself before a dash
       noise({ dur: 0.35, a: 0.3, gain: 0.25, type: 'bandpass', f0: 600, f1: 3600, q: 2.5, rev: 0.4 });
       tone({ type: 'sine', f0: 880, f1: 1760, dur: 0.35, a: 0.3, gain: 0.04, rev: 0.7 });

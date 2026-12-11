@@ -37,7 +37,7 @@ const VFX_DATA = {
   'arcane/blink-out': [64,80,32,72,19,60,0,0],
   'arcane/dispel': [88,100,44,44,17,60,0,120],
   'arcane/gravity-well': [112,100,56,50,24,70,1,0],
-  'arcane/magic-circle': [96,64,48,47,20,80,0,0, 'ember frost solar spirit venom'],
+  'arcane/magic-circle': [96,108,48,91,20,80,0,0,'ember frost solar spirit venom'],  // fixed edges, was [96,64,48,47]
   'arcane/mana-shield': [80,76,40,66,20,70,1,0],
   'arcane/polymorph-poof': [64,64,32,34,16,60,0,60],
   'arcane/portal-summon': [108,128,54,108,22,80,0,0, 'ember spirit venom void'],
@@ -89,7 +89,7 @@ const VFX_DATA = {
   'fire/fire-breath': [160,96,8,50,24,60,0,180],
   'fire/fire-cast': [64,64,32,38,15,60,0,480],
   'fire/fire-dash': [128,56,64,46,18,70,0,0],
-  'fire/fire-pillar': [64,112,32,102,24,70,0,210, 'violet'],
+  'fire/fire-pillar': [64,134,32,124,24,70,0,210,'violet'],  // fixed edges, was [64,112,32,102]
   'fire/fire-tornado': [48,80,24,74,16,70,1,0],
   'fire/fire-wall': [128,76,64,68,16,75,1,0],
   'fire/fireball-impact': [96,64,72,38,15,70,0,350],
@@ -131,7 +131,7 @@ const VFX_DATA = {
   'impacts/crater-impact': [96,64,48,40,17,70,0,70, 'slate'],
   'impacts/crit-hit': [96,80,48,40,11,70,0,0, 'frost spirit venom void'],
   'impacts/death-poof': [48,48,24,28,13,70,0,0],
-  'impacts/ground-slam': [128,64,64,44,19,70,0,0, 'slate'],
+  'impacts/ground-slam': [152,78,76,58,19,70,0,0,'slate'],  // fixed edges, was [128,64,64,44]
   'impacts/hit-spark': [64,64,32,32,8,80,0,0, 'frost spirit venom void'],
   'impacts/magic-hit': [48,48,24,24,14,60,0,0],
   'impacts/metal-clang': [58,44,24,26,13,60,0,0],
@@ -261,7 +261,7 @@ const VFX_DATA = {
   'shadow/necro-summon-circle': [96,80,48,60,19,75,0,600],
   'shadow/shadow-bolt': [112,56,86,30,19,70,0,560],
   'shadow/shadow-burst': [112,108,56,54,14,70,0,70],
-  'shadow/shadow-cast': [64,64,32,36,13,70,0,420],
+  'shadow/shadow-cast': [88,70,40,36,13,70,0,420],  // fixed edges, was [64,64,32,36]
   'shadow/shadow-spikes': [136,64,68,56,22,70,0,140],
   'shadow/shadow-step': [96,60,48,50,22,70,0,630],
   'shadow/shadow-tendrils': [64,56,32,46,21,70,0,350],

@@ -74,6 +74,7 @@ const ENEMY_SPAWNS = [              // [type, x, y of the feet]
 //      exits       [{ x, feet, to }]: when Alexander is at x or further right, standing at
 //                  the height "feet" or higher, he goes to the map "to"
 //                  (a map with no exits has no way out: you cannot return)
+//      clear       true = the dead stay dead, and the exits open only when every enemy is dead
 //      rain        false = no rain, no lightning, no thunder
 //      music       false = the background music stops when you arrive
 //      ambience    how loud the rain and wind sound is (0.42 = normal, 0 = silence)
@@ -84,6 +85,7 @@ const ENEMY_SPAWNS = [              // [type, x, y of the feet]
 Object.assign(MAP, {
   name: 'ruins', w: WORLD_W, h: WORLD_H, spawn: SPAWN, enemies: ENEMY_SPAWNS,
   rain: true, music: true, ambience: 0.42, fogY: 418,
+  clear: true,                 // kill every enemy to open the way to the cave; the dead do not come back
   exits: [{ x: 2470, feet: 470, to: 'cave', hint: true }],   // the right end of the terrace with the brazier (hint: false = no arrows)
 });
 const CAVE = {                 // the second map: one picture as big as the screen

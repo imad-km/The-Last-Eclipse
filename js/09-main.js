@@ -67,6 +67,8 @@ function step(dt) {
   G.fade = dying ? Math.min(1, G.fade + dt * 1.4) : Math.max(0, G.fade - dt * 1.2);
   if (G.travel) updateTravel(dt); else checkExits();                   // the exits of the map (js/07-actors.js)
   introUpdate(dt);                                                     // the start of a game (js/08e-intro.js)
+  G.sealMsg = Math.max(0, (G.sealMsg || 0) - dt);
+  if (G.banner) { G.banner.t += dt; if (G.banner.t >= G.banner.life) G.banner = null; }   // "THE WAY IS OPEN"
   G.helpT += dt;
 }
 
@@ -142,7 +144,7 @@ function boot(data) {
   requestAnimationFrame(ts => { lastTs = ts; frame(ts); });
 }
 // handy in the browser console while you develop:  GAME.player.hp = 100
-window.GAME = { BOSS, bossDir, HEROES, useHero, hero: () => HERO, lances, rifts, MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
+window.GAME = { foesLeft, BOSS, bossDir, HEROES, useHero, hero: () => HERO, lances, rifts, MAPS, useMap, setMap, checkExits, player, enemies, shrines, cam, MAP, CFG, LIGHT, HEAVY, ENEMY, SPRITES, FX_SPRITES, ENEMY_SPRITES, ASSETS, arrows, waves, pslashes, bolts, spawnFx, DIFFICULTY, SETTINGS, EMOTE, ART, vfx, vfxList, vfxSheets, VFX_DATA, VFX_USE, VFX_AMBIENT, G, Sfx, buf, down, step, render, tileAt, setRenderScale, restart: restartGame };
 
 const hot = window.claude && window.claude.hot;
 try { if (hot && hot.snapshot) hot.snapshot(snapshot); } catch (e) {}

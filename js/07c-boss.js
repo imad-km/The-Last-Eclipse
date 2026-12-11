@@ -3,7 +3,8 @@
 // 7c. ORIOS  (the boss of the cave)
 //    Two seconds after you enter the cave the ground starts to shake, the
 //    cave cracks open and ORIOS rises from a rift, screams, and the view
-//    closes in on him while he laughs and his name appears. Then his big
+//    closes in on him while he laughs and his name appears. Then the view
+//    goes to your hero, who says "Ohhh...." by himself (the X scene). Then his big
 //    health bar comes in and he moves: he hovers, dashes through you,
 //    leaps over you and laughs at you at random moments.
 //    For now he does not fight back (no damage to you) and he cannot die:
@@ -23,6 +24,10 @@ const BOSS = {
   dashSpeed: 1350, dashTime: 0.7,
   jumpTime: 0.9, jumpGravity: 2100,
   laughEvery: [7, 13],         // seconds between two laughs (random in between)
+  // his two laughs (assets/sounds/orios/laugh.mp3 and laugh2.mp3, cut from your recording):
+  // the sound to play and how long it lasts; the laugh animation is stretched to the same length
+  react: { text: 'Ohhh....', sound: 'bossReact' },   // after his entrance the view goes to your hero by itself (like X): these words in the box, this voice
+  laughs: [{ sound: 'bossLaugh', len: 2.56 }, { sound: 'bossLaugh2', len: 2.01 }],
   think: [0.8, 1.7],           // seconds he waits before his next move
 };
 ENEMY.orios = { w: 80, h: 190, hp: BOSS.hp, walk: 70, run: 0, sight: 9999, range: 0, windup: 0, active: 0, recover: 0, cooldown: 0, dmg: 0,
@@ -97,7 +102,7 @@ function bossUpdateDirector(dt) {               // called every step (js/09-main
       addWave(fx, MAP.ground - 2, 20, 640, 0.55, [PAL.black, '#3a3f5a', '#8a93b8'], { thick: 3, spike: 6, squash: 0.16 });
       pixelBurst(fx, fy, 40, 600, ['#ffffff', '#d8def5', '#8a93b8'], 600);
       G.flash = 0.7; addShake(22);
-      bossStart(e, 'laugh'); Sfx.bossLaugh(0);
+      bossStart(e, 'laugh'); bossLaughSound(e, 0, 0);   // the first, longer laugh for his entrance
     }
   }
   if (D.phase === 'reveal') {
@@ -105,12 +110,22 @@ function bossUpdateDirector(dt) {               // called every step (js/09-main
     G.zoomAt = { x: e.x + e.w / 2, y: e.y + 10, z: 1.9 };
     D.title = clamp((D.t - 0.5) / 0.6, 0, 1) * clamp((3.1 - D.t) / 0.4, 0, 1);
     D.letter = clamp((D.t - 0.5) / 1.2, 0, 1);
-    if (D.t >= 3.1) { D.phase = 'fight'; D.t = 0; D.seen = true; G.zoomAt = null; G.cutscene = false; bossStart(e, 'idle'); e.next = 1; refreshDown(); }
+    if (D.t >= 3.1) {                            // his name fades: now your hero sees him ("Ohhh...." by itself, as with X)
+      D.phase = 'react'; D.t = 0; G.zoomAt = null; bossStart(e, 'idle');
+      player.emoteCd = 0;
+      if (!startEmote(BOSS.react)) bossBeginFight(e);      // (not standing on the ground: no scene)
+    }
   }
+  if (D.phase === 'react' && (player.state !== 'emote' || D.t > EMOTE.time + 1)) bossBeginFight(D.boss);
   if (D.phase === 'fight') {
     D.bar = Math.min(1, D.bar + dt * 1.2);
     G.letterbox = Math.max(0, (G.letterbox || 0) - dt * 2);
   }
+}
+function bossBeginFight(e) {                    // the show is over: your turn
+  const D = bossDir;
+  D.phase = 'fight'; D.t = 0; D.seen = true; G.zoomAt = null; G.cutscene = false;
+  bossStart(e, 'idle'); e.next = 1; refreshDown();
 }
 function bossAfterRespawn() {                   // you came back after falling: he is still there, no long show this time
   const D = bossDir;
@@ -155,8 +170,14 @@ function bossStartJump(e) {
   e.target = bossClampX(pcx() + rand(-70, 70));
   bossStart(e, 'jumpStart');
 }
+function bossLaughSound(e, i, pan) {              // plays laugh i, and makes the laugh animation last exactly as long
+  const L = BOSS.laughs[i % BOSS.laughs.length];
+  Sfx[L.sound](pan);
+  e.laughLen = L.len; e.laughNo = i;
+  BOSS_SPRITES.laugh.fps = BOSS_SPRITES.laugh.frames / Math.max(0.6, L.len - 0.15);
+}
 function bossLaughNow(e) {                       // the laugh: sound, a cold flicker, the ground trembles
-  Sfx.bossLaugh(panOf(bossCx(e)));
+  bossLaughSound(e, (e.laughNo || 0) + 1, panOf(bossCx(e)));    // the two laughs take turns
   e.laughCd = rand(BOSS.laughEvery[0], BOSS.laughEvery[1]);
   e.scare = 0.5; addShake(5);
   vfx('bossLaughRing', bossCx(e), e.y + 30, { scale: 3 });
@@ -183,7 +204,7 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
     case 'laugh': {
       e.vx = approach(e.vx, 0, 600 * dt);
       if (!e.laughed) { e.laughed = true; if (bossDir.phase === 'fight') bossLaughNow(e); }
-      if (e.t >= 2.1 && bossDir.phase === 'fight') { bossStart(e, 'idle'); e.next = rand(0.4, 0.9); }
+      if (e.t >= (e.laughLen || 2.1) + 0.1 && bossDir.phase === 'fight') { bossStart(e, 'idle'); e.next = rand(0.4, 0.9); }   // ends with the sound
       break;
     }
     case 'dashStart': {
