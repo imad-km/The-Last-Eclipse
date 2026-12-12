@@ -263,6 +263,14 @@ assets/fonts/                   the two game fonts and their licenses
     comes after 7 s (then every 16 s). When the fight begins, 3 of his servants rise out of the blood
     (2 axe knights and an archer; in multiplayer a shield knight too: 4). They always see you and
     do not come back once dead.
+- **The opening story** (main menu > **Test**, `js/08g-story.js`): the dark forest, only Theron's lantern lights
+  it. He comes from behind the rocks (your blue line), hears a groan, kneels by a dying soldier ("The... Reaper..."),
+  walks on, meets Angel under the big tree ("Close your eyes."): a purple circle, runes, a pillar of light, and he
+  is gone; she looks at the empty place. Black, "BEYOND THE FOREST...", then the game begins with Theron in the
+  ruins. Dialogue box with faces, names and words typed letter by letter; forest sounds (wind, crickets, an owl),
+  the soldier's breath, steps, the magic. Enter / Space / J = next line, Esc = skip. It does not touch the game,
+  its maps or multiplayer. Positions, speed, darkness and the words: `STORY` and `storyScript()`. The pictures:
+  `assets/story/` (your sheets in `source/`, cut by `tools/story_cut.py`).
 - **Potions** (`js/07f-potions.js`): the red one gives 30 health back, the blue one 40 energy (`POTION`).
   Walk over one to drink it; a red one waits while your health is full, a blue one while your energy is full.
   Each one comes out of the floor with a pillar of light in its colour, floats, glows and sparkles; a dropped

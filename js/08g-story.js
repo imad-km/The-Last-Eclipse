@@ -1,0 +1,537 @@
+'use strict';
+// ---------------------------------------------------------------------
+// 8g. THE OPENING STORY (main menu > Test)
+//    A scene of its own, on its own map (the dark forest): the game, its maps and multiplayer are not touched.
+//    1  The dying soldier: Theron walks through the dark forest with his lantern, hears a groan, kneels by a
+//       wounded soldier, who speaks of the Reaper and dies.
+//    2  The girl: under a big tree a girl waits for him (Angel - no wings, no light: a girl of the forest).
+//    3  "Close your eyes": a purple circle under him, runes, light, and he is gone. She looks at the empty place.
+//       Black. "BEYOND THE FOREST..." - then the game begins (the ruins, Theron at his place, the usual arrival).
+//    Keys: Enter / Space / J = the next line of the dialogue, Esc = skip the whole story.
+//    The pictures: assets/story/ (cut by tools/story_cut.py from your sheets in assets/story/source/).
+// ---------------------------------------------------------------------
+const STORY = {
+  floor: 642,            // y of the forest floor (your red line)
+  scale: 0.5,            // the size of the characters (Theron as tall as in the game)
+  walk: 74,              // Theron's walking speed (px/s)
+  theronStart: 46,       // he comes from behind the rocks on the left (your blue line: forest-front.png)
+  stopHear: 300,         // where he hears the groan
+  kneelAt: 452,          // where he kneels
+  soldierX: 548,         // the middle of the soldier
+  angelX: 1072,          // the girl, under the big tree
+  theronAngel: 918,      // where Theron stops in front of her
+  darkness: 0.9,         // how dark the forest is (1 = black)
+  lantern: 235,          // the light of the lantern (radius)
+  typeSpeed: 34,         // letters per second in the dialogue
+  title: 'BEYOND THE FOREST...',
+  colors: { theron: '#c9a8ff', angel: '#eef0ff', soldier: '#d9b98a' },
+  names: { theron: 'Theron', angel: 'Angel', soldier: 'Soldier' },
+};
+// the pictures (tools/story_cut.py writes the numbers in tools/story_data.json)
+const STORY_SPR = {
+  foot: 10,
+  'theron-walk': { frames: 10, w: 162, h: 221, fps: 9, lamp: [[56.4, -86.4], [54.9, -86.4], [52.6, -83.4], [49.6, -89.2], [51, -86.4], [45.6, -87.8], [55.7, -85.8], [49.5, -83.9], [51.8, -75.9], [55.1, -82.8]] },
+  'theron-idle': { frames: 10, w: 156, h: 222, fps: 6, lamp: [[55.1, -86.5], [56.1, -85.7], [55.2, -86.4], [50.2, -86.8], [51.8, -82.6], [51.8, -82.2], [49.1, -84.1], [51.5, -84.1], [53, -86.3], [54.6, -85.2]] },
+  'theron-kneel': { frames: 4, w: 180, h: 180, fps: 8, lamp: [[49.2, -67.4], [54.8, -47.7], [53.5, -28.6], [49.2, -28.8]] },
+  'angel-idle': { frames: 10, w: 76, h: 198, fps: 6 },
+  'angel-talk': { frames: 10, w: 128, h: 194, fps: 8 },
+  soldier: { frames: 8, w: 210, h: 97, fps: 4 },
+};
+const STORY_FACES = {                              // the heads shown in the dialogue box: [picture, x, y, size] in the first frame
+  theron: ['theron-idle', 52, 2, 64], angel: ['angel-idle', 13, 6, 52], soldier: ['soldier', 2, 10, 54],
+};
+const STORY_IMG = {};
+let S = null;                                     // the story being played
+
+function storyLoad() {                            // the pictures load the first time the story starts
+  const files = ['forest', 'forest-front', 'theron-walk', 'theron-idle', 'theron-kneel', 'angel-idle', 'angel-talk', 'soldier'];
+  for (const n of files) {
+    if (STORY_IMG[n]) continue;
+    const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'assets/story/' + n + '.png'; STORY_IMG[n] = im;
+  }
+  for (const v of ['arcane/magic-circle', 'arcane/blink-out', 'arcane/portal-summon_void', 'explosions/arcane-burst']) vfxSheet(v);
+}
+function storyReady() { return Object.values(STORY_IMG).every(im => im.ok); }
+
+// ---- start, keys, end ----
+function storyStart() {
+  Sfx.init(); Sfx.menuMusic(false);
+  hideMenu();
+  storyLoad();
+  G.mode = 'story'; clearInput();
+  try { canvas.focus({ preventScroll: true }); } catch (e) {}
+  S = {
+    t: 0, dt: 0, fade: 1, fadeTo: 1, fadeSpeed: 1, box: 0, letter: 0, vign: 0, flash: 0, flashCol: '200,160,255', hint: 0, waitLoad: true,
+    cam: { x: 220, y: 520, z: 1.75, tx: 220, ty: 520, tz: 1.75, k: 2.2 },
+    theron: { x: STORY.theronStart, face: 1, anim: 'idle', t: 0, rev: false, hidden: false, alpha: 1, white: 0, lastF: -1 },
+    angel: { x: STORY.angelX, face: -1, anim: 'idle', t: 0, cast: false },
+    soldier: { x: STORY.soldierX, alive: true, t: 0, breath: 1.5, dim: 0 },
+    say: null, title: null, magic: null, parts: [], fog: [], speaker: null, skip: false, done: false,
+  };
+  for (let i = 0; i < 9; i++) S.fog.push({ x: rand(-200, 1400), y: rand(470, 690), r: rand(160, 300), v: rand(6, 16) * (Math.random() < 0.5 ? -1 : 1), a: rand(0.05, 0.11) });
+  S.gen = storyScript();
+}
+function storyKey(e) {                            // the keys during the story (js/09-main.js)
+  const k = (e.key || '').toLowerCase();
+  e.preventDefault();
+  if (e.repeat || !S) return;
+  if (k === 'escape') { storySkip(); return; }
+  if (k === 'm') { Sfx.toggleMute(); return; }
+  if (k === 'enter' || k === ' ' || k === 'j') {
+    const s = S.say;
+    if (s && !s.typed) { s.shown = s.text.length; s.typed = true; }   // the whole line at once
+    else if (s) s.hold = 0;                                            // the next line
+  }
+}
+function storySkip() { if (!S || S.skip || S.done) return; S.skip = true; S.fadeTo = 1; S.fadeSpeed = 2.2; }
+function storyFinish() {                          // the game begins: the ruins, Theron at his place
+  if (!S) return;
+  S.done = true;
+  Sfx.storyAmbience(false);
+  try { localStorage.setItem('alexander.story1', '1'); } catch (e) {}   // seen (the Test button can play it again)
+  S = null;
+  useHero('alexander');
+  beginGame();                                    // the loading screen, the map, the arrival of the hero (js/08e-intro.js)
+}
+
+// ---- the script: one step per frame (a generator) ----
+function* storyWait(s) { const end = S.t + s; while (S.t < end) yield; }
+function* storyWalk(x, speed) {
+  const a = S.theron; a.face = x >= a.x ? 1 : -1; storyAnim('walk');
+  while (Math.abs(a.x - x) > 0.5) { a.x = approach(a.x, x, (speed || STORY.walk) * S.dt); yield; }
+  a.x = x; storyAnim('idle');
+}
+function storyAnim(name, rev) { const a = S.theron; if (a.anim === name && !rev) return; a.anim = name; a.t = 0; a.rev = !!rev; }
+function* storyKneel(down) {
+  storyAnim('kneel', !down); if (down) Sfx.storyKneel(0);
+  yield* storyWait(4 / STORY_SPR['theron-kneel'].fps + 0.15);
+  if (!down) storyAnim('idle');
+}
+function* storySay(who, text, extra) {            // a line of the dialogue: typed letter by letter, then it waits
+  S.say = { who, text, shown: 0, typed: false, hold: 1.1 + text.length * 0.045 + (extra || 0), blip: 0 };
+  S.speaker = who;
+  if (who === 'angel') S.angel.anim = 'talk';
+  while (S.say && (!S.say.typed || S.say.hold > 0)) yield;
+  if (who === 'angel' && !S.angel.cast) S.angel.anim = 'idle';
+  S.say = null;
+}
+function storyCam(x, y, z, k) { const c = S.cam; c.tx = x; c.ty = y; c.tz = z; c.k = k || 2.2; }
+function* storyScript() {
+  while (!storyReady()) yield;                    // the pictures first
+  S.waitLoad = false;
+  Sfx.storyAmbience(true);
+  S.fadeTo = 0; S.fadeSpeed = 0.5; S.hint = 6;
+  // ---- 1: the dying soldier ----
+  yield* storyWait(1.2);
+  yield* storyWalk(STORY.stopHear);
+  Sfx.storyGroan(-0.1); S.soldier.breathing = true;
+  S.mark = { t: 0 };                              // a "?" over Theron
+  storyCam(400, 540, 1.75, 1.4);
+  yield* storyWait(1.6);
+  S.mark = null;
+  yield* storyWalk(STORY.kneelAt, 62);
+  storyCam(500, 568, 2.15, 1.5);
+  yield* storyKneel(true);
+  yield* storyWait(0.6);
+  yield* storySay('theron', 'What happened to you?');
+  Sfx.storyBreath(0);
+  yield* storySay('soldier', 'The... Reaper...', 0.4);
+  yield* storySay('theron', 'The Reaper? Where is he?');
+  Sfx.storyBreath(0);
+  yield* storySay('soldier', 'He... slaughtered everyone... beyond the forest...', 0.6);
+  S.soldier.alive = false; S.soldier.breathing = false; Sfx.storyLastBreath(0);   // he dies
+  storyCam(520, 575, 2.35, 0.6);
+  yield* storyWait(2.4);
+  storyCam(560, 540, 1.75, 1.2);
+  yield* storyKneel(false);
+  yield* storyWait(0.7);
+  // ---- 2: the girl ----
+  S.angel.seen = true;
+  yield* storyWalk(STORY.theronAngel);
+  storyCam(990, 548, 2.0, 1.4);
+  yield* storyWait(0.6);
+  yield* storySay('theron', 'What are you doing out here?');
+  yield* storySay('angel', "I've been waiting for you.");
+  yield* storySay('theron', 'Waiting for me?');
+  yield* storySay('angel', 'I can help you find the Reaper.');
+  yield* storySay('theron', 'How can you help me?');
+  yield* storySay('angel', 'Close your eyes.', 0.3);
+  // ---- 3: the teleportation ----
+  S.vign = 0.0001; Sfx.storyHeart();
+  yield* storyWait(0.7); Sfx.storyHeart();
+  S.angel.cast = true; S.angel.anim = 'talk'; Sfx.storyChime();
+  storyCam(960, 560, 2.1, 1.2);
+  S.magic = { x: S.theron.x, t: 0, flash: -1, runes: 0 };
+  Sfx.storyCharge();
+  yield* storyWait(2.3);
+  S.magic.flash = 0; S.flash = 1; S.flashCol = '225,190,255'; Sfx.storyFlash(); S.theron.hidden = true;
+  storyBurst(S.magic.x, STORY.floor - 50, 70);
+  yield* storyWait(0.5);
+  S.vign = 0; S.angel.cast = false; S.angel.anim = 'idle';
+  storyCam(1010, 556, 2.2, 0.8);                  // she looks at the empty place
+  yield* storyWait(3.0);
+  S.fadeTo = 1; S.fadeSpeed = 0.6;
+  yield* storyWait(2.0);
+  // ---- BEYOND THE FOREST... ----
+  S.title = { t: 0 }; Sfx.storyTitle();
+  yield* storyWait(4.6);
+  storyFinish();
+}
+
+// ---- every frame ----
+function storyFrame(dt) {
+  if (!S) return;
+  G.time += dt; S.dt = dt; S.t += dt;
+  if (S.skip && S.fade >= 0.99) { storyFinish(); return; }
+  if (!S.skip && S.gen) { const r = S.gen.next(); if (!S) return; if (r.done) S.gen = null; }
+  storyUpdate(dt);
+  storyRender();
+}
+function storyUpdate(dt) {
+  const c = S.cam, k = 1 - Math.exp(-c.k * dt);
+  c.x = lerp(c.x, c.tx, k); c.y = lerp(c.y, c.ty, k); c.z = lerp(c.z, c.tz, k);
+  if (!S.say && S.theron.anim === 'walk') { c.tx = clamp(S.theron.x + 70, 0, 1280); }   // the view goes with him
+  S.fade = approach(S.fade, S.fadeTo, dt * S.fadeSpeed);
+  S.flash = Math.max(0, S.flash - dt * 1.1);
+  S.hint = Math.max(0, S.hint - dt);
+  S.box = approach(S.box, S.say ? 1 : 0, dt * 5);
+  S.letter = approach(S.letter, S.title || S.waitLoad ? 0 : 1, dt * 1.5);
+  if (S.vign > 0) S.vign = Math.min(1, S.vign + dt * 1.2);
+  if (S.mark) S.mark.t += dt;
+  // Theron: his animation, his steps
+  const a = S.theron, spr = STORY_SPR['theron-' + a.anim];
+  a.t += dt;
+  const f = storyTheronFrame();
+  if (a.anim === 'walk' && f !== a.lastF && (f === 2 || f === 7)) Sfx.storyStep(storyPan(a.x));
+  if (a.anim === 'walk' && f !== a.lastF && f === 4 && Math.random() < 0.35) Sfx.storyLantern(storyPan(a.x));
+  a.lastF = f;
+  // the girl
+  S.angel.t += dt;
+  // the soldier breathes, then not
+  const s = S.soldier;
+  if (s.alive) s.t += dt;
+  else s.dim = Math.min(1, s.dim + dt * 0.5);
+  if (s.breathing) { s.breath -= dt; if (s.breath <= 0) { s.breath = rand(1.8, 2.6); storyPuff(s.x - 80 * STORY.scale, STORY.floor - 42 * STORY.scale); if (Math.random() < 0.5) Sfx.storyBreath(storyPan(s.x)); } }
+  // the dialogue: letter by letter
+  const say = S.say;
+  if (say) {
+    if (!say.typed) {
+      const n = Math.min(say.text.length, say.shown + dt * STORY.typeSpeed);
+      if (Math.floor(n / 2) !== Math.floor(say.shown / 2) && say.text[Math.floor(n)] !== ' ') Sfx.storyBlip(say.who);
+      say.shown = n; if (n >= say.text.length) say.typed = true;
+    } else say.hold -= dt;
+  }
+  // the forest lives: crickets, an owl, leaves, motes, fireflies
+  if (Math.random() < dt * 0.9) Sfx.storyCricket(rand(-0.8, 0.8));
+  if (Math.random() < dt * 0.05) Sfx.storyOwl(rand(-0.9, 0.9));
+  if (Math.random() < dt * 2.2) S.parts.push({ k: 'leaf', x: rand(-50, 1330), y: rand(-20, 300), vx: rand(-18, -4), vy: rand(16, 34), life: rand(8, 14), max: 14, r: rand(1.6, 3), rot: rand(0, TAU), vr: rand(-2, 2), col: Math.random() < 0.5 ? '#3a1e36' : '#2a2030' });
+  if (Math.random() < dt * 3) S.parts.push({ k: 'fly', x: rand(0, 1280), y: rand(520, 640), vx: rand(-10, 10), vy: rand(-8, 8), life: rand(3, 6), max: 6, ph: rand(0, TAU) });
+  if (!a.hidden && Math.random() < dt * 4) { const l = storyLamp(); S.parts.push({ k: 'ember', x: l.x + rand(-3, 3), y: l.y - 4, vx: rand(-8, 8), vy: -rand(14, 34), life: rand(0.6, 1.2), max: 1.2 }); }
+  if (S.angel.seen && Math.random() < dt * 5) S.parts.push({ k: 'mote', x: S.angel.x + rand(-30, 30), y: STORY.floor - rand(0, 110), vx: rand(-6, 6), vy: -rand(6, 18), life: rand(1.5, 3), max: 3 });
+  // the magic
+  const m = S.magic;
+  if (m) {
+    m.t += dt;
+    if (m.flash < 0) {
+      const g = clamp(m.t / 2.2, 0, 1);
+      for (let i = 0; i < 1 + g * 4; i++) if (Math.random() < dt * 30) {
+        const an = rand(0, TAU), r = rand(30, 78) * (0.6 + g * 0.4);
+        S.parts.push({ k: 'spark', x: m.x + Math.cos(an) * r, y: STORY.floor - 3 + Math.sin(an) * r * 0.26, vx: -Math.sin(an) * 30, vy: -rand(40, 140), life: rand(0.6, 1.2), max: 1.2, spin: an, r0: r, cx: m.x });
+      }
+      if (Math.random() < dt * (2 + g * 6)) { S.parts.push({ k: 'rune', x: m.x + rand(-60, 60), y: STORY.floor - rand(0, 30), vx: 0, vy: -rand(20, 50), life: rand(1, 1.6), max: 1.6, g: Math.floor(rand(0, 6)) }); if (Math.random() < 0.3) Sfx.storyRune(storyPan(m.x)); }
+      if (S.angel.cast && Math.random() < dt * 22) {   // her magic runs from her hand to the circle
+        const h = storyHand();
+        S.parts.push({ k: 'stream', x: h.x, y: h.y, tx: m.x, ty: STORY.floor - 40, life: rand(0.5, 0.8), max: 0.8, a: rand(0, TAU) });
+      }
+    } else m.flash += dt;
+  }
+  for (let i = S.parts.length - 1; i >= 0; i--) {
+    const p = S.parts[i];
+    p.life -= dt;
+    if (p.life <= 0) { S.parts.splice(i, 1); continue; }
+    if (p.k === 'stream') { const u = 1 - p.life / p.max; p.px = lerp(p.x, p.tx, u * u) + Math.sin(p.a + u * 8) * 10 * (1 - u); p.py = lerp(p.y, p.ty, u) - Math.sin(u * Math.PI) * 30; continue; }
+    if (p.k === 'spark' && p.cx !== undefined) { p.spin += dt * 2.2; p.x = p.cx + Math.cos(p.spin) * p.r0 * (p.life / p.max); }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.k === 'leaf') { p.rot += p.vr * dt; p.vx += Math.sin(S.t * 0.7 + p.y * 0.02) * 6 * dt; }
+    if (p.k === 'puff') { p.vx *= 1 - dt * 0.8; p.vy *= 1 - dt * 0.8; p.r += dt * 6; }
+    if (p.k === 'fly') { p.vx += Math.sin(S.t * 1.3 + p.ph) * 12 * dt; p.vy += Math.cos(S.t * 1.1 + p.ph) * 10 * dt; }
+  }
+  for (const fg of S.fog) { fg.x += fg.v * dt; if (fg.x < -400) fg.x = 1680; if (fg.x > 1680) fg.x = -400; }
+}
+function storyPan(x) { return clamp((x - S.cam.x) / 640, -1, 1) * 0.7; }
+function storyPuff(x, y) { for (let i = 0; i < 6; i++) S.parts.push({ k: 'puff', x: x + rand(-3, 3), y: y + rand(-2, 2), vx: -rand(8, 22), vy: -rand(4, 14), life: rand(1, 1.6), max: 1.6, r: rand(2, 4) }); }
+function storyBurst(x, y, n) {
+  for (let i = 0; i < n; i++) { const an = rand(0, TAU), sp = rand(60, 320); S.parts.push({ k: 'spark', x, y: y + rand(-40, 40), vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * 0.7 - 60, life: rand(0.6, 1.4), max: 1.4 }); }
+  for (let i = 0; i < 26; i++) S.parts.push({ k: 'mote', x: x + rand(-40, 40), y: y + rand(-80, 40), vx: rand(-14, 14), vy: rand(10, 30), life: rand(2, 3.5), max: 3.5, col: '200,160,255' });
+}
+function storyTheronFrame() {
+  const a = S.theron, spr = STORY_SPR['theron-' + a.anim];
+  if (a.anim === 'kneel') { const f = Math.min(spr.frames - 1, Math.floor(a.t * spr.fps)); return a.rev ? spr.frames - 1 - f : f; }
+  return Math.floor(a.t * spr.fps) % spr.frames;
+}
+function storyLamp() {                            // where the lantern is (world)
+  const a = S.theron, spr = STORY_SPR['theron-' + a.anim], l = spr.lamp[storyTheronFrame()] || spr.lamp[0];
+  return { x: a.x + l[0] * STORY.scale * a.face, y: STORY.floor + l[1] * STORY.scale };
+}
+function storyHand() { return { x: S.angel.x + S.angel.face * 44 * STORY.scale, y: STORY.floor - 98 * STORY.scale }; }
+
+// ---- drawing ----
+function storyDraw(name, f, x, face, alpha, filter) {   // a character: its feet on the floor at x
+  const im = STORY_IMG[name], spr = STORY_SPR[name];
+  if (!im || !im.ok) return;
+  const s = STORY.scale, w = spr.w, h = spr.h;
+  ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+  if (filter) ctx.filter = filter;
+  ctx.translate(x, STORY.floor); ctx.scale(face, 1);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(im, f * w, 0, w, h, -w * s / 2, -(h - STORY_SPR.foot) * s, w * s, h * s);
+  ctx.restore();
+}
+function storyView() {                            // the camera: where the screen looks in the forest
+  const c = S.cam, z = c.z;
+  const x = clamp(c.x, VIEW_W / 2 / z, 1280 - VIEW_W / 2 / z), y = clamp(c.y, VIEW_H / 2 / z, 720 - VIEW_H / 2 / z);
+  return { z, x0: x - VIEW_W / 2 / z, y0: y - VIEW_H / 2 / z };
+}
+function storyRender() {
+  const v = storyView(), T = S.t;
+  ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (S.waitLoad) { storyText('...', VIEW_W / 2, VIEW_H / 2, 18, '#6f6688', 0.6); return; }
+  ctx.setTransform(SS * v.z, 0, 0, SS * v.z, -v.x0 * v.z * SS, -v.y0 * v.z * SS);
+  const W = (lx, ly) => [(lx - v.x0) * v.z, (ly - v.y0) * v.z];   // world -> screen
+  // the forest
+  if (STORY_IMG.forest.ok) { ctx.imageSmoothingEnabled = true; ctx.drawImage(STORY_IMG.forest, 0, 0, 1280, 720); }
+  for (const fg of S.fog) {                       // the mist that drifts between the trees
+    const g = ctx.createRadialGradient(fg.x, fg.y, 0, fg.x, fg.y, fg.r);
+    g.addColorStop(0, `rgba(120,118,150,${fg.a})`); g.addColorStop(1, 'rgba(120,118,150,0)');
+    ctx.fillStyle = g; ctx.fillRect(fg.x - fg.r, fg.y - fg.r, fg.r * 2, fg.r * 2);
+  }
+  // the magic circle under Theron
+  const m = S.magic;
+  if (m) storyDrawCircle(m);
+  // the soldier, the girl, Theron
+  const s = S.soldier, sf = s.alive ? Math.floor(s.t * STORY_SPR.soldier.fps) % STORY_SPR.soldier.frames : 0;
+  storyDraw('soldier', sf, s.x, 1, 1, s.dim > 0 ? `brightness(${1 - 0.35 * s.dim}) saturate(${1 - 0.6 * s.dim})` : null);
+  const an = S.angel;
+  if (an.cast) storyDraw('angel-talk', 3, an.x, an.face);
+  else if (an.anim === 'talk') storyDraw('angel-talk', Math.floor(an.t * STORY_SPR['angel-talk'].fps) % 10, an.x, an.face);
+  else storyDraw('angel-idle', Math.floor(an.t * STORY_SPR['angel-idle'].fps) % 10, an.x, an.face);
+  const a = S.theron;
+  if (!a.hidden) {
+    const f = storyTheronFrame(), name = 'theron-' + a.anim;
+    const glowUp = m && m.flash < 0 ? clamp(m.t / 2.2, 0, 1) : 0;
+    storyDraw(name, f, a.x, a.face, 1, glowUp > 0.05 ? `brightness(${1 + glowUp * 0.8}) saturate(${1 - glowUp * 0.3})` : null);
+  }
+  // in front: the rocks on the left (your blue line)
+  if (STORY_IMG['forest-front'].ok) ctx.drawImage(STORY_IMG['forest-front'], 0, 0, 1280, 720);
+  // the low mist in front of everybody
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 4; i++) {
+    const x = ((T * (10 + i * 4) + i * 420) % 1700) - 200, y = STORY.floor + 6 - i * 6;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 260);
+    g.addColorStop(0, 'rgba(110,105,140,0.10)'); g.addColorStop(1, 'rgba(110,105,140,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 260, y - 60, 520, 120);
+  }
+  ctx.globalAlpha = 1;
+  // the night: everything dark but the lantern and what it touches
+  storyDarkness(v, W);
+  // what shines: the lantern, the girl, the magic, the little lights
+  ctx.globalCompositeOperation = 'lighter';
+  if (!a.hidden) {
+    const l = storyLamp(), fl = 0.85 + 0.15 * Math.sin(T * 9.3) * Math.sin(T * 3.1 + 1);
+    storyGlow(l.x, l.y, 46, '255,170,80', 0.42 * fl);
+    storyGlow(l.x, l.y, 12, '255,230,170', 0.7 * fl);
+    storyGlow(l.x, STORY.floor + 2, 60, '255,150,60', 0.12 * fl);
+  }
+  if (an.seen) storyGlow(an.x, STORY.floor - 50, 54, '170,140,255', 0.10 + 0.04 * Math.sin(T * 1.7));
+  if (an.cast) { const h = storyHand(); storyGlow(h.x, h.y, 22, '200,150,255', 0.55 + 0.2 * Math.sin(T * 12)); }
+  if (m) storyDrawMagicLight(m);
+  storyDrawParts();
+  ctx.globalCompositeOperation = 'source-over';
+  if (S.mark && !a.hidden) {                      // "?" over Theron: he heard something
+    const k = clamp(S.mark.t / 0.25, 0, 1) * clamp((1.6 - S.mark.t) / 0.3, 0, 1);
+    storyText('?', a.x + 4, STORY.floor - 128 * STORY.scale * 2 + Math.sin(S.mark.t * 6) * 2, 22, '#e9dcff', k, true);
+  }
+  if (S.say && S.speaker) storySpeaker(S.speaker);
+  // the screen: bars, the dialogue, the white of the magic, black, the title
+  ctx.setTransform(SS, 0, 0, SS, 0, 0);
+  if (S.vign > 0) {                               // he closes his eyes: the edges close in
+    const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 120, VIEW_W / 2, VIEW_H / 2, 700);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.85 * S.vign})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+  const bar = 62 * S.letter;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, bar); ctx.fillRect(0, VIEW_H - bar, VIEW_W, bar);
+  if (S.flash > 0) { ctx.fillStyle = `rgba(${S.flashCol},${S.flash * 0.85})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+  storyBox();
+  if (S.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${S.fade})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+  if (S.title) storyTitle();
+  if (S.hint > 0 && !S.title) storyText('ESC  skip', VIEW_W - 70, 36, 12, '#8d84a8', Math.min(1, S.hint) * 0.8);
+}
+function storyGlow(x, y, r, col, a) {
+  if (a <= 0) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+let storyDarkCv = null;
+function storyDarkness(v, W) {                    // a black sheet with holes of light
+  if (!storyDarkCv) { storyDarkCv = document.createElement('canvas'); storyDarkCv.width = VIEW_W; storyDarkCv.height = VIEW_H; }
+  const d = storyDarkCv.getContext('2d'), T = S.t, z = v.z;
+  d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, VIEW_W, VIEW_H);
+  d.fillStyle = `rgba(4,3,10,${STORY.darkness})`; d.fillRect(0, 0, VIEW_W, VIEW_H);
+  d.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { const [sx, sy] = W(x, y), R = r * z; const g = d.createRadialGradient(sx, sy, 0, sx, sy, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.45, `rgba(0,0,0,${a * 0.75})`); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(sx - R, sy - R, R * 2, R * 2); };
+  const a = S.theron;
+  if (!a.hidden) { const l = storyLamp(), fl = 1 + 0.05 * Math.sin(T * 8.7) + 0.03 * Math.sin(T * 23); hole(l.x, l.y + 10, STORY.lantern * fl, 1); }
+  if (S.angel.seen) hole(S.angel.x, STORY.floor - 50, 95, 0.55);
+  const m = S.magic;
+  if (m) { const g = m.flash < 0 ? clamp(m.t / 2.2, 0, 1) : Math.max(0, 1 - m.flash / 2.5); hole(m.x, STORY.floor - 60, 120 + 220 * g, 0.95 * g + 0.2); hole(S.angel.x, STORY.floor - 60, 90 * g, 0.6 * g); }
+  hole(640, -200, 700, 0.12);                     // a little of the sky
+  ctx.save(); ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.drawImage(storyDarkCv, 0, 0, VIEW_W, VIEW_H); ctx.restore();
+}
+function storyDrawCircle(m) {                      // on the floor: the circle of Angel's spell (an effect of the library + runes drawn here)
+  const T = S.t, g = m.flash < 0 ? smooth(clamp(m.t / 1.4, 0, 1)) : Math.max(0, 1 - m.flash / 1.4), y = STORY.floor;
+  const sh = vfxSheets['arcane/magic-circle'];
+  if (sh && sh.ready) {
+    const fr = m.flash < 0 ? Math.min(7, Math.floor(m.t / 0.16)) : Math.min(19, 8 + Math.floor(m.flash / 0.08));
+    drawVfxFrame(sh, fr, m.x, y + 6, 1, 1.9, 1, 0, true);
+  }
+  if (g <= 0) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(m.x, y - 1); ctx.scale(1, 0.27);
+  const R = 82 * g;
+  ctx.strokeStyle = `rgba(190,140,255,${0.75 * g})`; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R * 0.78, 0, TAU); ctx.stroke();
+  ctx.beginPath();                                // a star inside
+  for (let i = 0; i <= 6; i++) { const an = T * 0.6 + i * TAU * 2 / 6 * 1.5; const px = Math.cos(an) * R * 0.76, py = Math.sin(an) * R * 0.76; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+  ctx.stroke();
+  for (let i = 0; i < 12; i++) {                  // the runes turn
+    const an = -T * 0.9 + i * TAU / 12, rx = Math.cos(an) * R * 0.89, ry = Math.sin(an) * R * 0.89;
+    ctx.save(); ctx.translate(rx, ry); ctx.rotate(an + Math.PI / 2);
+    ctx.fillStyle = `rgba(230,200,255,${0.9 * g})`;
+    storyRuneShape(i % 6, 5);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function storyRuneShape(n, s) {                    // six little runes made of strokes
+  const L = [[[-1, -1, 1, 1], [1, -1, -1, 1]], [[0, -1.2, 0, 1.2], [-1, -0.4, 1, -0.4]], [[-1, 1, 0, -1.2], [0, -1.2, 1, 1]], [[-1, -1, -1, 1], [-1, 0, 1, -1], [-1, 0, 1, 1]], [[0, -1.2, 0, 1.2], [-1, -1, 1, 1]], [[-1, 1, -1, -1], [-1, -1, 1, -1], [1, -1, 1, 1]]][n];
+  for (const [x0, y0, x1, y1] of L) {
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) * s;
+    ctx.save(); ctx.translate(x0 * s, y0 * s); ctx.rotate(Math.atan2(dy, dx)); ctx.fillRect(0, -0.8, len, 1.6); ctx.restore();
+  }
+}
+function storyDrawMagicLight(m) {                  // the pillar of light, then the flash
+  const T = S.t, y = STORY.floor;
+  if (m.flash < 0) {
+    const g = clamp(m.t / 2.2, 0, 1);
+    storyGlow(m.x, y - 40, 110 * g + 20, '170,110,255', 0.35 * g);
+    const pw = 26 + 18 * g, ph = 260 * g;
+    const gr = ctx.createLinearGradient(0, y - ph, 0, y);
+    gr.addColorStop(0, 'rgba(190,140,255,0)'); gr.addColorStop(1, `rgba(200,160,255,${0.35 * g * (0.8 + 0.2 * Math.sin(T * 18))})`);
+    ctx.fillStyle = gr; ctx.fillRect(m.x - pw / 2, y - ph, pw, ph);
+    const sh = vfxSheets['arcane/portal-summon_void'];
+    if (sh && sh.ready && m.t > 0.9) drawVfxFrame(sh, Math.min(sh.d[4] - 1, 8 + Math.floor((m.t - 0.9) / 0.09) % 6), m.x, y + 4, 1, 1.25, 0.75 * g, 0, true);
+  } else {
+    const k = Math.max(0, 1 - m.flash / 1.2);
+    storyGlow(m.x, y - 60, 260, '210,170,255', 0.6 * k);
+    const sh = vfxSheets['arcane/blink-out'];
+    if (sh && sh.ready && m.flash < sh.d[4] * 0.06) drawVfxFrame(sh, Math.floor(m.flash / 0.06), m.x, y + 2, 1, 2.0, 1, 0, true);
+    const sb = vfxSheets['explosions/arcane-burst'];
+    if (sb && sb.ready && m.flash < sb.d[4] * 0.05) drawVfxFrame(sb, Math.floor(m.flash / 0.05), m.x, y - 50, 1, 2.3, 0.9, 0, true);
+  }
+}
+function storyDrawParts() {                        // (in 'lighter': light on the dark)
+  for (const p of S.parts) {
+    const k = clamp(p.life / p.max, 0, 1), fade = Math.min(1, (p.max - p.life) / 0.25) * Math.min(1, p.life / 0.4);
+    if (p.k === 'ember') { ctx.fillStyle = `rgba(255,${150 + 80 * k | 0},80,${0.9 * fade})`; ctx.fillRect(p.x, p.y, 1.6, 1.6); }
+    else if (p.k === 'fly') { const b = 0.5 + 0.5 * Math.sin(S.t * 3 + p.ph); storyGlow(p.x, p.y, 6, '190,230,140', 0.35 * b * fade); ctx.fillStyle = `rgba(230,255,190,${0.8 * b * fade})`; ctx.fillRect(p.x, p.y, 1.4, 1.4); }
+    else if (p.k === 'mote') { const c = p.col || '170,150,255'; ctx.fillStyle = `rgba(${c},${0.65 * fade})`; ctx.fillRect(p.x, p.y, 1.5, 1.5); }
+    else if (p.k === 'spark') { ctx.fillStyle = `rgba(215,175,255,${0.95 * fade})`; ctx.fillRect(p.x - 1, p.y - 1, 2.2, 2.2); }
+    else if (p.k === 'stream') { if (p.px !== undefined) { storyGlow(p.px, p.py, 7, '200,150,255', 0.5 * fade); ctx.fillStyle = `rgba(240,220,255,${fade})`; ctx.fillRect(p.px - 1, p.py - 1, 2, 2); } }
+    else if (p.k === 'rune') { ctx.save(); ctx.translate(p.x, p.y); ctx.fillStyle = `rgba(220,190,255,${0.85 * fade})`; storyRuneShape(p.g, 3.2); ctx.restore(); }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const p of S.parts) {                       // what is not light: leaves, breath
+    const fade = Math.min(1, (p.max - p.life) / 0.3) * Math.min(1, p.life / 0.6);
+    if (p.k === 'leaf') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = 0.8 * fade; ctx.fillStyle = p.col; ctx.fillRect(-p.r, -p.r * 0.45, p.r * 2, p.r * 0.9); ctx.restore(); }
+    else if (p.k === 'puff') { ctx.globalAlpha = 0.18 * fade; ctx.fillStyle = '#c9c6d8'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+function storySpeaker(who) {                      // a little light over the one who speaks
+  const T = S.t, sc = STORY.scale;
+  const pos = who === 'theron' ? [S.theron.x, STORY.floor - (S.theron.anim === 'kneel' ? 178 : 222) * sc] : who === 'angel' ? [S.angel.x, STORY.floor - 200 * sc] : [S.soldier.x - 78 * sc, STORY.floor - 92 * sc];
+  const y = pos[1] - 10 + Math.sin(T * 4) * 2;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  storyGlow(pos[0], y, 10, '200,170,255', 0.5);
+  ctx.fillStyle = 'rgba(235,220,255,0.9)';
+  ctx.beginPath(); ctx.moveTo(pos[0] - 4, y - 3); ctx.lineTo(pos[0] + 4, y - 3); ctx.lineTo(pos[0], y + 3); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function storyBox() {                             // the dialogue: a dark box, the face, the name, the words
+  if (S.box <= 0.01) return;
+  const say = S.say || S.lastSay;
+  if (S.say) S.lastSay = S.say;
+  if (!say) return;
+  const a = smooth(S.box), W = 820, H = 118, x = (VIEW_W - W) / 2, y = VIEW_H - 62 - H - 14 + (1 - a) * 18;
+  ctx.save(); ctx.globalAlpha = a;
+  const g = ctx.createLinearGradient(0, y, 0, y + H);
+  g.addColorStop(0, 'rgba(18,12,30,0.92)'); g.addColorStop(1, 'rgba(8,6,14,0.95)');
+  ctx.fillStyle = g; ctx.fillRect(x, y, W, H);
+  ctx.strokeStyle = 'rgba(150,110,220,0.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.75, y + 0.75, W - 1.5, H - 1.5);
+  ctx.strokeStyle = 'rgba(150,110,220,0.18)'; ctx.strokeRect(x + 5, y + 5, W - 10, H - 10);
+  for (const [cx, cy] of [[x, y], [x + W, y], [x, y + H], [x + W, y + H]]) { ctx.fillStyle = '#b48cff'; ctx.fillRect(cx - 3, cy - 3, 6, 6); }
+  // the face
+  const fc = STORY_FACES[say.who], im = STORY_IMG[fc[0]], fx = x + 16, fy = y + 16, fs = H - 32;
+  ctx.fillStyle = '#050309'; ctx.fillRect(fx, fy, fs, fs);
+  if (im && im.ok) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, fc[1], fc[2], fc[3], fc[3], fx, fy, fs, fs); }
+  ctx.strokeStyle = STORY.colors[say.who]; ctx.globalAlpha = a * 0.7; ctx.strokeRect(fx - 0.5, fy - 0.5, fs + 1, fs + 1); ctx.globalAlpha = a;
+  // the name and the words
+  const tx = fx + fs + 20;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+  ctx.font = `700 15px ${F_DISPLAY}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = STORY.colors[say.who]; ctx.fillText(STORY.names[say.who].toUpperCase(), tx, y + 18);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0.5px';
+  ctx.font = `400 20px ${F_BODY}`; ctx.fillStyle = '#efe8f6';
+  const text = say.text.slice(0, Math.floor(say.shown));
+  const lines = storyWrap(text, W - (tx - x) - 30);
+  lines.forEach((ln, i) => ctx.fillText(ln, tx, y + 46 + i * 26));
+  if (say.typed && S.say) {                       // done: the little arrow for "next"
+    ctx.fillStyle = `rgba(200,170,255,${0.5 + 0.5 * Math.sin(S.t * 6)})`;
+    const ax = x + W - 26, ay = y + H - 24 + Math.sin(S.t * 5) * 2;
+    ctx.beginPath(); ctx.moveTo(ax - 6, ay); ctx.lineTo(ax + 6, ay); ctx.lineTo(ax, ay + 7); ctx.closePath(); ctx.fill();
+  }
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+}
+function storyWrap(text, max) {
+  const out = []; let line = '';
+  for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line);
+  return out;
+}
+function storyText(t, x, y, size, col, a, bold) {
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `${bold ? 700 : 400} ${size}px ${F_DISPLAY}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col; ctx.fillText(t, x, y); ctx.restore();
+}
+function storyTitle() {                            // "BEYOND THE FOREST..."
+  const t = (S.title.t += S.dt), txt = STORY.title, n = Math.min(txt.length, Math.floor(t * 14));
+  const out = clamp((4.4 - t) / 0.8, 0, 1);
+  ctx.save();
+  ctx.globalAlpha = out;
+  const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 0, VIEW_W / 2, VIEW_H / 2, 420);
+  g.addColorStop(0, 'rgba(90,50,150,0.18)'); g.addColorStop(1, 'rgba(90,50,150,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '10px';
+  ctx.font = `700 40px ${F_DISPLAY}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(170,120,255,0.8)'; ctx.shadowBlur = 18;
+  ctx.fillStyle = '#e6dcff'; ctx.fillText(txt.slice(0, n), VIEW_W / 2, VIEW_H / 2);
+  ctx.shadowBlur = 0;
+  const lw = 260 * smooth(clamp((t - 0.6) / 1.4, 0, 1));
+  ctx.fillStyle = 'rgba(180,140,255,0.55)'; ctx.fillRect(VIEW_W / 2 - lw, VIEW_H / 2 + 38, lw * 2, 1.5);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+}

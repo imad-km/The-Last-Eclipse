@@ -57,6 +57,7 @@ menuEl.addEventListener('click', e => {
   if (b === menuMusic) { SETTINGS.music = !SETTINGS.music; saveSettings(); Sfx.setMusic(SETTINGS.music); menuRefresh(); return; }
   switch (b.dataset.act) {
     case 'single':   showSelect(); break;                                // the hero screen (js/08c-select.js), then a new game
+    case 'test':     storyStart(); break;                                // the opening story (js/08g-story.js), then a new game with Theron
     case 'multi':    menuPage('multi'); break;                             // Host / Join
     case 'host':     netHost(); break;                                     // a new room (js/08f-net.js)
     case 'join':     netJoinPage(); break;                                 // type the room ID of a friend

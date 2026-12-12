@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------
 const Sfx = (() => {
   let ac = null, master = null, sfxBus = null, ambBus = null, revIn = null, noiseBuf = null;
+  let storyAmb = null;                       // the forest of the opening story (api.storyAmbience)
   let muted = false, lastHit = 0;
   const NOISE_BOOST = 2.4;                   // band-limited noise is quiet, lift it
   const AMBIENT_LEVEL = 0.42;                // rain + wind + drone
@@ -26,6 +27,8 @@ const Sfx = (() => {
     // the fall into the abyss (js/07d-fall.js)
     bloodSplash: 1.3,
     // THE REAPER fights (js/07e-reaper.js)
+    storyStep: 0.7, storyGroan: 1, storyBreath: 0.9, storyLastBreath: 1, storyBlip: 0.8, storyCricket: 0.5, storyOwl: 0.7, storyLantern: 0.6,
+    storyKneel: 0.9, storyHeart: 1, storyRune: 0.9, storyCharge: 1.1, storyFlash: 1.2, storyTitle: 1, storyChime: 0.8,   // the opening story (js/08g-story.js)
     potionAppear: 1, potionBounce: 0.8, potionHeal: 1.2, potionMana: 1.2,   // the potions (js/07f-potions.js)
     reaperWarn: 1.2, reaperSwing: 1.4, reaperHeavy: 1.3, reaperSlash: 1.3, reaperSpikes: 1.3, reaperStab: 0.9, reaperCharge: 1.2, reaperUlt: 1.3,
     fallRumble: 1.3, fallCrack: 1.2, fallBreak: 1.3, fallScream: 1.5, fallWind: 1.1, fallImpact: 1.4, fallSword: 1.1,
@@ -658,6 +661,66 @@ const Sfx = (() => {
       tone({ type: 'sine', f0: 110, f1: 45, dur: 0.3, gain: 0.25, pan });
       for (let i = 0; i < 7; i++) tone({ t: 0.08 + i * 0.07 + rand(0, 0.05), type: 'sine', f0: rand(700, 1300), f1: rand(250, 450), dur: 0.06, gain: 0.05, pan: (pan || 0) + rand(-0.4, 0.4), rev: 0.5 });
     },
+    // ---- the opening story (js/08g-story.js) ----
+    storyStep(pan) {                             // a step on wet leaves and earth
+      noise({ dur: 0.09, a: 0.004, gain: 0.22, type: 'bandpass', f0: rand(500, 800), f1: 250, q: 1.4, pan, rev: 0.15 });
+      noise({ t: 0.015, dur: 0.06, gain: 0.08, type: 'highpass', f0: 2600, q: 0.8, pan });
+      tone({ type: 'sine', f0: 90, f1: 55, dur: 0.07, gain: 0.08, pan });
+    },
+    storyLantern(pan) {                          // the lantern swings on its ring: a small metal creak
+      tone({ type: 'triangle', f0: rand(1800, 2200), f1: rand(1500, 1700), dur: 0.12, a: 0.02, gain: 0.025, pan, rev: 0.3 });
+    },
+    storyGroan(pan) {                            // the wounded man groans
+      voice({ f0: 110, f1: 82, dur: 1.3, a: 0.25, gain: 0.11, F1: 520, F2: 860, vib: 4, pan, rev: 0.5 });
+      noise({ dur: 1.2, a: 0.3, gain: 0.05, type: 'bandpass', f0: 600, f1: 400, q: 1.5, pan, rev: 0.4 });
+    },
+    storyBreath(pan) {                           // his short, hard breath
+      noise({ dur: 0.45, a: 0.18, gain: 0.07, type: 'bandpass', f0: 900, f1: 1400, q: 1.2, pan });
+      noise({ t: 0.6, dur: 0.6, a: 0.05, gain: 0.06, type: 'bandpass', f0: 1200, f1: 600, q: 1.2, pan });
+    },
+    storyLastBreath(pan) {                       // his last breath goes out
+      noise({ dur: 1.8, a: 0.05, gain: 0.08, type: 'bandpass', f0: 1100, f1: 300, q: 1.2, pan, rev: 0.5 });
+      voice({ t: 0.05, f0: 96, f1: 60, dur: 1.2, a: 0.05, gain: 0.05, F1: 480, F2: 800, pan, rev: 0.6 });
+    },
+    storyBlip(who) {                             // a letter of the dialogue: each one has his own voice
+      if (who === 'theron') voice({ f0: rand(92, 104), f1: rand(84, 92), dur: 0.07, a: 0.008, gain: 0.05, F1: 460, F2: 900 });
+      else if (who === 'angel') { voice({ f0: rand(300, 340), f1: rand(280, 300), dur: 0.06, a: 0.008, gain: 0.035, F1: 700, F2: 1500 }); tone({ type: 'sine', f0: rand(1500, 1800), f1: 1500, dur: 0.05, gain: 0.008, rev: 0.6 }); }
+      else voice({ f0: rand(84, 96), f1: rand(70, 80), dur: 0.08, a: 0.01, gain: 0.04, F1: 420, F2: 800 });
+    },
+    storyCricket(pan) {                          // the night of the forest
+      for (let i = 0; i < 3 + Math.floor(Math.random() * 3); i++) tone({ t: i * 0.075, type: 'triangle', f0: 4200, f1: 4400, dur: 0.035, a: 0.004, gain: 0.012, pan });
+    },
+    storyOwl(pan) {
+      for (const t of [0, 0.42, 0.62]) tone({ t, type: 'sine', f0: 390, f1: 350, dur: 0.32, a: 0.06, gain: 0.03, pan, rev: 1 });
+    },
+    storyKneel(pan) {                            // armour on the ground
+      noise({ dur: 0.16, a: 0.004, gain: 0.25, type: 'bandpass', f0: 700, f1: 300, q: 1.2, pan, rev: 0.2 });
+      tone({ type: 'triangle', f0: 620, f1: 540, dur: 0.18, gain: 0.04, pan, rev: 0.4 });
+    },
+    storyHeart() {                               // he closes his eyes: his heart
+      tone({ type: 'sine', f0: 62, f1: 40, dur: 0.16, gain: 0.35 }); tone({ t: 0.24, type: 'sine', f0: 56, f1: 38, dur: 0.14, gain: 0.25 });
+    },
+    storyRune(pan) {                             // a rune lights up
+      tone({ type: 'sine', f0: rand(700, 1100), f1: rand(1200, 1500), dur: 0.5, a: 0.02, gain: 0.04, pan, rev: 1 });
+    },
+    storyChime() {                               // Angel's magic in the air
+      for (const [i, f] of [[0, 1175], [1, 1397], [2, 1760], [3, 2349]]) tone({ t: i * 0.09, type: 'sine', f0: f, f1: f, dur: 1, a: 0.01, gain: 0.03, rev: 1 });
+    },
+    storyCharge() {                              // the circle fills with power
+      noise({ dur: 2.2, a: 1.8, gain: 0.3, type: 'bandpass', f0: 300, f1: 2600, q: 2, rev: 0.7 });
+      tone({ type: 'sine', f0: 55, f1: 110, dur: 2.2, a: 1.6, gain: 0.35, trem: 8 });
+      voice({ f0: 147, f1: 294, dur: 2.1, a: 1.4, gain: 0.06, F1: 700, F2: 1150, vib: 6, rev: 1 });
+      voice({ f0: 220, f1: 440, dur: 2.1, a: 1.4, gain: 0.04, F1: 800, F2: 1600, vib: 7, pan: 0.3, rev: 1 });
+    },
+    storyFlash() {                               // he is gone: a bright crack, then the light rings away
+      tone({ type: 'sine', f0: 140, f1: 30, dur: 1.2, gain: 0.7, rev: 0.6 });
+      noise({ dur: 0.5, a: 0.002, gain: 0.6, type: 'bandpass', f0: 4000, f1: 400, q: 0.7, rev: 0.9 });
+      for (const [i, f] of [[0, 880], [1, 1320], [2, 1760], [3, 2640]]) tone({ t: 0.05 + i * 0.06, type: 'sine', f0: f, f1: f * 0.98, dur: 1.8, a: 0.01, gain: 0.04, rev: 1 });
+    },
+    storyTitle() {                               // "BEYOND THE FOREST...": a deep note in the dark
+      tone({ type: 'sine', f0: 49, f1: 46, dur: 3.5, a: 0.6, gain: 0.35, rev: 0.8 });
+      tone({ type: 'sine', f0: 98, f1: 97, dur: 3.5, a: 0.8, gain: 0.1, rev: 1 });
+    },
     // ---- the potions (js/07f-potions.js) ----
     potionAppear(pan) {                          // a potion comes: a soft rising shimmer
       for (let i = 0; i < 4; i++) tone({ t: i * 0.06, type: 'sine', f0: 880 * Math.pow(1.26, i), f1: 900 * Math.pow(1.26, i), dur: 0.35, a: 0.01, gain: 0.05, pan, rev: 1 });
@@ -805,6 +868,24 @@ const Sfx = (() => {
     isMuted: () => muted,
     pause(p) { playMusic(!p); bossMusicApply(); if (!ac) return; try { (p ? ac.suspend() : ac.resume()).catch(() => {}); } catch (e) {} },
     context: () => ac,
+    storyAmbience(on) {                                     // the forest of the opening story: wind in the trees, no rain (js/08g-story.js)
+      if (!ac) return;
+      if (on && !storyAmb) {
+        const bus = ac.createGain(); bus.gain.value = 0.0001; bus.connect(master);
+        const mk = (type, freq, q, gain) => { const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.value = gain; src.connect(f); f.connect(g); g.connect(bus); src.start(0, Math.random() * 2); return { src, f, g }; };
+        const w1 = mk('bandpass', 380, 1.8, 0.09), w2 = mk('lowpass', 220, 0.7, 0.07), leaves = mk('highpass', 3500, 0.5, 0.012);
+        const l1 = ac.createOscillator(), lg1 = ac.createGain(); l1.frequency.value = 0.06; lg1.gain.value = 180; l1.connect(lg1); lg1.connect(w1.f.frequency); l1.start();
+        const l2 = ac.createOscillator(), lg2 = ac.createGain(); l2.frequency.value = 0.09; lg2.gain.value = 0.05; l2.connect(lg2); lg2.connect(w1.g.gain); l2.start();
+        bus.gain.exponentialRampToValueAtTime(0.9, ac.currentTime + 2.5);
+        storyAmb = { bus, nodes: [w1.src, w2.src, leaves.src, l1, l2] };
+        ambBus.gain.cancelScheduledValues(ac.currentTime); ambBus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.3);   // no rain in the forest
+      } else if (!on && storyAmb) {
+        const a = storyAmb; storyAmb = null;
+        a.bus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.4);
+        setTimeout(() => { for (const n of a.nodes) { try { n.stop(); } catch (e) {} } try { a.bus.disconnect(); } catch (e) {} }, 2500);
+        ambBus.gain.cancelScheduledValues(ac.currentTime); ambBus.gain.setTargetAtTime(Math.max(0.0001, ambLevel), ac.currentTime, 0.8);
+      }
+    },
     setAmbient(v) { ambLevel = v; if (ac) { ambBus.gain.cancelScheduledValues(ac.currentTime); ambBus.gain.setTargetAtTime(v, ac.currentTime, 0.05); } },   // 0 = no rain/wind, 0.42 = default
     output: () => master,
     setHero(id) { heroFiles = HERO_FILES[id] || null; },   // js/05b-heroes.js: the hero being played
