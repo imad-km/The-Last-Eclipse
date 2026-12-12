@@ -13,7 +13,7 @@
 //                   the damage; an enemy blow on a player is sent to that player.
 //                   Players cannot hurt each other.
 // ---------------------------------------------------------------------
-const NET_SERVER = 'ws://2.25.5.142:9898/ws';     // your VPS. When the game is opened from the server itself, its own address is used
+const NET_SERVER = 'ws://185.218.126.87:9898/ws';     // your VPS. When the game is opened from the server itself, its own address is used
 const NET_SEND = 1 / 20, NET_WORLD = 1 / 15;      // how often a player sends himself, how often the leader sends the world
 const NET_SPACE = 60;                             // pixels between two players when they arrive somewhere (about 1 m)
 const NET_FALL_OFF = [-35, 35, -105, 105];        // where each player stands when the ground of the cave breaks (70 px = about 1 m apart)

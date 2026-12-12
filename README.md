@@ -337,7 +337,7 @@ assets/fonts/                   the two game fonts and their licenses
 
 Up to 4 players play the game together (co-op). The server is in `server/`
 (how to put it on your VPS: `server/README.md`). It also serves the game, so
-everybody just opens `http://2.25.5.142:9898/`.
+everybody just opens `http://185.218.126.87:9898/`.
 
 - **Your profile**: the first time, the game asks your name and gives you a random player
   ID (`AX-` and 5 letters). Both are remembered in the browser; "Change" in the menu.
