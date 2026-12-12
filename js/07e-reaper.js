@@ -53,6 +53,7 @@ function reaperClock(e, dt) {                    // cooldowns and how long the f
   if (bossDir.phase !== 'fight') return;
   e.fightT = (e.fightT || 0) + dt;
   if (e.cd) for (const k in e.cd) e.cd[k] -= dt;
+  potionBossTick(e, dt);                          // potions come out of the floor of his hall (js/07f-potions.js)
 }
 
 // ---- an attack, frame by frame (the leader: effects + blows; the others: effects only) ----

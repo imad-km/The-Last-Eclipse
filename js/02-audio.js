@@ -26,6 +26,7 @@ const Sfx = (() => {
     // the fall into the abyss (js/07d-fall.js)
     bloodSplash: 1.3,
     // THE REAPER fights (js/07e-reaper.js)
+    potionAppear: 1, potionBounce: 0.8, potionHeal: 1.2, potionMana: 1.2,   // the potions (js/07f-potions.js)
     reaperWarn: 1.2, reaperSwing: 1.4, reaperHeavy: 1.3, reaperSlash: 1.3, reaperSpikes: 1.3, reaperStab: 0.9, reaperCharge: 1.2, reaperUlt: 1.3,
     fallRumble: 1.3, fallCrack: 1.2, fallBreak: 1.3, fallScream: 1.5, fallWind: 1.1, fallImpact: 1.4, fallSword: 1.1,
   };
@@ -656,6 +657,26 @@ const Sfx = (() => {
       noise({ dur: 0.45, a: 0.004, gain: 0.5, type: 'lowpass', f0: 1500, f1: 200, q: 1.2, pan, rev: 0.45 });
       tone({ type: 'sine', f0: 110, f1: 45, dur: 0.3, gain: 0.25, pan });
       for (let i = 0; i < 7; i++) tone({ t: 0.08 + i * 0.07 + rand(0, 0.05), type: 'sine', f0: rand(700, 1300), f1: rand(250, 450), dur: 0.06, gain: 0.05, pan: (pan || 0) + rand(-0.4, 0.4), rev: 0.5 });
+    },
+    // ---- the potions (js/07f-potions.js) ----
+    potionAppear(pan) {                          // a potion comes: a soft rising shimmer
+      for (let i = 0; i < 4; i++) tone({ t: i * 0.06, type: 'sine', f0: 880 * Math.pow(1.26, i), f1: 900 * Math.pow(1.26, i), dur: 0.35, a: 0.01, gain: 0.05, pan, rev: 1 });
+      noise({ dur: 0.5, a: 0.2, gain: 0.08, type: 'bandpass', f0: 3000, f1: 6000, q: 2, pan, rev: 0.8 });
+    },
+    potionBounce(pan) {                          // the bottle hits the stone: a little glass knock
+      tone({ type: 'triangle', f0: 1900, f1: 1600, dur: 0.08, gain: 0.08, pan, rev: 0.3 });
+      noise({ dur: 0.05, gain: 0.08, type: 'highpass', f0: 3000, q: 1, pan });
+    },
+    potionHeal(pan) {                            // you drink a red one: the cork, a gulp, a warm chord
+      noise({ dur: 0.04, a: 0.002, gain: 0.25, type: 'bandpass', f0: 900, q: 3, pan });
+      voice({ t: 0.06, f0: 180, f1: 130, dur: 0.16, a: 0.02, gain: 0.06, F1: 400, F2: 900, pan });
+      for (const [i, f] of [[0, 392], [1, 494], [2, 587], [3, 784]]) tone({ t: 0.12 + i * 0.05, type: 'sine', f0: f, f1: f, dur: 0.7, a: 0.02, gain: 0.07, pan, rev: 0.9 });
+    },
+    potionMana(pan) {                            // you drink a blue one: the cork, a gulp, a cold bright chime
+      noise({ dur: 0.04, a: 0.002, gain: 0.25, type: 'bandpass', f0: 900, q: 3, pan });
+      voice({ t: 0.06, f0: 180, f1: 130, dur: 0.16, a: 0.02, gain: 0.06, F1: 400, F2: 900, pan });
+      for (const [i, f] of [[0, 1047], [1, 1319], [2, 1568], [3, 2093]]) tone({ t: 0.12 + i * 0.045, type: 'triangle', f0: f, f1: f * 1.01, dur: 0.6, a: 0.005, gain: 0.05, pan, rev: 1 });
+      noise({ t: 0.12, dur: 0.5, a: 0.05, gain: 0.07, type: 'bandpass', f0: 4000, f1: 8000, q: 2, pan, rev: 0.8 });
     },
     // ---- THE REAPER fights (js/07e-reaper.js) ----
     reaperWarn(pan) {                            // the glint before a blow: a cold ring, a breath

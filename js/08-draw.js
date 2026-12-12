@@ -497,6 +497,7 @@ function render() {
   ctx.save(); ctx.translate(-cx, -cy);
   drawVfxAmbient(false);                          // candle flames, the fire in the brazier
   drawExitHints();
+  drawPotions(); drawPotionGlow();               // the potions on the floor, the glow of the one you drank (js/07f-potions.js)
   drawFallBack();                                 // the cracks and the hole of the cave, the crater in the hall (js/07d-fall.js)
   drawBloodBack();                                // THE REAPER's pools of blood (js/07c-boss.js)
   for (const s of shrines) drawShrine(s);

@@ -365,6 +365,9 @@ function netOnRelay(from, d) {
     case 'w': if (!NET.host) netApplyWorld(d); return;
     case 'hit': if (NET.host) netTakeHit(from, d); return;
     case 'hurt': if (!hurtPlayer(clamp(+d.dmg || 0, 0, 200), d.dir || 1) && player.state === 'dash') perfectDodge(); return;   // an enemy hit you (in the leader's game)
+    case 'pot': if (!NET.host) potFromNet(d); return;                           // the leader made a potion
+    case 'potTake': if (NET.host && typeof d.id === 'string' && potions.some(o => o.id === d.id)) potTaken(d.id, from); return;   // a friend drinks one
+    case 'potGone': if (typeof d.id === 'string') potTaken(d.id, d.by, true); return;   // somebody drank one
     case 'reward': gainEnergy(CFG.energyKill); if (player.state !== 'dead' && player.hp < CFG.maxHp) { player.hp = Math.min(CFG.maxHp, player.hp + CFG.healOnKill); floatText(pcx(), player.y - 22, '+' + CFG.healOnKill, '#9fe0b0', 15); } return;
     case 'travel': if (!G.travel && MAPS[d.to] && MAP.name !== d.to) startTravel({ to: d.to }); return;
     case 'exitReq': if (NET.host && !G.travel && MAP.exits && MAP.exits.length && foesLeft() === 0) netTravel(MAP.exits[0]); return;

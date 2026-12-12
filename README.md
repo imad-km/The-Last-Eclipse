@@ -263,6 +263,20 @@ assets/fonts/                   the two game fonts and their licenses
     comes after 7 s (then every 16 s). When the fight begins, 3 of his servants rise out of the blood
     (2 axe knights and an archer; in multiplayer a shield knight too: 4). They always see you and
     do not come back once dead.
+- **Potions** (`js/07f-potions.js`): the red one gives 30 health back, the blue one 40 energy (`POTION`).
+  Walk over one to drink it; a red one waits while your health is full, a blue one while your energy is full.
+  Each one comes out of the floor with a pillar of light in its colour, floats, glows and sparkles; a dropped
+  one jumps out of the dead enemy and blinks before it vanishes (24 s). How many, by the difficulty
+  (`potions` in `DIFFICULTY`):
+  - **Easy**: 3 in all: 1 in the ruins, 1 in the cave, 1 in THE REAPER's hall when his health is under 40%.
+  - **Medium**: 3 in the ruins, 1 in the cave; a killed enemy leaves one 14% of the time (2 per map at most);
+    in his hall one every 26 s (3 at most) and a red one when his health is under half.
+  - **Hard**: 3 in the ruins, 2 in the cave; 20% from enemies (3 per map); in his hall one every 12 s (8 at most)
+    and a red one at 75%, 50% and 25% of his health. In his hall they come where he is not, and they are red
+    when somebody's health is low.
+  Where they wait: `POTION_SPOTS`. The pictures: `assets/sprites/items/` (your sheet in `source/`, cut by
+  `tools/potion_cut.py`, which also makes the orange one red). In multiplayer the leader decides when they
+  come, and only one player can drink each one.
 - **The archer's arrows**: when Eilf lets go, a cone of air bursts in front of the bow and a spark
   flashes on the string (`arrowLaunch`, `arrowSpark` in `VFX_USE`); the arrow itself is the arrow of the
   effects library, with the streaks of its speed (`arrowFly`).

@@ -70,6 +70,10 @@ const VFX_USE = {
   warn:       'telegraphs/attack-glint',        // an enemy is about to strike
   stun:       'status/stun-stars',              // a stunned enemy
   arrowHit:   'projectiles/arrow-impact',       // an arrow sticks in the stone
+  potionHealRise: 'arcane/portal-summon_ember', // a red potion comes out of the floor (js/07f-potions.js)
+  potionManaRise: 'arcane/portal-summon',       // a blue one
+  potionHealTake: 'fire/fire-cast',             // you drink a red one
+  potionManaTake: 'ice/ice-cast',               // you drink a blue one
   arrowFly:   'projectiles/arrow-flight',       // an arrow in the air (its picture, with the streaks of its speed)
   arrowLaunch: 'wind/shock-cone',               // the arrow leaves the bow: a cone of air
   arrowSpark: 'impacts/hit-spark',              // ...and a spark on the string

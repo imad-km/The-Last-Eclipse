@@ -272,6 +272,7 @@ function restartGame() {
   G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0; G.banner = null; G.sealMsg = 0; G.ending = null;
   G.slain = {}; G.opened = {};                    // a new game: every enemy is back
   spawnEnemies();
+  potReset(); potionsForMap();                    // ...and every potion (js/07f-potions.js)
   netPlace();                                     // multiplayer: next to the others (js/08f-net.js)
   updateCamera(0, true);
   resetWeather();
@@ -320,7 +321,7 @@ function arriveAt(name) {                         // Alexander appears on the ne
   p.safeX = p.x; p.safeY = p.y; p.onGround = false; p.jumping = false; p.airDash = false; p.dropTimer = 0; p.coyote = 0; p.hits.clear();
   endCombo(); setState('normal'); p.invuln = 0.8; p.blink = 0;
   cam.groundY = p.spawnY; cam.shake = 0;
-  spawnEnemies();
+  spawnEnemies(); potionsForMap();
   shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear(); alexClear();
   G.hitstop = 0; G.slow = 0; G.eclipse = 0;
   netPlace();                                     // multiplayer: next to the others
@@ -560,6 +561,7 @@ function hitEnemy(e, dmg, kx, ky, stun, heavy, magic) {
     e.dead = true; e.deadT = 0; e.vx = kx * 0.4; G.kills++; markSlain(e);
     for (let i = 0; i < 18; i++) addPart({ k: 'dot', x: ex + rand(-e.w / 2, e.w / 2), y: e.y + rand(0, e.h), vx: rand(-90, 90) + kx * 0.2, vy: -rand(40, 260), g: 500, life: rand(0.4, 0.9), max: 0.9, color: Math.random() < 0.5 ? '#16171e' : '#6b0f1b', w: rand(2, 4.5) });
     Sfx.enemyDie(panOf(ex)); fxKill(e, ex, ey, sign(kx) || player.face);
+    potionDrop(e);                                // sometimes he leaves a potion (js/07f-potions.js)
     if (NET.by) { netReward(NET.by); return; }                     // a friend's blow: his energy and health, not yours
     gainEnergy(CFG.energyKill);
     if (player.state !== 'dead' && player.hp < CFG.maxHp) { player.hp = Math.min(CFG.maxHp, player.hp + CFG.healOnKill); floatText(pcx(), player.y - 22, '+' + CFG.healOnKill, '#9fe0b0', 15); }

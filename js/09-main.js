@@ -84,6 +84,7 @@ function step(dt) {
   if (G.travel) updateTravel(dt); else checkExits();                   // the exits of the map (js/07-actors.js)
   introUpdate(dt);                                                     // the start of a game (js/08e-intro.js)
   fallUpdate(dt);                                                      // the ground of the cave breaks (js/07d-fall.js)
+  potionsUpdate(scene ? 0 : dt);                                       // the red and blue potions (js/07f-potions.js)
   netTick(dt);                                                         // multiplayer: send and receive (js/08f-net.js)
   G.sealMsg = Math.max(0, (G.sealMsg || 0) - dt);
   if (G.banner) { G.banner.t += dt; if (G.banner.t >= G.banner.life) G.banner = null; }   // "THE WAY IS OPEN"
@@ -142,7 +143,7 @@ function snapshot() {
 let booted = false;
 function boot(data) {
   if (booted) return; booted = true;
-  buildLevel(); buildArt(); loadSprites(); loadVfx(); loadBoss(); loadFall();
+  buildLevel(); buildArt(); loadSprites(); loadVfx(); loadBoss(); loadFall(); loadPotions();
   useHero((data && data.hero) || SETTINGS.hero);                     // the hero chosen last time (the hero screen asks again)
   resetPlayer(true); spawnEnemies();
   if (data && data.v === 3 && data.map && data.map !== MAP.name && MAPS[data.map]) { setMap(data.map); spawnEnemies(); }   // he was on another map

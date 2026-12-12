@@ -73,27 +73,33 @@ const EMOTE = {
 //            warn = how long the warnings last (x), moves = the attacks he knows, slashes = crescents per Dark Slash,
 //            spikeSides = 2: his spikes run both ways, ultR = the size of his Blood Harvest (x)
 //   adds = the enemies that come out of the blood with him (more in multiplayer: addsMp)
+//   potions (js/07f-potions.js): placed = how many wait on the maps, drop = the chance a killed enemy leaves one
+//            (dropMax per map), boss = in his hall: one every `every` seconds (at most `max`), and a red one
+//            when his health falls under each of the `marks`
 const DIFFICULTY = {
   easy: {
-    label: 'Easy', note: 'Weaker, slower enemies. THE REAPER uses only some of his attacks, with long warnings.',
+    label: 'Easy', note: 'Weaker, slower enemies. THE REAPER uses only some of his attacks, with long warnings. Only 3 potions.',
     hp: 0.7, dmg: 0.55, speed: 0.86, cool: 1.5, sight: 0.85, volley: 1,
     boss: { hp: 0.7, dmg: 0.6, cool: 1.5, think: 1.35, attack: 0.6, combo: 0, firstUlt: 22, ultCool: 34, walk: 0.8, warn: 1.4,
             moves: ['melee', 'slash', 'spikes', 'ult'], slashes: 1, spikeSides: 1, ultR: 0.85 },
     adds: [], addsMp: [],
+    potions: { placed: 2, drop: 0, dropMax: 0, boss: { every: 0, max: 0, marks: [0.4] } },   // 2 on the maps, 1 in his hall
   },
   medium: {
-    label: 'Medium', note: 'The game as it is meant to be played.',
+    label: 'Medium', note: 'The game as it is meant to be played. Potions on the maps, sometimes from enemies, a few in the boss hall.',
     hp: 1, dmg: 1, speed: 1, cool: 1, sight: 1, volley: 1,
     boss: { hp: 1, dmg: 1, cool: 1, think: 1, attack: 0.8, combo: 0.2, firstUlt: 12, ultCool: 24, walk: 1, warn: 1,
             moves: ['melee', 'heavy', 'slash', 'spikes', 'ult'], slashes: 1, spikeSides: 1, ultR: 1 },
     adds: [], addsMp: [],
+    potions: { placed: 4, drop: 0.14, dropMax: 2, boss: { every: 26, max: 3, marks: [0.5] } },
   },
   hard: {
-    label: 'Hard', note: 'Strong, fast enemies; archers shoot two arrows. THE REAPER chains his attacks, and his servants rise with him.',
+    label: 'Hard', note: 'Strong, fast enemies; archers shoot two arrows. THE REAPER chains his attacks and his servants rise with him; many potions in his hall.',
     hp: 1.4, dmg: 1.45, speed: 1.14, cool: 0.6, sight: 1.3, volley: 2,
     boss: { hp: 1.45, dmg: 1.3, cool: 0.6, think: 0.6, attack: 0.95, combo: 0.55, firstUlt: 7, ultCool: 16, walk: 1.35, warn: 0.8,
             moves: ['melee', 'heavy', 'slash', 'spikes', 'ult'], slashes: 2, spikeSides: 2, ultR: 1.15 },
     adds: ['axeKnight', 'archer', 'axeKnight'], addsMp: ['shieldKnight'],
+    potions: { placed: 5, drop: 0.2, dropMax: 3, boss: { every: 12, max: 8, marks: [0.75, 0.5, 0.25] } },   // most of them in his hall
   },
 };
 // what the player chose in Settings (remembered by the browser)
