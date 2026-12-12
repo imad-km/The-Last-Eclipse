@@ -3,9 +3,9 @@
   assets/story/source/
     forest.png               the forest map
     forest-lines.png         the same map with your lines: red = the floor, blue = the part in front of the hero
-    theron-lantern-idle.png  Theron with his lantern, standing (10 frames, checkerboard background)
+    theron-lantern-idle.png  Theron with his lantern, standing (10 frames)
     theron-lantern-walk.png  Theron with his lantern, walking (10 frames)
-    theron-lantern-kneel.png Theron walks then kneels (10 frames, checkerboard): the last 4 are used (he kneels)
+    theron-lantern-kneel.png Theron walks then kneels (10 frames): the last 4 are used (he kneels)
     angel-idle.png           Angel standing (10 frames)
     angel-talk.png           Angel talking, her hand out (10 frames)
     soldier.png              the wounded soldier lying, breathing (8 frames)
@@ -79,14 +79,20 @@ def warm(f):                                  # the lantern: bright warm pixels
     r, g, b = f[..., 0], f[..., 1], f[..., 2]
     return (f[..., 3] > 100) & (r > 190) & (g > 130) & (b < 170) & (r - b > 60)
 
-def anchor(f, how):
+def head_x(f):                                 # the middle of his head (the top of him): steady while he walks
+    m = (f[..., 3] > 200)[:34]; ys, xs = np.nonzero(m); return float(xs.mean())
+def feet_x(f):                                 # the middle of what touches the ground (feet, knee)
+    m = (f[..., 3] > 200) & ~warm(f); m[:-10] = False; ys, xs = np.nonzero(m); return float(xs.mean())
+def anchor(f, how, off=0.0):
     body = (f[..., 3] > 200) & ~warm(f)
     ys, xs = np.nonzero(body)
     if how == 'bbox': return (f.shape[1] / 2, float(f.shape[0]))
+    if how == 'head': return (head_x(f), float(f.shape[0]))
+    if how == 'feet': return (feet_x(f) + off, float(f.shape[0]))
     return (float(xs.mean()), float(f.shape[0]))
 
-def strip(fs, how='body'):
-    anc = [anchor(f, how) for f in fs]
+def strip(fs, how='body', off=0.0):
+    anc = [anchor(f, how, off) for f in fs]
     half = int(np.ceil(max(max(ax, f.shape[1] - ax) for f, (ax, _) in zip(fs, anc)))) + 2
     up = int(np.ceil(max(ay for _, ay in anc))) + 2
     W, H = half * 2, up + FOOT
@@ -135,16 +141,17 @@ def front_layer():
 def main():
     data = {'foot': FOOT}
     walk = frames(load('theron-lantern-walk.png'), 10)
-    idle = frames(load('theron-lantern-idle.png', checker=True), 10)
-    kn = frames(load('theron-lantern-kneel.png', checker=True), 10)
+    idle = frames(load('theron-lantern-idle.png'), 10)
+    kn = frames(load('theron-lantern-kneel.png'), 10)
     h_walk = np.median([f.shape[0] for f in walk]); h_idle = np.median([f.shape[0] for f in idle])
     s_kn = h_walk / np.median([f.shape[0] for f in kn[:6]])               # his walking frames on that sheet = his size
     kneel = [scale(f, s_kn) for f in kn[6:]]
     idle = [scale(f, h_walk / h_idle) for f in idle]
-    for name, fs, how in [('theron-walk', walk, 'body'), ('theron-idle', idle, 'body'), ('theron-kneel', kneel, 'body'),
+    kneel_off = (head_x(idle[0]) - feet_x(idle[0]))          # he kneels where he stood: his feet stay where the standing feet were
+    for name, fs, how in [('theron-walk', walk, 'head'), ('theron-idle', idle, 'head'), ('theron-kneel', kneel, 'feet'),
                           ('angel-idle', frames(load('angel-idle.png'), 10), 'body'), ('angel-talk', frames(load('angel-talk.png'), 10), 'body'),
                           ('soldier', frames(load('soldier.png'), 8), 'bbox')]:
-        arr, W, H, lamps = strip(fs, how)
+        arr, W, H, lamps = strip(fs, how, kneel_off if how == 'feet' else 0.0)
         save(name, arr)
         e = {'frames': len(fs), 'w': W, 'h': H}
         if name.startswith('theron'): e['lamp'] = lamps

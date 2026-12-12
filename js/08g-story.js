@@ -20,8 +20,10 @@ const STORY = {
   soldierX: 548,         // the middle of the soldier
   angelX: 1072,          // the girl, under the big tree
   theronAngel: 918,      // where Theron stops in front of her
-  darkness: 0.9,         // how dark the forest is (1 = black)
-  lantern: 235,          // the light of the lantern (radius)
+  darkness: 0.955,       // how dark the forest is (1 = black)
+  lantern: 215,          // the light of the lantern (radius)
+  mapLight: 0.78,        // the forest picture itself is drawn this bright (1 = as painted)
+  rain: 420,             // raindrops falling at once (over the whole forest)
   typeSpeed: 34,         // letters per second in the dialogue
   title: 'BEYOND THE FOREST...',
   colors: { theron: '#c9a8ff', angel: '#eef0ff', soldier: '#d9b98a' },
@@ -30,17 +32,52 @@ const STORY = {
 // the pictures (tools/story_cut.py writes the numbers in tools/story_data.json)
 const STORY_SPR = {
   foot: 10,
-  'theron-walk': { frames: 10, w: 162, h: 221, fps: 9, lamp: [[56.4, -86.4], [54.9, -86.4], [52.6, -83.4], [49.6, -89.2], [51, -86.4], [45.6, -87.8], [55.7, -85.8], [49.5, -83.9], [51.8, -75.9], [55.1, -82.8]] },
-  'theron-idle': { frames: 10, w: 156, h: 222, fps: 6, lamp: [[55.1, -86.5], [56.1, -85.7], [55.2, -86.4], [50.2, -86.8], [51.8, -82.6], [51.8, -82.2], [49.1, -84.1], [51.5, -84.1], [53, -86.3], [54.6, -85.2]] },
-  'theron-kneel': { frames: 4, w: 180, h: 180, fps: 8, lamp: [[49.2, -67.4], [54.8, -47.7], [53.5, -28.6], [49.2, -28.8]] },
+  'theron-walk': { frames: 10, w: 196, h: 221, fps: 9, lamp: [[41.4, -86.4], [42.9, -86.4], [40.6, -83.4], [34.6, -89.2], [43, -86.4], [39.6, -87.8], [43.7, -85.8], [36.5, -83.9], [33.8, -75.9], [42.1, -82.8]] },
+  'theron-idle': { frames: 10, w: 180, h: 222, fps: 6, lamp: [[40.3, -85.3], [43.2, -85.4], [41.1, -86.6], [39.7, -87.1], [43.5, -83.3], [42, -82.9], [42.1, -83.7], [43, -84.7], [42, -84.1], [41.7, -84.7]] },
+  'theron-kneel': { frames: 4, w: 174, h: 180, fps: 8, lamp: [[45.5, -68], [56.7, -48.5], [58.4, -29.5], [49.5, -27.1]] },
   'angel-idle': { frames: 10, w: 76, h: 198, fps: 6 },
   'angel-talk': { frames: 10, w: 128, h: 194, fps: 8 },
   soldier: { frames: 8, w: 210, h: 97, fps: 4 },
 };
 const STORY_FACES = {                              // the heads shown in the dialogue box: [picture, x, y, size] in the first frame
-  theron: ['theron-idle', 52, 2, 64], angel: ['angel-idle', 13, 6, 52], soldier: ['soldier', 2, 10, 54],
+  theron: ['theron-idle', 58, 2, 64], angel: ['angel-idle', 13, 6, 52], soldier: ['soldier', 2, 10, 54],
 };
 const STORY_IMG = {};
+// your sounds (assets/story/sounds/): the rain and its thunder, Theron's steps, a wolf far away, the teleportation
+const STORY_SND_FILES = { rain: 'rain.mp3', thunder: 'thunder.mp3', walk: 'walk.mp3', wolf: 'wolf.mp3', teleport: 'teleport.mp3' };
+const STORY_VOL = { rain: 0.55, thunder: 0.8, walk: 0.75, wolf: 0.5, teleport: 0.9 };
+const STORY_SND = {};
+function storySndLoad() {
+  for (const k in STORY_SND_FILES) {
+    if (STORY_SND[k]) continue;
+    const a = new Audio(); a.preload = 'auto'; a.src = 'assets/story/sounds/' + STORY_SND_FILES[k];
+    a.addEventListener('canplaythrough', () => { a.ok = true; }); a.addEventListener('error', () => { a.bad = true; });
+    a.want = 0; a.vol = 0; STORY_SND[k] = a;
+  }
+}
+function storySndOk(k) { const a = STORY_SND[k]; return !!(a && !a.bad && (a.ok || a.readyState >= 3)); }
+function storyPlay(k, vol) {                       // once
+  const a = STORY_SND[k]; if (!a || a.bad) return false;
+  try { a.loop = false; a.currentTime = 0; a.want = vol === undefined ? STORY_VOL[k] : vol; a.vol = a.want; a.volume = Sfx.isMuted() ? 0 : a.vol; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { return false; }
+  return true;
+}
+function storyLoopSnd(k, on, vol) {                // a loop that fades in and out (the rain, the steps)
+  const a = STORY_SND[k]; if (!a || a.bad) return false;
+  a.loop = true; a.want = on ? (vol === undefined ? STORY_VOL[k] : vol) : 0;
+  if (on && a.paused) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  return true;
+}
+function storySndUpdate(dt) {                      // the fades, and M (mute)
+  const mute = Sfx.isMuted();
+  for (const k in STORY_SND) {
+    const a = STORY_SND[k];
+    if (!a.loop) { if (!a.paused) a.volume = mute ? 0 : clamp(a.vol, 0, 1); continue; }
+    a.vol = approach(a.vol, a.want, dt * (a.want > a.vol ? 1.2 : 2.5));
+    a.volume = mute ? 0 : clamp(a.vol, 0, 1);
+    if (a.vol <= 0.001 && a.want === 0 && !a.paused) a.pause();
+  }
+}
+function storySndStop() { for (const k in STORY_SND) { const a = STORY_SND[k]; a.want = 0; if (!a.loop) { try { a.pause(); } catch (e) {} } } }
 let S = null;                                     // the story being played
 
 function storyLoad() {                            // the pictures load the first time the story starts
@@ -49,9 +86,10 @@ function storyLoad() {                            // the pictures load the first
     if (STORY_IMG[n]) continue;
     const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'assets/story/' + n + '.png'; STORY_IMG[n] = im;
   }
+  storySndLoad();
   for (const v of ['arcane/magic-circle', 'arcane/blink-out', 'arcane/portal-summon_void', 'explosions/arcane-burst']) vfxSheet(v);
 }
-function storyReady() { return Object.values(STORY_IMG).every(im => im.ok); }
+function storyReady() { return Object.values(STORY_IMG).every(im => im.ok) && (Object.keys(STORY_SND).every(k => storySndOk(k) || STORY_SND[k].bad) || S.t > 6); }   // (the sounds wait 6 s at most)
 
 // ---- start, keys, end ----
 function storyStart() {
@@ -66,8 +104,9 @@ function storyStart() {
     theron: { x: STORY.theronStart, face: 1, anim: 'idle', t: 0, rev: false, hidden: false, alpha: 1, white: 0, lastF: -1 },
     angel: { x: STORY.angelX, face: -1, anim: 'idle', t: 0, cast: false },
     soldier: { x: STORY.soldierX, alive: true, t: 0, breath: 1.5, dim: 0 },
-    say: null, title: null, magic: null, parts: [], fog: [], speaker: null, skip: false, done: false,
+    say: null, title: null, magic: null, parts: [], fog: [], rain: [], speaker: null, skip: false, done: false, lightning: 0,
   };
+  for (let i = 0; i < STORY.rain; i++) S.rain.push(storyDrop(true));
   for (let i = 0; i < 9; i++) S.fog.push({ x: rand(-200, 1400), y: rand(470, 690), r: rand(160, 300), v: rand(6, 16) * (Math.random() < 0.5 ? -1 : 1), a: rand(0.05, 0.11) });
   S.gen = storyScript();
 }
@@ -88,6 +127,10 @@ function storyFinish() {                          // the game begins: the ruins,
   if (!S) return;
   S.done = true;
   Sfx.storyAmbience(false);
+  for (const k in STORY_SND) { const a = STORY_SND[k]; if (a.loop) a.want = 0; }   // the rain and the steps fade away
+  setTimeout(() => { if (!S) for (const k in STORY_SND) { try { STORY_SND[k].pause(); } catch (e) {} } }, 1800);
+  const fadeOut = () => { if (S) return; let left = false; for (const k in STORY_SND) { const a = STORY_SND[k]; if (a.loop && !a.paused) { a.vol = Math.max(0, a.vol - 0.04); a.volume = a.vol; if (a.vol > 0) left = true; } } if (left) setTimeout(fadeOut, 40); };
+  fadeOut();
   try { localStorage.setItem('alexander.story1', '1'); } catch (e) {}   // seen (the Test button can play it again)
   S = null;
   useHero('alexander');
@@ -98,8 +141,10 @@ function storyFinish() {                          // the game begins: the ruins,
 function* storyWait(s) { const end = S.t + s; while (S.t < end) yield; }
 function* storyWalk(x, speed) {
   const a = S.theron; a.face = x >= a.x ? 1 : -1; storyAnim('walk');
+  S.stepsFile = storyLoopSnd('walk', true);       // your steps (the code-made ones if the file is not there)
   while (Math.abs(a.x - x) > 0.5) { a.x = approach(a.x, x, (speed || STORY.walk) * S.dt); yield; }
   a.x = x; storyAnim('idle');
+  storyLoopSnd('walk', false);
 }
 function storyAnim(name, rev) { const a = S.theron; if (a.anim === name && !rev) return; a.anim = name; a.t = 0; a.rev = !!rev; }
 function* storyKneel(down) {
@@ -110,9 +155,9 @@ function* storyKneel(down) {
 function* storySay(who, text, extra) {            // a line of the dialogue: typed letter by letter, then it waits
   S.say = { who, text, shown: 0, typed: false, hold: 1.1 + text.length * 0.045 + (extra || 0), blip: 0 };
   S.speaker = who;
-  if (who === 'angel') S.angel.anim = 'talk';
+  if (who === 'angel') { S.angel.anim = 'talk'; S.angel.t = 0; }
   while (S.say && (!S.say.typed || S.say.hold > 0)) yield;
-  if (who === 'angel' && !S.angel.cast) S.angel.anim = 'idle';
+  if (who === 'angel' && !S.angel.cast) { S.angel.anim = 'lower'; S.angel.t = 0; }   // her hand goes back down
   S.say = null;
 }
 function storyCam(x, y, z, k) { const c = S.cam; c.tx = x; c.ty = y; c.tz = z; c.k = k || 2.2; }
@@ -120,6 +165,9 @@ function* storyScript() {
   while (!storyReady()) yield;                    // the pictures first
   S.waitLoad = false;
   Sfx.storyAmbience(true);
+  storyLoopSnd('rain', true);                     // your rain, and its thunder with a flash of lightning
+  if (storyPlay('thunder')) S.flashAt = S.t + 0.3;
+  S.wolfAt = S.t + 5.5;                           // a wolf, far away
   S.fadeTo = 0; S.fadeSpeed = 0.5; S.hint = 6;
   // ---- 1: the dying soldier ----
   yield* storyWait(1.2);
@@ -140,6 +188,7 @@ function* storyScript() {
   Sfx.storyBreath(0);
   yield* storySay('soldier', 'He... slaughtered everyone... beyond the forest...', 0.6);
   S.soldier.alive = false; S.soldier.breathing = false; Sfx.storyLastBreath(0);   // he dies
+  S.wolfAt = S.t + 1.8;                           // ...and a wolf answers, far away
   storyCam(520, 575, 2.35, 0.6);
   yield* storyWait(2.4);
   storyCam(560, 540, 1.75, 1.2);
@@ -162,9 +211,10 @@ function* storyScript() {
   S.angel.cast = true; S.angel.anim = 'talk'; Sfx.storyChime();
   storyCam(960, 560, 2.1, 1.2);
   S.magic = { x: S.theron.x, t: 0, flash: -1, runes: 0 };
-  Sfx.storyCharge();
+  S.telFile = storyPlay('teleport');             // the sound of the spell (assets/story/sounds/teleport.mp3, made by tools/make_teleport_sound.py)
+  if (!S.telFile) Sfx.storyCharge();
   yield* storyWait(2.3);
-  S.magic.flash = 0; S.flash = 1; S.flashCol = '225,190,255'; Sfx.storyFlash(); S.theron.hidden = true;
+  S.magic.flash = 0; S.flash = 1; S.flashCol = '225,190,255'; if (!S.telFile) Sfx.storyFlash(); S.theron.hidden = true;
   storyBurst(S.magic.x, STORY.floor - 50, 70);
   yield* storyWait(0.5);
   S.vign = 0; S.angel.cast = false; S.angel.anim = 'idle';
@@ -192,6 +242,17 @@ function storyUpdate(dt) {
   c.x = lerp(c.x, c.tx, k); c.y = lerp(c.y, c.ty, k); c.z = lerp(c.z, c.tz, k);
   if (!S.say && S.theron.anim === 'walk') { c.tx = clamp(S.theron.x + 70, 0, 1280); }   // the view goes with him
   S.fade = approach(S.fade, S.fadeTo, dt * S.fadeSpeed);
+  storySndUpdate(dt);
+  if (S.wolfAt && S.t >= S.wolfAt) { S.wolfAt = 0; storyPlay('wolf'); }
+  if (S.flashAt && S.t >= S.flashAt) { S.flashAt = 0; S.lightning = 1; }
+  S.lightning = Math.max(0, S.lightning - dt * (S.lightning > 0.6 ? 1.2 : 2.6));
+  for (const r of S.rain) {                       // the rain falls; on the floor it splashes
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    if (r.y >= r.floor) {
+      if (Math.random() < 0.5) S.parts.push({ k: 'splash', x: r.x, y: r.floor, vx: rand(-25, 25), vy: -rand(30, 70), life: 0.25, max: 0.25 });
+      Object.assign(r, storyDrop(false));
+    }
+  }
   S.flash = Math.max(0, S.flash - dt * 1.1);
   S.hint = Math.max(0, S.hint - dt);
   S.box = approach(S.box, S.say ? 1 : 0, dt * 5);
@@ -202,7 +263,7 @@ function storyUpdate(dt) {
   const a = S.theron, spr = STORY_SPR['theron-' + a.anim];
   a.t += dt;
   const f = storyTheronFrame();
-  if (a.anim === 'walk' && f !== a.lastF && (f === 2 || f === 7)) Sfx.storyStep(storyPan(a.x));
+  if (a.anim === 'walk' && f !== a.lastF && (f === 2 || f === 7) && !S.stepsFile) Sfx.storyStep(storyPan(a.x));
   if (a.anim === 'walk' && f !== a.lastF && f === 4 && Math.random() < 0.35) Sfx.storyLantern(storyPan(a.x));
   a.lastF = f;
   // the girl
@@ -254,9 +315,13 @@ function storyUpdate(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.k === 'leaf') { p.rot += p.vr * dt; p.vx += Math.sin(S.t * 0.7 + p.y * 0.02) * 6 * dt; }
     if (p.k === 'puff') { p.vx *= 1 - dt * 0.8; p.vy *= 1 - dt * 0.8; p.r += dt * 6; }
+    if (p.k === 'splash') p.vy += 500 * dt;
     if (p.k === 'fly') { p.vx += Math.sin(S.t * 1.3 + p.ph) * 12 * dt; p.vy += Math.cos(S.t * 1.1 + p.ph) * 10 * dt; }
   }
   for (const fg of S.fog) { fg.x += fg.v * dt; if (fg.x < -400) fg.x = 1680; if (fg.x > 1680) fg.x = -400; }
+}
+function storyDrop(any) {                         // a raindrop (anywhere at the start, then from the top)
+  return { x: rand(-120, 1320), y: any ? rand(-40, 700) : rand(-60, -10), vx: -70 + rand(-10, 10), vy: rand(640, 820), len: rand(9, 16), floor: STORY.floor + rand(-6, 10) };
 }
 function storyPan(x) { return clamp((x - S.cam.x) / 640, -1, 1) * 0.7; }
 function storyPuff(x, y) { for (let i = 0; i < 6; i++) S.parts.push({ k: 'puff', x: x + rand(-3, 3), y: y + rand(-2, 2), vx: -rand(8, 22), vy: -rand(4, 14), life: rand(1, 1.6), max: 1.6, r: rand(2, 4) }); }
@@ -272,6 +337,12 @@ function storyTheronFrame() {
 function storyLamp() {                            // where the lantern is (world)
   const a = S.theron, spr = STORY_SPR['theron-' + a.anim], l = spr.lamp[storyTheronFrame()] || spr.lamp[0];
   return { x: a.x + l[0] * STORY.scale * a.face, y: STORY.floor + l[1] * STORY.scale };
+}
+function storyAngelTalkFrame() {                  // her talking: the hand rises (0-2), stays up and moves a little while she speaks (2-3-4-3), then goes down (5-6)
+  const an = S.angel, f = an.t * STORY_SPR['angel-talk'].fps;
+  if (an.anim === 'lower') { if (f >= 2) { an.anim = 'idle'; an.t = 0; return 6; } return 5 + Math.floor(f); }
+  if (f < 2) return Math.floor(f);
+  return [2, 3, 4, 3][Math.floor((f - 2) / 1.7) % 4];
 }
 function storyHand() { return { x: S.angel.x + S.angel.face * 44 * STORY.scale, y: STORY.floor - 98 * STORY.scale }; }
 
@@ -300,7 +371,7 @@ function storyRender() {
   ctx.setTransform(SS * v.z, 0, 0, SS * v.z, -v.x0 * v.z * SS, -v.y0 * v.z * SS);
   const W = (lx, ly) => [(lx - v.x0) * v.z, (ly - v.y0) * v.z];   // world -> screen
   // the forest
-  if (STORY_IMG.forest.ok) { ctx.imageSmoothingEnabled = true; ctx.drawImage(STORY_IMG.forest, 0, 0, 1280, 720); }
+  if (STORY_IMG.forest.ok) { ctx.imageSmoothingEnabled = true; ctx.filter = `brightness(${STORY.mapLight})`; ctx.drawImage(STORY_IMG.forest, 0, 0, 1280, 720); ctx.filter = 'none'; }
   for (const fg of S.fog) {                       // the mist that drifts between the trees
     const g = ctx.createRadialGradient(fg.x, fg.y, 0, fg.x, fg.y, fg.r);
     g.addColorStop(0, `rgba(120,118,150,${fg.a})`); g.addColorStop(1, 'rgba(120,118,150,0)');
@@ -314,7 +385,7 @@ function storyRender() {
   storyDraw('soldier', sf, s.x, 1, 1, s.dim > 0 ? `brightness(${1 - 0.35 * s.dim}) saturate(${1 - 0.6 * s.dim})` : null);
   const an = S.angel;
   if (an.cast) storyDraw('angel-talk', 3, an.x, an.face);
-  else if (an.anim === 'talk') storyDraw('angel-talk', Math.floor(an.t * STORY_SPR['angel-talk'].fps) % 10, an.x, an.face);
+  else if (an.anim === 'talk' || an.anim === 'lower') storyDraw('angel-talk', storyAngelTalkFrame(), an.x, an.face);
   else storyDraw('angel-idle', Math.floor(an.t * STORY_SPR['angel-idle'].fps) % 10, an.x, an.face);
   const a = S.theron;
   if (!a.hidden) {
@@ -323,7 +394,7 @@ function storyRender() {
     storyDraw(name, f, a.x, a.face, 1, glowUp > 0.05 ? `brightness(${1 + glowUp * 0.8}) saturate(${1 - glowUp * 0.3})` : null);
   }
   // in front: the rocks on the left (your blue line)
-  if (STORY_IMG['forest-front'].ok) ctx.drawImage(STORY_IMG['forest-front'], 0, 0, 1280, 720);
+  if (STORY_IMG['forest-front'].ok) { ctx.filter = `brightness(${STORY.mapLight})`; ctx.drawImage(STORY_IMG['forest-front'], 0, 0, 1280, 720); ctx.filter = 'none'; }
   // the low mist in front of everybody
   ctx.globalAlpha = 0.5;
   for (let i = 0; i < 4; i++) {
@@ -335,6 +406,7 @@ function storyRender() {
   ctx.globalAlpha = 1;
   // the night: everything dark but the lantern and what it touches
   storyDarkness(v, W);
+  storyDrawRain(v);
   // what shines: the lantern, the girl, the magic, the little lights
   ctx.globalCompositeOperation = 'lighter';
   if (!a.hidden) {
@@ -368,6 +440,29 @@ function storyRender() {
   if (S.title) storyTitle();
   if (S.hint > 0 && !S.title) storyText('ESC  skip', VIEW_W - 70, 36, 12, '#8d84a8', Math.min(1, S.hint) * 0.8);
 }
+function storyDrawRain(v) {                       // the rain: barely seen in the dark, silver where the lantern lights it
+  const a = S.theron, l = a.hidden ? null : storyLamp(), m = S.magic, light = (x, y) => {
+    let k = 0;
+    if (l) k = Math.max(k, 1 - Math.hypot(x - l.x, y - l.y) / 170);
+    if (m) k = Math.max(k, (1 - Math.hypot(x - m.x, y - (STORY.floor - 60)) / 220) * (m.flash < 0 ? clamp(m.t / 2.2, 0, 1) : Math.max(0, 1 - m.flash)));
+    return k;
+  };
+  const x0 = v.x0 - 30, x1 = v.x0 + VIEW_W / v.z + 30, y0 = v.y0 - 30, y1 = v.y0 + VIEW_H / v.z + 30;
+  const dim = new Path2D(), lit = new Path2D(), bright = new Path2D();
+  for (const r of S.rain) {
+    if (r.x < x0 || r.x > x1 || r.y < y0 || r.y > y1) continue;
+    const k = light(r.x, r.y), path = k > 0.55 ? bright : k > 0.15 ? lit : dim;
+    path.moveTo(r.x, r.y); path.lineTo(r.x - r.vx * r.len / r.vy, r.y - r.len);
+  }
+  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = `rgba(150,160,190,${0.13 + 0.3 * S.lightning})`; ctx.stroke(dim);
+  ctx.strokeStyle = 'rgba(205,200,215,0.32)'; ctx.stroke(lit);
+  ctx.strokeStyle = 'rgba(255,236,205,0.55)'; ctx.stroke(bright);
+  for (const p of S.parts) if (p.k === 'splash') {                // the little splashes, seen near the light
+    const k = light(p.x, p.y); if (k <= 0.05) continue;
+    ctx.fillStyle = `rgba(235,225,210,${0.7 * k * (p.life / p.max)})`; ctx.fillRect(p.x, p.y, 1.2, 1.2);
+  }
+}
 function storyGlow(x, y, r, col, a) {
   if (a <= 0) return;
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -387,7 +482,8 @@ function storyDarkness(v, W) {                    // a black sheet with holes of
   if (S.angel.seen) hole(S.angel.x, STORY.floor - 50, 95, 0.55);
   const m = S.magic;
   if (m) { const g = m.flash < 0 ? clamp(m.t / 2.2, 0, 1) : Math.max(0, 1 - m.flash / 2.5); hole(m.x, STORY.floor - 60, 120 + 220 * g, 0.95 * g + 0.2); hole(S.angel.x, STORY.floor - 60, 90 * g, 0.6 * g); }
-  hole(640, -200, 700, 0.12);                     // a little of the sky
+  hole(640, -200, 640, 0.08);                     // a little of the sky
+  if (S.lightning > 0) { d.fillStyle = `rgba(0,0,0,${0.55 * S.lightning})`; d.fillRect(0, 0, VIEW_W, VIEW_H); }   // lightning: the forest for a moment
   ctx.save(); ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.drawImage(storyDarkCv, 0, 0, VIEW_W, VIEW_H); ctx.restore();
 }
 function storyDrawCircle(m) {                      // on the floor: the circle of Angel's spell (an effect of the library + runes drawn here)
