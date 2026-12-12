@@ -70,6 +70,9 @@ const VFX_USE = {
   warn:       'telegraphs/attack-glint',        // an enemy is about to strike
   stun:       'status/stun-stars',              // a stunned enemy
   arrowHit:   'projectiles/arrow-impact',       // an arrow sticks in the stone
+  arrowFly:   'projectiles/arrow-flight',       // an arrow in the air (its picture, with the streaks of its speed)
+  arrowLaunch: 'wind/shock-cone',               // the arrow leaves the bow: a cone of air
+  arrowSpark: 'impacts/hit-spark',              // ...and a spark on the string
   // ALEX_VFX: the moves of Alex (js/07b-alex.js)
   alexStep:       'arcane/blink-dash_void',       // L: the streak of Shadow Step
   alexStepPuff:   'shadow/shadow-step',           // L: a puff of shadow where he was (also every jump of his ultimate)
@@ -344,6 +347,11 @@ function fxWarn(e) {                              // red star over an enemy: its
 function fxEnemySlam(e) {                         // his weapon reaches the floor
   const d = e.d;
   vfx(d.armor ? 'slam' : 'landHard', e.x + e.w / 2 + e.face * d.reachW * 0.72, e.y + e.h, { delay: d.active });
+}
+function fxArrowLaunch(e, x, y, ang) {             // the archer lets go: a cone of air in front of the bow, a spark on the string
+  const f = e.face || 1;
+  vfx('arrowLaunch', x - f * 6, y, { face: f, rot: ang || 0, scale: 1.15, alpha: 0.9 });
+  vfx('arrowSpark', x - f * 10, y, { face: f, scale: 0.7, alpha: 0.8, speed: 1.4 });
 }
 function fxArrowStick(a) {                        // an arrow sticks in the stone
   const dir = sign(a.vx) || 1;

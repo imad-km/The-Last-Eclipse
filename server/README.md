@@ -1,4 +1,4 @@
-# Alexander – multiplayer server
+# The Last Eclipse – multiplayer server
 
 One small Node.js program on one port (**9898**):
 
@@ -8,9 +8,10 @@ One small Node.js program on one port (**9898**):
 | `ws://2.25.5.142:9898/ws` | the WebSocket the game uses for the lobbies and the games |
 | `http://2.25.5.142:9898/health` | a check: shows how many rooms and players are on now |
 
-The server keeps the lobbies (rooms with a 5-letter ID, up to 4 players) and passes
-the game messages between the players of a room. The game itself runs in the
-browsers: the leader's game moves the enemies and ORIOS, the others follow it.
+The server keeps the lobbies (rooms with a 5-letter ID, up to 4 players, and the
+difficulty the leader chose: Easy, Medium or Hard) and passes the game messages between
+the players of a room. The game itself runs in the browsers: the leader's game moves the
+enemies and THE REAPER, the others follow it.
 
 ## Put it on your VPS (Ubuntu / Debian)
 

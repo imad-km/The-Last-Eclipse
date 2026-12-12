@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alexander 2D Dark Fantasy</title>
-<meta name="claude:search" content="A 2D dark fantasy action game that runs in the browser with no game engine. From a main menu with settings you choose your hero, Alexander, a horned dark knight with a glowing greatsword, or Alex, a hooded shadow swordsman who blinks between his foes: move with WASD and fight axe knights, big shield knights and Eilf the archers across a scrolling pixel-art map of purple gothic ruins and floating stone islands under a fixed blood-red moon, with a sword combo, a ground-breaking heavy strike, a shadow dash, a dark orb, a shockwave burst and an eclipse ultimate. Side-scrolling souls-like platformer with animated sprites, pixel-art effects, recorded sounds, three enemy difficulty levels, rain and mist.">
+<title>The Last Eclipse</title>
+<meta name="claude:search" content="A 2D dark fantasy action game that runs in the browser with no game engine. From a main menu with settings you choose your hero, Theron, a horned dark knight with a glowing greatsword, or Edrik, a hooded shadow swordsman who blinks between his foes: move with WASD and fight axe knights, big shield knights and Eilf the archers across a scrolling pixel-art map of purple gothic ruins and floating stone islands under a fixed blood-red moon, with a sword combo, a ground-breaking heavy strike, a shadow dash, a dark orb, a shockwave burst and an eclipse ultimate. Side-scrolling souls-like platformer with animated sprites, pixel-art effects, recorded sounds, three enemy difficulty levels, rain and mist.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="stage"><canvas id="game" width="1920" height="1080" tabindex="0" aria-label="Alexander, a 2D dark fantasy action game. Click to begin. Move with W A S D, attack with J and K, dash with L, abilities on U, I and O.">Your browser does not support the canvas element.</canvas></div>
+<div id="stage"><canvas id="game" width="1920" height="1080" tabindex="0" aria-label="The Last Eclipse, a 2D dark fantasy action game. Click to begin. Move with W A S D, attack with J and K, dash with L, abilities on U, I and O.">Your browser does not support the canvas element.</canvas></div>
 <div id="loading" role="status" aria-live="polite">
   <div class="loading-box">
     <p class="loading-title">Loading...</p>
@@ -19,7 +19,7 @@
 <!-- the main menu (js/08b-menu.js). To change its background, replace assets/menu-bg.jpg -->
 <div id="menu" hidden>
   <div class="menu-panel">
-    <h1 class="menu-title">Alexander</h1>
+    <h1 class="menu-title">The Last Eclipse</h1>
     <p class="menu-sub">Knight of the Blood Moon</p>
     <p id="menu-profile" class="menu-profile"><span class="mp-name"></span> <span class="mp-uid"></span> <button type="button" class="menu-chip">Change</button></p>
     <nav id="menu-main" class="menu-list" aria-label="Main menu">
@@ -41,13 +41,14 @@
         <button type="button" id="set-music" class="menu-chip" aria-labelledby="lbl-music set-music" aria-pressed="true">On</button>
       </div>
       <div class="menu-row">
-        <span id="lbl-diff">Enemies</span>
+        <span id="lbl-diff">Difficulty</span>
         <span class="menu-seg" role="group" aria-labelledby="lbl-diff">
           <button type="button" class="menu-chip" data-diff="easy" aria-pressed="false">Easy</button>
           <button type="button" class="menu-chip" data-diff="medium" aria-pressed="true">Medium</button>
           <button type="button" class="menu-chip" data-diff="hard" aria-pressed="false">Hard</button>
         </span>
       </div>
+      <p id="menu-diff-note" class="menu-diff-note"></p>
       <button type="button" data-act="back">Back</button>
     </div>
     <p class="menu-hint">W S or the arrow keys to choose, Enter to select</p>
@@ -107,6 +108,12 @@
       <span id="lobby-hero-name"></span>
       <button type="button" id="hero-next" class="menu-chip" aria-label="Next hero">&#9654;</button>
     </p>
+    <p class="lobby-hero lobby-diff">Difficulty
+      <button type="button" id="diff-prev" class="menu-chip" aria-label="Easier">&#9664;</button>
+      <span id="lobby-diff-name"></span>
+      <button type="button" id="diff-next" class="menu-chip" aria-label="Harder">&#9654;</button>
+    </p>
+    <p id="lobby-diff-note" class="lobby-diff-note"></p>
     <p id="lobby-note" class="net-note" role="status" aria-live="polite"></p>
     <div class="net-actions">
       <button type="button" id="lobby-leave" class="select-btn">Leave</button>

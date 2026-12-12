@@ -1,4 +1,4 @@
-# Alexander
+# The Last Eclipse
 
 A 2D dark fantasy action game for the browser. No game engine and no libraries:
 only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the sound).
@@ -6,14 +6,14 @@ only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the s
 ## How to run
 
 Open `index.html` in a browser (double click). The main menu appears: choose
-Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight: a black loading
+Singleplayer, then your hero on the hero screen (Theron or Edrik), then Fight: a black loading
 screen, the map fades in, and a beam of light brings your hero down (`js/08e-intro.js`, times in `INTRO`).
-Settings has the music switch and the enemy difficulty. The first time, the game asks your
+Settings has the music switch and the difficulty (Easy, Medium, Hard). The first time, the game asks your
 name and gives you a player ID (Change in the menu). Multiplayer opens Host and Join (see "Multiplayer").
 
 ## The two heroes
 
-| Key | Alexander, Knight of the Blood Moon | Alex, Blade of the Violet Night |
+| Key | Theron, Knight of the Blood Moon | Edrik, Blade of the Violet Night |
 | --- | --- | --- |
 | J | sword combo (3 hits) | three quick cuts; in the air a spinning cut |
 | K | heavy slam, plunge in the air | Rift Cleave: a rift runs along the ground and throws enemies up; plunge in the air |
@@ -21,9 +21,9 @@ name and gives you a player ID (Change in the menu). Multiplayer opens Host and 
 | U | Shadow Orb (25) | Phantom Lance (20): pierces everybody and MARKS them; his next blade hit bursts the mark |
 | I | Umbral Burst (40) | Mirror Guard (35): catch a blow or an arrow, take no damage, get energy back and answer with a wide cut |
 | O | Eclipse | Night Reaper: appears behind every enemy near him, one cut each, then one blow on all of them |
-| X | "Ohhh...." | "Hmm...." |
 
-Alex has 90 health (Alexander 100) and runs faster. All his numbers are in `js/05b-heroes.js`.
+Edrik has 90 health (Theron 100) and runs faster. All his numbers are in `js/05b-heroes.js`.
+(In the code and the folders they keep their first names: `alexander` = Theron, `alex` = Edrik.)
 Keep the folders together: the game loads its files from `css/`, `js/` and `assets/`.
 
 ## Controls
@@ -39,7 +39,6 @@ Keep the folders together: the game loads its files from `css/`, `js/` and `asse
 | U | ability 1 (Shadow Orb / Phantom Lance) |
 | I | ability 2 (Umbral Burst / Mirror Guard) |
 | O | the ultimate (Eclipse / Night Reaper), needs a full energy bar |
-| X | a 2-second scene: the view zooms on Alexander and he says "Ohhh...." |
 | P / M / R / H | pause, mute, restart, show or hide the controls |
 | Q (while paused) | back to the main menu |
 | G | developer view: shows the floor, the ledges and the hit boxes |
@@ -59,11 +58,11 @@ js/05b-heroes.js      the two heroes: their numbers, animations, move names (HER
 js/06-effects.js      particles, sword trails, rain
 js/06a-vfx-data.js    the list of all 353 effect pictures (size, frames, speed)
 js/06b-vfx.js         plays the pixel-art effects: which one, at which moment
-js/07-actors.js       Alexander and the enemies (the game rules)
+js/07-actors.js       Theron and the enemies (the game rules)
 js/07c-boss.js        THE REAPER, the boss at the bottom of the abyss: his arrival, his moves, his effects, his health bar
 js/07d-fall.js        the fall: the ground of the cave breaks and the hero falls into THE REAPER's hall
 js/07e-reaper.js      THE REAPER's attacks: sword, blood swing, Dark Slash, blood spikes, Blood Harvest; his death
-js/07b-alex.js        the moves of Alex (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
+js/07b-alex.js        the moves of Edrik (Shadow Step, Rift Cleave, Phantom Lance, Mirror Guard, Night Reaper)
 js/08-draw.js         draws the world and the characters
 js/08d-hud.js         the HUD: portrait, health, energy, the four ability slots (pixel art)
 js/08b-menu.js        the main menu and its settings
@@ -78,8 +77,8 @@ assets/map/abyss.png            the abyss he falls through (not a map: only seen
 assets/map/lair.png             the third map: the hall of THE REAPER, at the bottom of the abyss
 assets/map/source/              the map pictures as you made them
 assets/menu-bg.jpg              the picture behind the main menu
-assets/sprites/alexander/       one PNG strip per animation of Alexander
-assets/sprites/alex/            one PNG strip per animation of Alex, cut from his sheet (source-sheet.webp)
+assets/sprites/alexander/       one PNG strip per animation of Theron
+assets/sprites/alex/            one PNG strip per animation of Edrik, cut from his sheet (source-sheet.webp)
 assets/sprites/axe-knight/      the normal enemy (red knight with the axe)
 assets/sprites/shield-knight/   the big armored enemy (blue knight with the shield)
 assets/sprites/archer/          Eilf, the enemy archer
@@ -88,7 +87,7 @@ assets/sprites/_original/       the character strips as they were before tools/f
 tools/fix_sprites.py            repairs AI-made animation frames (see "AI frames" below)
 assets/vfx/                     353 pixel-art effects (PVFX Foundry, CC0), one folder per family
 assets/sounds/                  recorded sounds (dash, sword, U, I, K, X, damage, enemy death, background, menu music)
-assets/sounds/alex/             the recorded sounds of Alex: README.txt says which Pixabay sound goes in which file
+assets/sounds/alex/             the recorded sounds of Edrik: README.txt says which Pixabay sound goes in which file
 assets/sounds/orios/            the recorded sounds of ORIOS (optional, see its README.txt)
 assets/sounds/fall/             the recorded sounds of the fall (optional, see its README.txt)
 assets/sprites/reaper/          THE REAPER's animations; source/ = your six AI sheets they are cut from
@@ -109,13 +108,13 @@ assets/fonts/                   the two game fonts and their licenses
 - **Game feel**: `js/01-settings.js` (run speed, jump, dash, damage, energy costs).
 - **Map**: the map is two pictures side by side. Each one was cut into a far part
   (`sky.png`: it never moves) and a near part (`map1.png`, `map2.png`: they move with
-  Alexander). `MAP` in `js/03-level.js` says where the pictures sit, where the solid
+  Theron). `MAP` in `js/03-level.js` says where the pictures sit, where the solid
   stone is (`floors`) and where the thin ledges are (`platforms`). Between the floors
   there are pits: falling costs `pitDamage` health (`js/01-settings.js`) and puts
-  Alexander back on the last safe stone. Press G in the game to see all of it over
-  the picture. Only Alexander can stand on a thin ledge; enemies stay on the floors.
+  Theron back on the last safe stone. Press G in the game to see all of it over
+  the picture. Only Theron can stand on a thin ledge; enemies stay on the floors.
 - **The second map (the cave)**: walk to the right end of the terrace with the brazier
-  (small arrows show the way) and the screen goes dark, then Alexander is in the cave.
+  (small arrows show the way) and the screen goes dark, then Theron is in the cave.
   The cave has no enemies and no exit, so there is no way back, and the background
   music stops there (pause, mute or the settings cannot start it again). R or the
   main menu start a new game in the ruins, with music. All of it is in
@@ -127,11 +126,11 @@ assets/fonts/                   the two game fonts and their licenses
   dark moment lasts. Press G to see the exit as a green line.
 - **Heroes**: `HEROES` in `js/05b-heroes.js`. `cfg` replaces numbers of `CFG` for that hero
   (health, speed, costs, damage), `light` / `heavy` / `plunge` are his J and K, `kit` holds the
-  numbers of Alex's own moves, `moves` the names shown on the hero screen, the HUD and the H panel,
-  `stats` the bars on the hero screen. What Alex's moves do is in `js/07b-alex.js`.
-- **Alex's animations**: `ALEX_SPRITES` in `js/05b-heroes.js` (frames, speed). `ALEX_SCALE` is his size.
-- **Alex's effects**: the `alex...` lines of `VFX_USE` in `js/06b-vfx.js`.
-- **Alex's sounds**: put the files in `assets/sounds/alex/` with the names of its `README.txt`
+  numbers of Edrik's own moves, `moves` the names shown on the hero screen, the HUD and the H panel,
+  `stats` the bars on the hero screen. What Edrik's moves do is in `js/07b-alex.js`.
+- **Edrik's animations**: `ALEX_SPRITES` in `js/05b-heroes.js` (frames, speed). `ALEX_SCALE` is his size.
+- **Edrik's effects**: the `alex...` lines of `VFX_USE` in `js/06b-vfx.js`.
+- **Edrik's sounds**: put the files in `assets/sounds/alex/` with the names of its `README.txt`
   (the list is `HERO_FILES` in `js/02-audio.js`). A missing file is fine: the usual sound plays.
 - **Hero screen**: the box `#select` in `index.html`, its look in `css/style.css`, what it does in
   `js/08c-select.js` (`SELECT_SHOW` = the moves each hero shows on his card).
@@ -152,22 +151,25 @@ assets/fonts/                   the two game fonts and their licenses
   `HUD_STYLE = 'classic'` brings back the first HUD.
 - **The fall** (`js/07d-fall.js`, numbers in `FALL`): in the cave, walk to the middle (`FALL.x`).
   The cave shakes, glowing cracks run along the stone, the hero looks around ("?!"), and the floor
-  breaks open under him. He cries "Aaaaaa" and his sword (Alex: both swords) flies out of his hands.
+  breaks open under him. He cries "Aaaaaa" and his sword (Edrik: both swords) flies out of his hands.
   The view follows him down the abyss (`assets/map/abyss.png`): wind lines, stones and sparks rush
   past, his sword tumbles beside him. He crashes into THE REAPER's hall (`assets/map/lair.png`, the map
   `LAIR` in `js/03-level.js`): the earth shakes, dust, a shockwave, a crater with cracks. His sword
   lands next to him; he lies there dizzy, gets up and takes it again. The keys and the HUD come back,
   and two seconds later THE REAPER comes. His fall animations were cut from your two sheets by
-  `tools/fall_cut.py`, which also repairs what the AI got wrong: Alexander's dark background is
+  `tools/fall_cut.py`, which also repairs what the AI got wrong: Theron's dark background is
   taken away; the frames are lined up (in the air on the middle of his body, on the ground on his
   feet, and on the sword lying on the ground, so it does not move while he gets up); the same light
-  in every frame; and the bad frames are left out (Alex: the sword that comes back for one frame
+  in every frame; and the bad frames are left out (Edrik: the sword that comes back for one frame
   in the air, the green face, the frame where he lies the other way round, the swords on the ground
   that jump from place to place, the frame where both swords are gone). Where the AI let the
   swords appear from nowhere, the game draws them falling and lying on the stone until his hand
-  takes them (`FALL_SWORDS`). The sounds are made by code until you put files in
-  `assets/sounds/fall/` and the cries in `assets/sounds/scream_fall.mp3` and
-  `assets/sounds/alex/voice_fall.mp3` (see `assets/sounds/fall/README.txt`).
+  takes them (`FALL_SWORDS`). The hero's cry "Aaaaa" when the ground breaks is your recording
+  (`assets/sounds/scream_fall.mp3`; Edrik has the same cry a little higher,
+  `assets/sounds/alex/voice_fall.mp3`), and the crash into the hall is your impact sound
+  (`assets/sounds/fall/impact.mp3`, cut so the hit lands when he does). The other fall sounds are
+  made by code until you put files in `assets/sounds/fall/` (see its README.txt). Your original
+  files are kept in `assets/sounds/source/`.
 - **THE REAPER, the boss at the bottom of the abyss** (`js/07c-boss.js`; it replaced the ghost ORIOS,
   whose pictures are still in `assets/sprites/orios/`): two seconds after the hero gets up from
   his fall, the hall shakes and starts to bleed. Blood seeps from the stone, a geyser of blood
@@ -180,14 +182,19 @@ assets/fonts/                   the two game fonts and their licenses
   - **Dark Slash** (`slash`): a crescent of blood flies at you along the floor. Jump over it or dash through.
   - **Blood spikes** (`spikes`): his fist hits the floor, red cracks run toward you, then spikes of blood
     burst out one after the other. Move away or jump.
-  - **Blood Harvest** (`ult`, his ultimate, the first one after 12 s of fight, then every 24 s): a red
+  - **Blood Harvest** (`ult`, his ultimate; on Medium the first one after 12 s of fight, then every 24 s): a red
     circle fills on the floor while the blood flows into him, then everything inside it erupts.
     Get out of the circle, or be in the air when it erupts.
-  Dashing through any blow is a perfect dodge (energy), and Alex's Mirror Guard catches them. Damage
-  follows the difficulty. In multiplayer he goes for the nearest player, and every player sees the
+  Dashing through any blow is a perfect dodge (energy), and Edrik's Mirror Guard catches them. Damage
+  follows the difficulty (see **Difficulty** below: on Hard he chains attacks, throws two crescents,
+  his spikes run both ways, and his servants rise with him). In multiplayer he goes for the nearest player, and every player sees the
   same attacks; the leader's game decides who is hit.
-  **He can die** (`BOSS.canDie`): blood bursts out of him, "THE REAPER HAS FALLEN" appears, his music
-  fades and he sinks back into his pool of blood. If you die after that, he stays dead.
+  **His death** (`BOSS.canDie`, `ENDING` in `js/07e-reaper.js`): he falls to his knees, then on his
+  face, and his blood rises and takes him away (your 20-picture sheet, `assets/sprites/reaper/death.png`,
+  cut from `source/death-sheet.png`). The earth shakes for 3 seconds, his music fades, his servants
+  fall with him. Then the screen goes white, and the white gives way to the last screen:
+  **THE END !** written in blood, "THE REAPER HAS FALLEN". Enter, Space or a click goes back to the
+  main menu (in multiplayer you leave the room). Every player sees it.
   His numbers (health, size, speed, how often he laughs, how much he bleeds: `BOSS.blood`) are in `BOSS`.
   **His blood** (`BLOOD` in the same file): it always drips from his blade and his rags and
   makes pools on the floor that spread and dry away; red embers rise from him, veins of blood
@@ -214,10 +221,10 @@ assets/fonts/                   the two game fonts and their licenses
   silence before them). He uses them one after the other. The laugh animation is stretched so it
   lasts exactly as long as the sound that plays with it: `BOSS.laughs` in `js/07c-boss.js` (sound name
   and length).
-- **"Ohhh...." after his entrance**: when his name fades, the view goes to your hero by itself (like
-  pressing X): the box says "Ohhh...." and the voice plays, then the fight begins and the keys work
-  again. The words and the sound are `BOSS.react`. Alexander's voice is `sound_X.mp3`; Alex uses
-  `assets/sounds/alex/voice_ohh.mp3` if you add one, otherwise a code-made voice (never Alexander's).
+- **"Ohhh...." after his entrance**: when his name fades, the view goes to your hero by itself (a short
+  scene): the box says "Ohhh...." and the voice plays, then the fight begins and the keys work
+  again. The words and the sound are `BOSS.react`. Theron's voice is `sound_X.mp3`; Edrik has
+  `assets/sounds/alex/voice_ohh.mp3` (the same voice made higher, so it is his own). Replace them with your own recording whenever you want.
 - **The ruins must be cleared**: in the first map a killed enemy stays dead (also after you die or
   respawn), and the way to the cave stays sealed (red runes) until every enemy is dead. A skull counter
   under the HUD shows how many are left; near the sealed way a box says so. When the last one falls,
@@ -235,15 +242,30 @@ assets/fonts/                   the two game fonts and their licenses
   how the new pictures go back into the game.
 - **Main menu**: the words are in `index.html` (`#menu`, with `#menu-multi` for Host / Join), the look in `css/style.css`,
   what each line does in `js/08b-menu.js`. Background: replace `assets/menu-bg.jpg`.
-- **The X scene**: `EMOTE` in `js/01-settings.js` (how long, how close the view goes,
+- **The "Ohhh...." scene** (after THE REAPER's entrance; the X key that played it for testing is gone): `EMOTE` in `js/01-settings.js` (how long, how close the view goes,
   the words). The pose is `assets/sprites/alexander/emote.png`, the voice is
   `sound_X.mp3` (the `emote` line in `FILES`, `js/02-audio.js`). While it plays the
-  enemies wait and nothing can hurt Alexander.
+  enemies wait and nothing can hurt Theron.
 - **Menu music**: `MENU_MUSIC` in `js/02-audio.js`. If that file is missing, the menu
   plays the game's background sound. Browsers only start sound after the first
   click or key on the page.
-- **Difficulty**: the `DIFFICULTY` table in `js/01-settings.js` (enemy health, damage
-  and speed for easy, medium and hard).
+- **Difficulty**: the `DIFFICULTY` table in `js/01-settings.js`. Alone you choose it in Settings;
+  in multiplayer the leader chooses it in the lobby (everybody sees it there).
+  - **Easy**: enemies have 70% health, do 55% damage, are slower, wait longer between attacks and
+    see less far. THE REAPER has 70% health, does 60% damage, thinks slower, attacks less often,
+    never chains attacks, does not know the blood swing, his warnings last longer, his first Blood
+    Harvest comes after 22 s (then every 34 s) and is smaller.
+  - **Medium**: the game as it is meant to be.
+  - **Hard**: enemies have 140% health, do 145% damage, are faster, attack again sooner and see
+    farther; archers shoot two arrows at once. THE REAPER has 145% health, does 130% damage,
+    walks faster, attacks almost every time, often chains a second attack at once, throws a second
+    crescent (high: do not jump into it), sends his spikes both ways, his Blood Harvest is bigger and
+    comes after 7 s (then every 16 s). When the fight begins, 3 of his servants rise out of the blood
+    (2 axe knights and an archer; in multiplayer a shield knight too: 4). They always see you and
+    do not come back once dead.
+- **The archer's arrows**: when Eilf lets go, a cone of air bursts in front of the bow and a spark
+  flashes on the string (`arrowLaunch`, `arrowSpark` in `VFX_USE`); the arrow itself is the arrow of the
+  effects library, with the streaks of its speed (`arrowFly`).
 - **Animations**: every strip in `assets/sprites/alexander/` is a row of equal-size
   frames, facing right, feet 12 pixels above the bottom edge. The number of frames
   and the speed of each animation are in `js/05-sprites.js`.
@@ -276,7 +298,8 @@ everybody just opens `http://2.25.5.142:9898/`.
 - **Your profile**: the first time, the game asks your name and gives you a random player
   ID (`AX-` and 5 letters). Both are remembered in the browser; "Change" in the menu.
 - **Host**: makes a room. The lobby shows the room ID (Copy button), every player with
-  his hero, name, ID and status, and your hero (◀ ▶ to change it). Only the leader starts,
+  his hero, name, ID and status, your hero (◀ ▶ to change it) and the **difficulty**: the leader
+  changes it with ◀ ▶ (Easy, Medium, Hard), the others see it change. Only the leader starts,
   when everybody else is ready (he can also start alone).
 - **Join**: type the room ID of your friend. A progress bar shows Connecting and Joining,
   then the lobby, or why not (no such room, room full, game already started). You can

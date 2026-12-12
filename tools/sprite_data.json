@@ -458,9 +458,9 @@
    "frames": 9,
    "fps": 16,
    "loop": true,
-   "w": 342,
+   "w": 344,
    "h": 222,
-   "ax": 171,
+   "ax": 172,
    "ay": 14,
    "pingpong": false
   },
@@ -573,6 +573,16 @@
    "h": 289,
    "ax": 218,
    "ay": 81
+  },
+  "death": {
+   "frames": 20,
+   "fps": 8,
+   "loop": false,
+   "pingpong": false,
+   "w": 552,
+   "h": 269,
+   "ax": 276,
+   "ay": 56
   }
  },
  "fx": {

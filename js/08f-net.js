@@ -152,7 +152,7 @@ async function netHost() {                        // Host: a new room
   try { await netConnect(); } catch (e) { waitShow('Connection failed', 1, e.message); setTimeout(() => { if (G.mode === 'net' && !netWait.hidden) netBackToMenu(); }, 2600); return; }
   waitShow('Creating your room...', 0.8, '');
   NET.onMsg = m => { if (m.t === 'lobby') { NET.onMsg = null; waitShow('Room ready', 1, ''); } };
-  netSendRaw({ t: 'host', hero: NET.hero || SETTINGS.hero || 'alexander' });
+  netSendRaw({ t: 'host', hero: NET.hero || SETTINGS.hero || 'alexander', diff: SETTINGS.difficulty });
 }
 function netJoinPage() {
   if (!profileOk()) { showProfile(); return; }
@@ -206,6 +206,7 @@ function lobbyShow() {                            // draws the table of the lobb
     NET.hero = me ? me.hero : NET.hero;
     lobbyHero.textContent = HEROES[NET.hero] ? HEROES[NET.hero].name : NET.hero;
     const amLeader = L.leader === NET.id;
+    lobbyDiffShow(L, amLeader);
     const others = L.players.filter(p => !p.leader), notReady = others.filter(p => !p.ready);
     if (amLeader) {
       lobbyMain.textContent = 'Start game';
@@ -223,6 +224,21 @@ function lobbyShow() {                            // draws the table of the lobb
   NET.lobbyShown = true;
 }
 function lobbyEl() { return netLobby; }
+const DIFF_ORDER = ['easy', 'medium', 'hard'];
+function lobbyDiffShow(L, amLeader) {            // the difficulty: the leader changes it, the others see it
+  const d = DIFFICULTY[L.diff] ? L.diff : 'medium';
+  document.getElementById('lobby-diff-name').textContent = DIFFICULTY[d].label;
+  document.getElementById('lobby-diff-name').className = 'diff-' + d;
+  for (const id of ['diff-prev', 'diff-next']) { const b = document.getElementById(id); b.hidden = !amLeader; }
+  document.getElementById('lobby-diff-note').textContent = DIFFICULTY[d].note + (amLeader ? '' : '  (the leader chooses)');
+}
+function lobbyDiffStep(dir) {
+  const L = NET.lobby; if (!L || L.leader !== NET.id) return;
+  const i = Math.max(0, DIFF_ORDER.indexOf(L.diff || 'medium')), n = DIFF_ORDER[clamp(i + dir, 0, DIFF_ORDER.length - 1)];
+  if (n === L.diff) return;
+  SETTINGS.difficulty = n; saveSettings();       // also the difficulty of your games alone
+  netSendRaw({ t: 'diff', diff: n });
+}
 function lobbyHeroStep(dir) {
   const ids = SELECT_ORDER, i = Math.max(0, ids.indexOf(NET.hero));
   NET.hero = ids[(i + dir + ids.length) % ids.length];
@@ -243,12 +259,14 @@ document.getElementById('wait-cancel').addEventListener('click', () => { NET.onM
 document.getElementById('lobby-leave').addEventListener('click', lobbyLeave);
 document.getElementById('hero-prev').addEventListener('click', () => lobbyHeroStep(-1));
 document.getElementById('hero-next').addEventListener('click', () => lobbyHeroStep(1));
+document.getElementById('diff-prev').addEventListener('click', () => lobbyDiffStep(-1));
+document.getElementById('diff-next').addEventListener('click', () => lobbyDiffStep(1));
 document.getElementById('lobby-copy').addEventListener('click', () => {
   const t = NET.code; try { navigator.clipboard.writeText(t).then(() => lobbySay('Room ID copied: ' + t)); } catch (e) { lobbySay('Room ID: ' + t); }
 });
 lobbyMain.addEventListener('click', () => {
   const L = NET.lobby; if (!L) return;
-  if (L.leader === NET.id) netSendRaw({ t: 'start', diff: SETTINGS.difficulty });
+  if (L.leader === NET.id) netSendRaw({ t: 'start' });   // the difficulty of the room (chosen above) goes with it
   else { const me = lobbyMe(); netSendRaw({ t: 'ready', on: !(me && me.ready) }); }
 });
 joinCode.addEventListener('input', () => { const v = joinCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (v !== joinCode.value) joinCode.value = v; joinErr.textContent = ''; });
@@ -442,7 +460,7 @@ function netApplyWorld(d) {
     if (state !== e.state && !dead) {             // he starts something: the same sound and effect as at the leader
       const ex = x + e.w / 2, pan = panOf(ex);
       if (state === 'windup') { if (e.d.ranged) Sfx.bowDraw(pan); else Sfx.growl(pan, e.d.armor); fxWarn(e); }
-      else if (state === 'attack') { if (e.d.ranged) Sfx.bow(pan); else { Sfx.enemySwing(pan, e.d.armor); fxEnemySlam(e); } }
+      else if (state === 'attack') { if (e.d.ranged) { Sfx.bow(pan); fxArrowLaunch(e, ex + face * 24, y + e.h * 0.4, 0); } else { Sfx.enemySwing(pan, e.d.armor); fxEnemySlam(e); } }
       else if (state === 'stun' && stunT >= 0.35) fxStun(e);
       e.state = state; e.t = 0;
     }
@@ -501,7 +519,7 @@ function netBossTick(e, dt) {
   if (e.dead) { bossDeadTick(e, dt); return; }
   e.flash = Math.max(0, e.flash - dt); e.showHp = Math.max(0, e.showHp - dt);
   if (REAPER_MOVES[e.state]) bossAttackTick(e, dt);   // his attacks: the same effects here, the leader decides the blows
-  if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - BOSS.hp * 0.25 * dt); else e.hpGhost = e.hp;
+  if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - e.maxHp * 0.25 * dt); else e.hpGhost = e.hp;
   if (e.scare > 0) { e.scare -= dt; if (e.scare > 0.42 || (e.scare < 0.3 && e.scare > 0.24)) G.flash = Math.max(G.flash, 0.22); }
   if (e.state === 'dash') bossDashBlood(e, dt);
   if (e.state === 'dash' || e.state === 'jumpAir') {

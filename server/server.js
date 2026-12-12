@@ -1,6 +1,6 @@
 'use strict';
 // ---------------------------------------------------------------------
-// ALEXANDER - multiplayer server
+// THE LAST ECLIPSE - multiplayer server
 //   One program, one port (9898 by default):
 //     http://<your-vps>:9898/      the game itself (the files in ./public)
 //     ws://<your-vps>:9898/ws      the WebSocket the game talks to
@@ -19,6 +19,7 @@ const PORT = parseInt(process.env.PORT || '9898', 10);
 const PUBLIC = path.resolve(process.env.PUBLIC_DIR || path.join(__dirname, 'public'));
 const MAX_PLAYERS = 4;                 // players in one room
 const HEROES = ['alexander', 'alex'];
+const DIFFS = ['easy', 'medium', 'hard'];       // how hard the game is (the leader chooses in the lobby)
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0 / O / 1 / I: easy to read and type
 const MAX_MSG = 64 * 1024;             // bytes
 const MAX_RATE = 240;                  // messages per second per player (a game sends about 40)
@@ -82,7 +83,7 @@ function playerInfo(c, room, to) {               // the player ID is only sent t
   return o;
 }
 function lobbyMsg(room, c) {
-  return { t: 'lobby', code: room.code, leader: room.leader, you: c.id, started: room.started, max: MAX_PLAYERS,
+  return { t: 'lobby', code: room.code, leader: room.leader, you: c.id, started: room.started, max: MAX_PLAYERS, diff: room.diff,
     players: [...room.players.values()].sort((a, b) => a.slot - b.slot).map(p => playerInfo(p, room, c)) };
 }
 function sendLobby(room) { for (const p of room.players.values()) send(p, lobbyMsg(room, p)); }
@@ -113,7 +114,7 @@ function onMessage(c, msg) {
     case 'ping': send(c, { t: 'pong', n: msg.n }); return;
     case 'host': {                                // a new room, you are its leader
       if (c.room) leaveRoom(c);
-      const room = { code: newCode(), leader: c.id, players: new Map(), started: false, made: Date.now() };
+      const room = { code: newCode(), leader: c.id, players: new Map(), started: false, made: Date.now(), diff: DIFFS.includes(msg.diff) ? msg.diff : 'medium' };
       rooms.set(room.code, room);
       c.room = room; c.slot = 0; c.ready = false; c.hero = HEROES.includes(msg.hero) ? msg.hero : 'alexander';
       room.players.set(c.id, c);
@@ -138,6 +139,10 @@ function onMessage(c, msg) {
       if (!c.room || c.room.started || !HEROES.includes(msg.hero)) return;
       c.hero = msg.hero; sendLobby(c.room); return;
     }
+    case 'diff': {                                // the leader chooses how hard the game is (everybody sees it in the lobby)
+      if (!c.room || c.room.started || c.room.leader !== c.id || !DIFFS.includes(msg.diff)) return;
+      c.room.diff = msg.diff; sendLobby(c.room); return;
+    }
     case 'ready': {                               // only the players who are not the leader say "ready"
       if (!c.room || c.room.started || c.room.leader === c.id) return;
       c.ready = !!msg.on; sendLobby(c.room); return;
@@ -150,8 +155,8 @@ function onMessage(c, msg) {
       if (waiting.length) return send(c, { t: 'err', why: 'start', msg: 'Waiting for ' + waiting.map(p => p.name).join(', ') + ' to be ready.' });
       room.started = true;
       const list = [...room.players.values()].sort((a, b) => a.slot - b.slot);
-      for (const p of room.players.values()) send(p, { t: 'start', code: room.code, leader: room.leader, you: p.id, players: list.map(q => playerInfo(q, room, p)), diff: clean(msg.diff, 8) || 'medium' });
-      log(`room ${room.code} started with ${players.length} player(s)`);
+      for (const p of room.players.values()) send(p, { t: 'start', code: room.code, leader: room.leader, you: p.id, players: list.map(q => playerInfo(q, room, p)), diff: room.diff });
+      log(`room ${room.code} started with ${list.length} player(s), ${room.diff}`);
       return;
     }
     case 'leave': leaveRoom(c); send(c, { t: 'left' }); return;
@@ -191,7 +196,7 @@ setInterval(() => {                               // a player whose connection d
 }, 15000);
 
 server.listen(PORT, '0.0.0.0', () => {
-  log(`Alexander server on port ${PORT}`);
+  log(`The Last Eclipse server on port ${PORT}`);
   log(`  the game:      http://<this-server>:${PORT}/`);
   log(`  the websocket: ws://<this-server>:${PORT}/ws`);
   if (!fs.existsSync(path.join(PUBLIC, 'index.html'))) log(`  (no game in ${PUBLIC}: only the websocket works)`);

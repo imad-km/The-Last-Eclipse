@@ -125,7 +125,6 @@ function startEmote(line) {                       // X: a short scene. The view 
 function tryActions(move, allowJump) {
   const p = player;
   if (buf.dash > 0 && tryDash(move)) return true;
-  if (buf.emote > 0) { buf.emote = 0; if (startEmote()) return true; }
   if (buf.ult > 0) { buf.ult = 0; if (startUlt()) return true; }
   if (buf.a2 > 0) { buf.a2 = 0; if (startCast2(move)) return true; }
   if (buf.a1 > 0) { buf.a1 = 0; if (startCast1(move)) return true; }
@@ -270,7 +269,7 @@ function restartGame() {
   player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;
   resetPlayer(true); spawnEnemies();
   shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear(); alexClear();
-  G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0; G.banner = null; G.sealMsg = 0;
+  G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0; G.banner = null; G.sealMsg = 0; G.ending = null;
   G.slain = {}; G.opened = {};                    // a new game: every enemy is back
   spawnEnemies();
   netPlace();                                     // multiplayer: next to the others (js/08f-net.js)
@@ -578,7 +577,12 @@ function fireArrow(e, t) {                        // the archer shoots at where 
   const d = e.d, ox = e.x + e.w / 2 + e.face * 24, oy = e.y + e.h * 0.4;
   const dx = Math.max(40, (t.x + t.w / 2 - ox) * e.face);         // never backwards
   const ang = clamp(Math.atan2(t.y + t.h / 2 - oy, dx), -0.75, 0.75);
-  arrows.push({ x: ox, y: oy, vx: Math.cos(ang) * d.arrowSpeed * e.face, vy: Math.sin(ang) * d.arrowSpeed, dmg: Math.round(d.dmg * diff().dmg), life: 2.4, perfect: false });
+  const n = diff().volley || 1;                   // Hard: two arrows, a little apart
+  for (let i = 0; i < n; i++) {
+    const a = clamp(ang + (n > 1 ? (i - (n - 1) / 2) * 0.13 : 0), -0.85, 0.85);
+    arrows.push({ x: ox, y: oy, vx: Math.cos(a) * d.arrowSpeed * e.face, vy: Math.sin(a) * d.arrowSpeed, dmg: Math.round(d.dmg * diff().dmg), life: 2.4, perfect: false });
+  }
+  fxArrowLaunch(e, ox, oy, ang);                  // the arrow leaves the bow: a burst of air (js/06b-vfx.js)
   Sfx.bow(panOf(ox));
 }
 function updateArrows(dt) {
@@ -611,7 +615,7 @@ function updateEnemy(e, dt) {
     e.deadT += dt; e.flash = Math.max(0, e.flash - dt);
     if (!e.poofed && e.deadT > d.deathTime + 0.3) { e.poofed = true; fxSoul(e); }   // the body fades: a puff, and his soul rises
     if (e.deadT < 3) { e.vx = approach(e.vx, 0, 900 * dt); e.vy = Math.min(e.vy + CFG.gravity * dt, CFG.maxFall); moveEntity(e, dt); }   // the body still falls to the ground
-    if (!MAP.clear && e.deadT > 14 && Math.abs(pcx() - e.spawnX) > 380 && p.state !== 'dead') {   // they rise again when you walk away (not on a map to clear)
+    if (!MAP.clear && !e.add && e.deadT > 14 && Math.abs(pcx() - e.spawnX) > 380 && p.state !== 'dead') {   // they rise again when you walk away (not on a map to clear)
       resetEnemy(e); e.born = 0.7;
       if (!fxRise(e)) for (let i = 0; i < 14; i++) addPart({ k: 'dust', x: e.spawnX + rand(-16, 16), y: e.spawnY - rand(0, e.h), vx: rand(-40, 40), vy: -rand(10, 60), g: -20, life: rand(0.4, 0.8), max: 0.8, r: rand(6, 12), color: '70,45,105' });
     }
@@ -621,7 +625,7 @@ function updateEnemy(e, dt) {
   e.turnCd = Math.max(0, e.turnCd - dt); e.showHp = Math.max(0, e.showHp - dt); e.born = Math.max(0, e.born - dt); e.fleeCd = Math.max(0, e.fleeCd - dt);
   e.t += dt;
   const ex = e.x + e.w / 2, dx = p.x + p.w / 2 - ex, adx = Math.abs(dx), dy = p.y + p.h - (e.y + e.h);
-  const sees = p.state !== 'dead' && adx < d.sight && Math.abs(dy) < (d.ranged ? 230 : 150);
+  const sees = p.state !== 'dead' && adx < (e.add ? 3000 : d.sight * diff().sight) && Math.abs(dy) < (d.ranged ? 230 : 150);   // THE REAPER's servants always see you
   switch (e.state) {
     case 'patrol': {
       const blocked = !canAdvance(e, e.face), far = Math.abs(ex - e.homeX) > e.roam && sign(ex - e.homeX) === e.face;
@@ -679,7 +683,7 @@ function updateEnemy(e, dt) {
           else if (p.state === 'dash' && !e.perfect) { e.perfect = true; perfectDodge(); }
         }
       }
-      if (e.t >= d.active + d.recover) { e.state = 'chase'; e.t = 0; e.lost = 0; e.atkCd = d.cooldown; }
+      if (e.t >= d.active + d.recover) { e.state = 'chase'; e.t = 0; e.lost = 0; e.atkCd = d.cooldown * diff().cool; }
       break;
     }
     case 'stun': {

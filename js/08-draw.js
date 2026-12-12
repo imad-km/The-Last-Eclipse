@@ -419,7 +419,7 @@ function drawHelpPanel() {                        // the H panel and "sound off"
   ctx.textAlign = 'right';
   if (ha > 0.01) {
     const mv = HERO.moves;                       // the moves of the hero you play (js/05b-heroes.js)
-    const rows = [['A  D', 'move'], ['W', 'jump'], ['S', 'drop down, fall faster'], ['J', mv.j], ['K', mv.k], ['L', mv.l], ['U', mv.u], ['I', mv.i], ['O', mv.o + ', needs a full bar'], ['X', HERO.emoteText || EMOTE.text], ['P  M  R  H', 'pause, mute, restart, hide this']];
+    const rows = [['A  D', 'move'], ['W', 'jump'], ['S', 'drop down, fall faster'], ['J', mv.j], ['K', mv.k], ['L', mv.l], ['U', mv.u], ['I', mv.i], ['O', mv.o + ', needs a full bar'], ['P  M  R  H', 'pause, mute, restart, hide this']];
     const px = VIEW_W - 336, py = 22, lh = 19;
     ctx.globalAlpha = ha;
     ctx.fillStyle = 'rgba(5,5,9,0.5)'; ctx.fillRect(px - 14, py - 4, 334, rows.length * lh + 14);
@@ -439,7 +439,7 @@ function buildTitle() {                           // the static part of the titl
   g.scale(SS, SS);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   setFont(400, 172, F_TITLE, 2, g);
-  g.shadowColor = 'rgba(143,91,255,0.6)'; g.shadowBlur = 44 * SS; g.fillStyle = '#ece5d6'; g.fillText('Alexander', mid, 240); g.shadowBlur = 0;
+  g.shadowColor = 'rgba(143,91,255,0.6)'; g.shadowBlur = 44 * SS; g.fillStyle = '#ece5d6'; g.fillText('The Last Eclipse', mid, 240); g.shadowBlur = 0;
   g.strokeStyle = 'rgba(217,210,194,0.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(mid - 250, 268); g.lineTo(mid - 16, 268); g.moveTo(mid + 16, 268); g.lineTo(mid + 250, 268); g.stroke();
   g.fillStyle = '#8f5bff'; g.beginPath(); g.moveTo(mid, 261); g.lineTo(mid + 7, 268); g.lineTo(mid, 275); g.lineTo(mid - 7, 268); g.closePath(); g.fill();
   setFont(600, 16, F_DISPLAY, 7, g); g.fillStyle = '#b79cf2'; g.fillText('KNIGHT OF THE BLOOD MOON', mid + 3, 305);
@@ -534,5 +534,6 @@ function render() {
     if (p.state === 'dead') drawCenterText('Fallen', 'the moon calls you back', clamp((p.t - 0.5) / 0.6, 0, 1));
     if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }
     drawNetScreen();                              // multiplayer: messages, the game menu, a lost connection (js/08f-net.js)
+    drawEnding();                                 // THE REAPER is dead: white, then THE END (js/07e-reaper.js)
   }
 }

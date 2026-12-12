@@ -1,4 +1,4 @@
-/* ALEXANDER - page style
+/* THE LAST ECLIPSE - page style
    layout: one 16:9 stage, centred and letter-boxed on a near-black field. Single dark theme by choice. */
 
 /* the game fonts are files in assets/fonts, so the game also works with no internet */
@@ -378,3 +378,11 @@ noscript {
 .menu-profile .menu-chip { padding: 4px 8px; font-size: 12px; }
 @media (max-height: 640px) { .net-title { font-size: 36px; margin-bottom: 8px; } .lobby-table td { height: 26px; padding: 3px 6px; } }
 .lobby-table td.uid.hidden { color: #4b4760; }
+
+/* the difficulty in the lobby (the leader chooses) */
+.lobby-diff { margin-top: 10px; }
+#lobby-diff-name { min-width: 7em; font: 400 28px/1 var(--display); letter-spacing: 0; text-transform: none; color: #efe8da; }
+#lobby-diff-name.diff-easy { color: #9fe0a8; }
+#lobby-diff-name.diff-hard { color: #ff6b78; }
+.lobby-diff-note { margin: 6px auto 0; max-width: 34em; text-align: center; font: 400 13px/1.4 var(--body); color: #a99cc4; min-height: 1.4em; }
+.menu-diff-note { margin: 0 auto 10px; max-width: 30em; text-align: center; font: 400 13px/1.4 var(--body); color: #a99cc4; }

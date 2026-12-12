@@ -56,6 +56,7 @@ const BOSS_SPRITES = {
   heavy:     { frames: 10, fps: 11, loop: false, w: 342, h: 324, ax: 171, ay: 116 },   // the big blood swing
   spikes:    { frames: 10, fps: 10, loop: false, w: 292, h: 337, ax: 146, ay: 129 },   // fist in the ground: blood spikes run at you
   ult:       { frames: 21, fps: 9, loop: false, w: 436, h: 289, ax: 218, ay: 81 },   // Blood Harvest: spikes of blood all around him
+  death:     { frames: 20, fps: 8, loop: false, w: 552, h: 269, ax: 276, ay: 56 },   // he falls, then his blood takes him (js/07e-reaper.js)
 };
 function loadBoss() {
   for (const k in BOSS_SPRITES) {
@@ -162,20 +163,20 @@ function bossFxLaugh(e) {                        // he laughs: the blood whirls,
 const bossDir = { phase: 'none', t: 0, boss: null, seen: false, bar: 0, title: 0, letter: 0 };
 function bossReset() {
   bossDir.phase = 'none'; bossDir.t = 0; bossDir.boss = null; bossDir.seen = false; bossDir.bar = 0; bossDir.title = 0; bossDir.letter = 0;
-  G.cutscene = false; G.zoomAt = null; G.letterbox = 0; bossDir.crack = bossDir.rift = false; bossDir.won = false; bloodReset(); reaperReset();
+  G.cutscene = false; G.zoomAt = null; G.letterbox = 0; bossDir.crack = bossDir.rift = false; bossDir.won = false; G.ending = null; bloodReset(); reaperReset();
   Sfx.bossMusic(false);                          // his music fades away
 }
 function bossEntity() {
   const d = ENEMY.orios, x = BOSS.spawnX;
   const e = { type: 'orios', boss: true, d, w: d.w, h: d.h, spawnX: x, spawnY: MAP.ground, x: x - d.w / 2, y: MAP.ground - d.h, vx: 0, vy: 0,
-    face: -1, hp: BOSS.hp, maxHp: BOSS.hp, hpGhost: BOSS.hp, dead: false, deadT: 0, flash: 0, showHp: 0, onGround: true, mark: 0,
+    face: -1, hp: Math.round(BOSS.hp * RB().hp), maxHp: Math.round(BOSS.hp * RB().hp), hpGhost: Math.round(BOSS.hp * RB().hp), dead: false, deadT: 0, flash: 0, showHp: 0, onGround: true, mark: 0,
     state: 'rise', t: 0, anim: 'idle', animT: 0, alpha: 0, rise: 1, next: 1.2, laughCd: rand(4, 7),
     inner: 0, innerNext: 0.6, cracks: [], trail: [], trailT: 0, target: 0, born: 0, stunT: 0, atkCd: 0, turnCd: 0, fleeCd: 0, fightT: 0, cd: {} };
   return e;
 }
 function bossUpdateDirector(dt) {               // called every step (js/09-main.js)
   if (MAP.name !== BOSS.map) { if (bossDir.phase !== 'none') bossReset(); return; }
-  bloodUpdate(dt); reaperHazUpdate(dt);
+  bloodUpdate(dt); reaperHazUpdate(dt); endingUpdate(dt);
   const D = bossDir;
   if (D.phase === 'none') { if (fallBusy()) return; D.phase = 'wait'; D.t = 0; }   // the hero is still falling or getting up
   D.t += dt;
@@ -239,6 +240,7 @@ function bossBeginFight(e) {                    // the show is over: your turn
   const D = bossDir;
   D.phase = 'fight'; D.t = 0; D.seen = true; G.zoomAt = null; G.cutscene = false;
   bossStart(e, 'idle'); e.next = 1; refreshDown();
+  reaperSpawnAdds();                             // Hard: his servants rise from the blood (js/07e-reaper.js)
 }
 function bossAfterRespawn() {                   // you came back after falling: he is still there, no long show this time
   const D = bossDir;
@@ -248,6 +250,7 @@ function bossAfterRespawn() {                   // you came back after falling: 
   D.boss = bossEntity(); D.boss.alpha = 0; D.boss.rise = 0; bossStart(D.boss, 'idle'); D.boss.state = 'appear';
   Sfx.bossMusic(true);
   enemies.push(D.boss); D.phase = 'fight';
+  reaperSpawnAdds();                             // Hard: his servants again
 }
 function bossDebris(dt, k) {                     // stones and dust fall from the roof of the cave
   if (Math.random() < dt * 30 * k) addPart({ k: 'px', x: rand(cam.x + 200, cam.x + VIEW_W), y: cam.y + rand(-10, 30), vx: rand(-20, 20), vy: rand(60, 220), g: 1100, life: rand(0.8, 1.3), max: 1.3, color: Math.random() < 0.6 ? '#4a3f45' : '#7a6a66', s: Math.random() < 0.4 ? 3 : 2, seed: (Math.random() * 100) | 0 });
@@ -304,7 +307,7 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
   if (e.dead) { bossDeadTick(e, dt); return; }   // he sinks back into his blood (js/07e-reaper.js)
   e.flash = Math.max(0, e.flash - dt); e.showHp = Math.max(0, e.showHp - dt); e.laughCd -= dt;
   reaperClock(e, dt);
-  if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - BOSS.hp * 0.25 * dt); else e.hpGhost = e.hp;
+  if (e.hpGhost > e.hp) e.hpGhost = Math.max(e.hp, e.hpGhost - e.maxHp * 0.25 * dt); else e.hpGhost = e.hp;
   if (e.scare > 0) { e.scare -= dt; if (e.scare > 0.42 || (e.scare < 0.3 && e.scare > 0.24)) G.flash = Math.max(G.flash, 0.22); }
   const ground = MAP.ground;
   if (REAPER_MOVES[e.state]) bossAttackTick(e, dt);   // melee, heavy, slash, spikes, ult (js/07e-reaper.js)
@@ -314,10 +317,10 @@ function updateBoss(e, dt) {                     // from updateEnemy (js/07-acto
     case 'idle': {
       bossFacePlayer(e);
       const dx = bossTX(e) - bossCx(e), dist = Math.abs(dx), dir = sign(dx) || 1;
-      const want = dist > 170 ? dir * REAPER.walk : dist < 70 ? -dir * 60 : 0;   // he walks at you, slowly (js/07e-reaper.js)
+      const want = dist > 170 ? dir * REAPER.walk * RB().walk : dist < 70 ? -dir * 60 : 0;   // he walks at you, slowly (js/07e-reaper.js)
       e.vx = approach(e.vx, want, 300 * dt);
       e.next -= dt;
-      if (!G.cutscene && e.next <= 0) { e.next = rand(BOSS.think[0], BOSS.think[1]); bossThink(e); }
+      if (!G.cutscene && e.next <= 0) { e.next = rand(BOSS.think[0], BOSS.think[1]) * RB().think; bossThink(e); }
       break;
     }
     case 'laugh': {
@@ -483,12 +486,12 @@ function drawBossSprite(name, f, cx, feet, face, alpha, mode, pose, over) {   //
 }
 function drawBoss(e) {                            // from drawEnemy (js/08-draw.js)
   if (e.alpha <= 0.01) return;
-  const T = G.time, cx = bossCx(e);
+  const T = G.time, cx = bossCx(e), life = e.dead ? clamp(1 - e.deadT / 0.8, 0, 1) : 1;   // life: his glow dies with him
   const bob = e.state === 'jumpAir' ? 0 : Math.sin(T * 2.3) * BOSS.hover - BOSS.hover;
   const feet = e.y + e.h + bob + e.rise * 140;
   const pose = bossPose(e);
   // the blood vortex on the ground under him: red drops turning
-  const ga = e.alpha * clamp(1 - (MAP.ground - (e.y + e.h)) / 200, 0, 1);
+  const ga = e.alpha * life * clamp(1 - (MAP.ground - (e.y + e.h)) / 200, 0, 1);
   if (ga > 0.02) {
     ctx.globalAlpha = ga * 0.85;
     for (let i = 0; i < 32; i++) {
@@ -499,8 +502,8 @@ function drawBoss(e) {                            // from drawEnemy (js/08-draw.
     ctx.globalAlpha = 1;
   }
   // a red aura around him, and his eyes in the hood
-  glow(cx, feet - 120 * BOSS.scale, 150, '200,12,36', (0.16 + 0.07 * Math.sin(T * 2.6)) * e.alpha);
-  glow(cx + e.face * 8, feet - 222 * BOSS.scale, 26, '255,40,60', (0.35 + 0.25 * Math.sin(T * 7)) * e.alpha);
+  glow(cx, feet - 120 * BOSS.scale, 150, '200,12,36', (0.16 + 0.07 * Math.sin(T * 2.6)) * e.alpha * life);
+  glow(cx + e.face * 8, feet - 222 * BOSS.scale, 26, '255,40,60', (0.35 + 0.25 * Math.sin(T * 7)) * e.alpha * life);
   if (e.rise > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - 400, MAP.ground - 1200, 800, 1200 + 4); ctx.clip(); }   // he rises out of the pool of blood: nothing under the floor shows
   // after-images of a dash or a jump
   for (const g of e.trail) { const red = bossTinted(g.anim, g.f, '#5a0610'); if (red) drawBossSprite(g.anim, g.f, g.x, g.y, g.face, (g.life / 0.3) * 0.2 * e.alpha, null, { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 }, red); }   // blood-red after-images
@@ -515,14 +518,14 @@ function drawBoss(e) {                            // from drawEnemy (js/08-draw.
   const pulse = e.inner > 0 ? Math.sin(Math.PI * (1 - e.inner / 0.32)) * 0.2 : 0;
   const ff = fi.u > 0.5 ? fi.f1 : fi.f0;
   const red = bossTinted(e.anim, ff, '#c0102a');
-  if (red) drawBossSprite(e.anim, ff, cx, feet, e.face, (breath + pulse) * e.alpha, 'lighter', pose, red);
+  if (red) drawBossSprite(e.anim, ff, cx, feet, e.face, (breath + pulse) * e.alpha * life, 'lighter', pose, red);
   if (e.flash > 0) drawBossSprite(e.anim, ff, cx, feet, e.face, 0.8 * e.alpha, 'lighter', pose);
   // veins of blood running through his rags
   ctx.globalCompositeOperation = 'lighter';
   for (const c of e.cracks) {
     const cells = [];
     for (let i = 0; i < c.pts.length - 1; i++) { const [x0, y0] = c.pts[i], [x1, y1] = c.pts[i + 1], n = 6; for (let k = 0; k <= n; k++) cells.push(snap(lerp(x0, x1, k / n)), snap(lerp(y0, y1, k / n) + bob)); }
-    ctx.globalAlpha = e.alpha; fillCells(cells, '#ff2a40', PX);
+    ctx.globalAlpha = e.alpha * life; fillCells(cells, '#ff2a40', PX);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   if (e.rise > 0) {                              // the surface of the pool he comes out of

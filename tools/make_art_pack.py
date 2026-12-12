@@ -118,11 +118,12 @@ DESC = {
         'heavy': 'the big blood swing: a slow, huge swing that reaches far in front of him (blow on frames 6 to 8)',
         'spikes': 'punches the ground: spikes of blood run forward along the floor (from frame 4)',
         'ult': 'Blood Harvest, his ultimate: the blood gathers into him, then spikes of blood erupt all around him (frame 10)',
+        'death': 'his death: he falls to his knees, then on his face, then his blood rises and takes him away (20 pictures)',
     },
 }
 LOOKS = {
-    'alexander': 'Alexander, "Knight of the Blood Moon" (main hero): full dark-steel plate armor, closed helmet with two pointed horns, dark blood-red cloth hanging from the belt and a dark red cape, ONE big greatsword whose blade glows violet.',
-    'alex': 'Alex, "Blade of the Violet Night" (second hero): no helmet, messy black hair over the eyes, dark scarf around the neck and mouth, black feathered shoulder, light dark armor and a dark cape, TWO long swords, one in each hand.',
+    'alexander': 'Theron, "Knight of the Blood Moon" (main hero): full dark-steel plate armor, closed helmet with two pointed horns, dark blood-red cloth hanging from the belt and a dark red cape, ONE big greatsword whose blade glows violet.',
+    'alex': 'Edrik, "Blade of the Violet Night" (second hero): no helmet, messy black hair over the eyes, dark scarf around the neck and mouth, black feathered shoulder, light dark armor and a dark cape, TWO long swords, one in each hand.',
     'axe-knight': 'Axe Knight (enemy): crowned dark helmet, heavy dark armor, dark red cloth and cape, a chain at the belt, a huge jagged axe.',
     'shield-knight': 'Shield Knight (enemy): silver crowned great helm, silver plate armor, a TALL shield with a face on it, a spiked mace/flail on a chain. The AI often forgot the shield or gave him a sword: keep the shield and the mace in EVERY frame.',
     'archer': 'Archer (enemy): dark hood over the face, leather armor, dark red cloth, a quiver of arrows on the back, a long bow.',
@@ -195,7 +196,7 @@ def build():
     if os.path.isdir(OUT_ROOT): shutil.rmtree(OUT_ROOT)
     os.makedirs(OUT)
     FRAMES, KEEP = fix_sprites_tables()
-    manifest = {'game': 'Alexander (2D, HTML canvas, 1280x720)',
+    manifest = {'game': 'The Last Eclipse (2D, HTML canvas, 1280x720)',
                 'rules': {'facing': 'right', 'background': 'transparent PNG', 'layout': 'one horizontal strip per animation, all frames the same size, side by side',
                           'feet_line_px_from_bottom': FOOT, 'body': 'centered in every frame', 'hero_on_screen_scale': 0.9,
                           'boss_anchor': 'THE REAPER: every frame stands on his feet at feet_y; ax = the middle of his body'},

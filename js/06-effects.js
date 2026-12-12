@@ -159,10 +159,14 @@ function drawEclipse(m, e) {                      // O: a pixel shadow slides ov
   fillCells(dark, '#08040a', PX); fillCells(halo, PAL.red, PX); fillCells(hot, PAL.rose, PX);
 }
 function drawArrows() {                           // the archer's arrows (the tip is at a.x, a.y)
-  const s = FX_SPRITES.arrow;
+  const s = FX_SPRITES.arrow, fly = vfxSheets[VFX_USE.arrowFly];
   for (const a of arrows) {
     const sp = Math.hypot(a.vx, a.vy) || 1, face = a.vx < 0 ? -1 : 1, rot = Math.atan2(a.vy, Math.abs(a.vx));
-    if (s.ready) drawSpriteAt(s, 0, a.x - a.vx / sp * 46, a.y - a.vy / sp * 46, face, 0.8, true, Math.abs(rot) > 0.03 ? rot : 0);
+    if (fly && fly.ready) {                       // the arrow of the effects library: it flies with streaks of speed behind it
+      a.seed = a.seed || Math.random() * 1000;
+      drawVfxFrame(fly, Math.floor((G.time * 1000 + a.seed) / fly.d[5]) % fly.d[4], a.x, a.y, face, 1.7, 1, Math.abs(rot) > 0.03 ? rot : 0, false);
+    }
+    else if (s.ready) drawSpriteAt(s, 0, a.x - a.vx / sp * 46, a.y - a.vy / sp * 46, face, 0.8, true, Math.abs(rot) > 0.03 ? rot : 0);
     else { ctx.strokeStyle = PAL.pale; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x - a.vx / sp * 40, a.y - a.vy / sp * 40); ctx.stroke(); }
   }
 }

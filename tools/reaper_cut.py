@@ -7,6 +7,7 @@ REAPER CUT - makes the animations of THE REAPER (the boss) from your three AI sh
   assets/sprites/reaper/source/fight1-sheet.png     melee attack (10), Dark Slash (8)     - transparent, with two labels
   assets/sprites/reaper/source/fight2-sheet.png     heavy blood swing (10), ground spikes (10) - transparent
   assets/sprites/reaper/source/ult-sheet.png        Blood Harvest, his ultimate (3 rows of 7)  - transparent
+  assets/sprites/reaper/source/death-sheet.png      his death: he falls, then his blood takes him (4 rows of 5) - transparent
 
 It writes assets/sprites/reaper/<animation>.png and tools/reaper_data.json (the numbers of
 BOSS_SPRITES in js/07c-boss.js).
@@ -41,7 +42,7 @@ FEATHER = 14           # where two frames of a sheet touch, the edge between the
 
 # the AI drew the idle, the laugh and the jump looking LEFT, and the dash looking RIGHT. Every picture of
 # the game looks right (the game turns it when he looks left), so these are turned around:
-FLIP = ('idle', 'jumpStart', 'jumpUp', 'jumpTop', 'jumpLand', 'laugh', 'melee', 'slash', 'heavy', 'spikes', 'ult')
+FLIP = ('idle', 'jumpStart', 'jumpUp', 'jumpTop', 'jumpLand', 'laugh', 'melee', 'slash', 'heavy', 'spikes', 'ult', 'death')
 # animation: [(sheet, row, frame), ...], fps, loop, pingpong
 ANIMS = {
     'idle':      dict(f=[('id', 0, k) for k in range(9)], fps=7, loop=True, pingpong=True),
@@ -59,6 +60,7 @@ ANIMS = {
     'heavy':     dict(f=[('f2', 0, k) for k in range(10)], fps=11, loop=False),            # the big blood swing
     'spikes':    dict(f=[('f2', 1, k) for k in range(10)], fps=10, loop=False),            # fist in the ground: blood spikes
     'ult':       dict(f=[('u', r, k) for r in range(3) for k in range(7)], fps=9, loop=False),   # Blood Harvest
+    'death':     dict(f=[('d', r, k) for r in range(4) for k in range(5)], fps=8, loop=False),   # he falls, his blood takes him (js/07e-reaper.js)
 }
 
 def laugh_rgba():                                  # the painted checkerboard goes, the blood stays (soft)
@@ -208,6 +210,24 @@ def scaled(f, s):
     out[..., :3] = np.where(out[..., 3:4] > 0.5, np.clip(out[..., :3] / al, 0, 255), 0)
     return out
 
+DEATH_ROWS = [0, 224, 382, 551, 724]              # the 4 rows of the death sheet (cut between them)
+DEATH_COLS = 5
+def death_cells():                                 # the death sheet: each picture stays in its square of the grid, so he falls
+    a = plain_rgba('death-sheet.png')              # where the AI drew him falling (no centring on his body: the last ones have none)
+    cw = a.shape[1] / DEATH_COLS
+    first = a[DEATH_ROWS[0]:DEATH_ROWS[1], 0:int(round(cw))]
+    ys, xs = np.nonzero(body(first)); cx = float(xs.mean())                 # the middle of him standing, in his square
+    out = {}
+    for r in range(4):
+        band = a[DEATH_ROWS[r]:DEATH_ROWS[r + 1]]
+        ground = float(np.nonzero((band[..., 3] > 40).any(1))[0].max() + 1)  # the floor of this row: where he kneels, lies, bleeds
+        for k in range(DEATH_COLS):
+            x0, x1 = int(round(k * cw)), int(round((k + 1) * cw))
+            cell = band[:, x0:x1].copy()
+            cell[..., 3][cell[..., 3] < 16] = 0; cell[cell[..., 3] == 0, :3] = 0
+            out[('d', r, k)] = (cell, (cx, ground))
+    return out
+
 def main():
     sheets = {'id': (idle_dash_rgba(), [9, 7, 6], None), 'j': (jump_rgba(), [9], None),
               'l': (laugh_rgba(), [6, 6, 6], [0, 337, 676, 1024]),     # the blood of the laugh rows touches: cut at these heights
@@ -221,14 +241,18 @@ def main():
         else: rows = cut_sheet(rgba, counts)
         for r, row in enumerate(rows):
             for k, f in enumerate(row): F[(key, r, k)] = prune(tidy(f)) if key in ('f1', 'f2', 'u') else tidy(f)
-    # the three sheets have three sizes: the standing frames decide
-    ref = {'id': ('id', 0, 0), 'j': ('j', 0, 0), 'l': ('l', 0, 0), 'f1': ('f1', 0, 0), 'f2': ('f2', 0, 0), 'u': ('u', 0, 0)}
+    ANC = {}                                       # pictures with their own anchor (the death): (x, feet) in the picture
+    for k, (cell, anc) in death_cells().items(): F[k] = cell; ANC[k] = anc
+    # the sheets have different sizes: the standing frames decide
+    ref = {'id': ('id', 0, 0), 'j': ('j', 0, 0), 'l': ('l', 0, 0), 'f1': ('f1', 0, 0), 'f2': ('f2', 0, 0), 'u': ('u', 0, 0), 'd': ('d', 0, 0)}
     for key, fk in ref.items():
         f = F[fk]; ys = np.nonzero(f[..., 3] > 170)[0]; h = ys.max() - ys.min() + 1
         s = STAND / h
         print('sheet %-3s standing %d px -> x%.3f' % (key, h, s))
         for k in list(F):
-            if k[0] == key: F[k] = scaled(F[k], s)
+            if k[0] == key:
+                F[k] = scaled(F[k], s)
+                if k in ANC: ANC[k] = (ANC[k][0] * s, ANC[k][1] * s)
     target = np.median([light(F[k]) for k in F if light(F[k])])
     for k in F:                                    # the same light everywhere (a little only)
         L = light(F[k])
@@ -239,7 +263,8 @@ def main():
     for name, A in ANIMS.items():
         fr = [F[k][:, ::-1].copy() if name in FLIP else F[k] for k in A['f']]
         anc = []
-        for f in fr:
+        for k, f in zip(A['f'], fr):
+            if k in ANC: x, y = ANC[k]; anc.append((f.shape[1] - x if name in FLIP else x, y)); continue
             ys, xs = np.nonzero(body(f)); anc.append((float(xs.mean()), feet_y(f)))
         left = max(x for x, _ in anc); right = max(f.shape[1] - x for f, (x, _) in zip(fr, anc))
         up = max(y for _, y in anc); down = max(f.shape[0] - y for f, (_, y) in zip(fr, anc))

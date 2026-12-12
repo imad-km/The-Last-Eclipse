@@ -31,6 +31,12 @@ Open the page of a sound, press Download, rename the file, put it here.
                                                         https://pixabay.com/sound-effects/a-massive-axe-impact-hitting-metal-2-450253/
   voice_X.mp3     X, his voice ("Hmm....")              your own recording (none on that page)
 
+Already here (made from Alexander's voice and your scream, a little higher so Alex sounds like himself):
+  voice_ohh.mp3   "Ohhh...." when THE REAPER appears
+  voice_X.mp3     X, his voice (the same file for now)
+  voice_fall.mp3  "Aaaaa" when the ground of the cave breaks
+Replace any of them with your own recording (same name) whenever you want.
+
 And one for Alexander, in assets/sounds (not in this folder):
   select_alexander.mp3   Alexander chosen on the hero screen   "Fantasy sword unsheath SFX - type 02"
                          https://pixabay.com/sound-effects/film-special-effects-fantasy-sword-unsheath-sfx-type-02-566458/

@@ -44,8 +44,8 @@ Each character folder contains:
 
 | character | animations (frames) |
 |---|---|
-| **Alexander** | idle 4, run 4, jump 2, fall 2, dash 5, attack1 3, attack2 4, attack3 3, heavy 6, plunge 1, plungeLand 2, cast1 2, cast2 4, ult 1, hurt 1, dead 5, emote 1, fallStart 3, fallSpin 6, fallLoop 4, fallImpact 7, fallLie 5, fallGetUp 12 |
-| **Alex** | idle 4, run 4, walk 5, jump 2, fall 3, dash 5, attack1 2, attack2 2, attack3 3, attackAir 5, heavy 6, plunge 1, plungeLand 2, cast1 3, cast2 1, parry 2, counter 2, ult 4, ultStrike 1, hurt 3, dead 4, emote 2, fallStart 1, fallSpin 2, fallLoop 2, fallImpact 3, fallLie 2, fallGetUp 10 |
+| **Theron** (folder alexander) | idle 4, run 4, jump 2, fall 2, dash 5, attack1 3, attack2 4, attack3 3, heavy 6, plunge 1, plungeLand 2, cast1 2, cast2 4, ult 1, hurt 1, dead 5, emote 1, fallStart 3, fallSpin 6, fallLoop 4, fallImpact 7, fallLie 5, fallGetUp 12 |
+| **Edrik** (folder alex) | idle 4, run 4, walk 5, jump 2, fall 3, dash 5, attack1 2, attack2 2, attack3 3, attackAir 5, heavy 6, plunge 1, plungeLand 2, cast1 3, cast2 1, parry 2, counter 2, ult 4, ultStrike 1, hurt 3, dead 4, emote 2, fallStart 1, fallSpin 2, fallLoop 2, fallImpact 3, fallLie 2, fallGetUp 10 |
 | **Axe Knight** | idle 4, walk 5, run 4, windup 2, attack 4, hurt 3, dead 6 |
 | **Shield Knight** | idle 4, walk 5, run 3, windup 2, attack 4, hurt 3, dead 11 |
 | **Archer** | idle 4, walk 5, run 4, windup 4, attack 2, hurt 3, dead 6 |
@@ -84,7 +84,7 @@ repairs what the AI got wrong, sets the numbers and tests everything.
   `KEEP` line of that animation if the new strip has no bad frames), then run
   `python tools/fix_sprites.py`. It writes the strip the game uses and
   prints the frame numbers; write them in `js/05-sprites.js`
-  (Alexander and the enemies) or `js/05b-heroes.js` (Alex).
+  (Theron and the enemies) or `js/05b-heroes.js` (Edrik).
   A strip that is already perfect can go straight into
   `assets/sprites/<character>/` (same name, same frame count).
 - **The fall animations** (`fallStart` … `fallGetUp`): new sheets go to

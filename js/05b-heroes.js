@@ -55,7 +55,7 @@ for (const k in ALEX_SPRITES) ALEX_SPRITES[k].scale = ALEX_SCALE * (ALEX_SPRITES
 
 const HEROES = {
   alexander: {
-    id: 'alexander', name: 'Alexander', title: 'Knight of the Blood Moon',
+    id: 'alexander', name: 'Theron', title: 'Knight of the Blood Moon',
     text: 'A heavy blade and the power of the moon. Slow to start, terrible when the bar is full.',
     sprites: ALEXANDER_SPRITES,
     cfg: {}, light: null, heavy: null, plunge: null,
@@ -67,7 +67,7 @@ const HEROES = {
     stats: { Power: 5, Speed: 3, Magic: 5, Defense: 3 },
   },
   alex: {
-    id: 'alex', name: 'Alex', title: 'Blade of the Violet Night',
+    id: 'alex', name: 'Edrik', title: 'Blade of the Violet Night',
     text: 'Fast and sharp. He marks his prey, catches their blows and answers, then cuts through all of them at once.',
     sprites: ALEX_SPRITES,
     cfg: {
