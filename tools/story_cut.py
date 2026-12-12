@@ -8,7 +8,8 @@
     theron-lantern-kneel.png Theron walks then kneels (10 frames): the last 4 are used (he kneels)
     angel-idle.png           Angel standing (10 frames)
     angel-talk.png           Angel talking, her hand out (10 frames)
-    soldier.png              the wounded soldier lying, breathing (8 frames)
+    soldier.png              the wounded soldier sitting against the tree: head down, he lifts it to speak (8 frames)
+    tree.png                 the big tree he leans on (assets/story/tree.png, half size)
 
 What it does:
   - the checkerboard (the fake transparency of the AI pictures) becomes transparent;
@@ -138,6 +139,24 @@ def front_layer():
     ry = np.nonzero(red)[0]; rx = np.nonzero(red)[1]
     return {'w': W, 'h': H, 'floor': int(np.median(ry)), 'floorFrom': int(rx.min()), 'frontTo': int(max(max(v) for v in pts.values()))}
 
+def grid_frames(a, n, step):                  # frames that keep their place in the grid (the soldier: only his head moves)
+    m = a[..., 3] > 30
+    ys = np.nonzero(m.any(1))[0]; xs = np.nonzero(m.any(0))[0]
+    y0, y1, x0 = ys.min(), ys.max() + 1, xs.min()
+    return [a[y0:y1, int(round(x0 + i * step)):int(round(x0 + (i + 1) * step))].copy() for i in range(n)]
+
+def tree():
+    im = Image.open(os.path.join(SRC, 'tree.png')).convert('RGBA')
+    a = np.array(im); m = a[..., 3] > 30
+    ys = np.nonzero(m.any(1))[0]; xs = np.nonzero(m.any(0))[0]
+    im = im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+    im.save(os.path.join(OUT, 'tree.png'))
+    b = np.array(im)[..., 3] > 100
+    low = b[-int(im.height * 0.12):]                                  # where the trunk meets the ground: its middle
+    cols = np.nonzero(low.sum(0) > low.shape[0] * 0.6)[0]
+    return {'w': im.width, 'h': im.height, 'trunk': int(np.median(cols)) if len(cols) else im.width // 2}
+
 def main():
     data = {'foot': FOOT}
     walk = frames(load('theron-lantern-walk.png'), 10)
@@ -150,13 +169,14 @@ def main():
     kneel_off = (head_x(idle[0]) - feet_x(idle[0]))          # he kneels where he stood: his feet stay where the standing feet were
     for name, fs, how in [('theron-walk', walk, 'head'), ('theron-idle', idle, 'head'), ('theron-kneel', kneel, 'feet'),
                           ('angel-idle', frames(load('angel-idle.png'), 10), 'body'), ('angel-talk', frames(load('angel-talk.png'), 10), 'body'),
-                          ('soldier', frames(load('soldier.png'), 8), 'bbox')]:
+                          ('soldier', grid_frames(load('soldier.png'), 8, 168), 'bbox')]:
         arr, W, H, lamps = strip(fs, how, kneel_off if how == 'feet' else 0.0)
         save(name, arr)
         e = {'frames': len(fs), 'w': W, 'h': H}
         if name.startswith('theron'): e['lamp'] = lamps
         data[name] = e
         print(f'{name:13s} {len(fs):2d} frames {W}x{H}' + (f'  lamp {lamps[0]}' if name.startswith('theron') else ''))
+    data['tree'] = tree(); print('tree', data['tree'])
     data['map'] = front_layer()
     print('map', data['map'])
     json.dump(data, open(os.path.join(os.path.dirname(__file__), 'story_data.json'), 'w'), indent=1)

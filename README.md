@@ -271,7 +271,9 @@ assets/fonts/                   the two game fonts and their licenses
   lights it, splashes on the floor), thunder and a flash of lightning at the start. Your sounds in
   `assets/story/sounds/`: the rain, the thunder, Theron's steps, a wolf howling far away (at the start and when
   the soldier dies), and the teleportation (made smooth by `tools/make_teleport_sound.py`; put your own
-  `teleport.mp3` there to use another one). Angel's hand rises when she speaks and stays up until she is done. Enter / Space / J = next line, Esc = skip. It does not touch the game,
+  `teleport.mp3` there to use another one). Angel's hand rises when she speaks and stays up until she is done.
+  The soldier sits against a big tree (`tree.png`; where and how big: `STORY.tree`), head down, breathing; he
+  lifts his head when he speaks, it moves while he talks, and falls again; when he dies it falls for good. Enter / Space / J = next line, Esc = skip. It does not touch the game,
   its maps or multiplayer. Positions, speed, darkness and the words: `STORY` and `storyScript()`. The pictures:
   `assets/story/` (your sheets in `source/`, cut by `tools/story_cut.py`).
 - **Potions** (`js/07f-potions.js`): the red one gives 30 health back, the blue one 40 energy (`POTION`).

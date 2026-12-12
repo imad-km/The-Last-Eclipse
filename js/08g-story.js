@@ -16,8 +16,9 @@ const STORY = {
   walk: 74,              // Theron's walking speed (px/s)
   theronStart: 46,       // he comes from behind the rocks on the left (your blue line: forest-front.png)
   stopHear: 300,         // where he hears the groan
-  kneelAt: 452,          // where he kneels
+  kneelAt: 462,          // where he kneels (by the soldier's feet)
   soldierX: 548,         // the middle of the soldier
+  tree: { dx: 62, scale: 0.64, sink: 6 },   // the big tree he leans on: its trunk this far right of him, its size, how deep its roots go under the floor
   angelX: 1072,          // the girl, under the big tree
   theronAngel: 918,      // where Theron stops in front of her
   darkness: 0.955,       // how dark the forest is (1 = black)
@@ -37,11 +38,12 @@ const STORY_SPR = {
   'theron-kneel': { frames: 4, w: 174, h: 180, fps: 8, lamp: [[45.5, -68], [56.7, -48.5], [58.4, -29.5], [49.5, -27.1]] },
   'angel-idle': { frames: 10, w: 76, h: 198, fps: 6 },
   'angel-talk': { frames: 10, w: 128, h: 194, fps: 8 },
-  soldier: { frames: 8, w: 210, h: 97, fps: 4 },
+  soldier: { frames: 8, w: 172, h: 143, fps: 6 },  // sitting against the tree, facing left: 0 head down ... 3 head up ... 7 head down
 };
 const STORY_FACES = {                              // the heads shown in the dialogue box: [picture, x, y, size] in the first frame
-  theron: ['theron-idle', 58, 2, 64], angel: ['angel-idle', 13, 6, 52], soldier: ['soldier', 2, 10, 54],
+  theron: ['theron-idle', 58, 2, 64], angel: ['angel-idle', 13, 6, 52], soldier: ['soldier', 3 * 172 + 99, 1, 48],   // (the soldier: his 4th frame, head up)
 };
+const STORY_TREE = { w: 823, h: 467, trunk: 451 };   // assets/story/tree.png (tools/story_cut.py)
 const STORY_IMG = {};
 // your sounds (assets/story/sounds/): the rain and its thunder, Theron's steps, a wolf far away, the teleportation
 const STORY_SND_FILES = { rain: 'rain.mp3', thunder: 'thunder.mp3', walk: 'walk.mp3', wolf: 'wolf.mp3', teleport: 'teleport.mp3' };
@@ -81,7 +83,7 @@ function storySndStop() { for (const k in STORY_SND) { const a = STORY_SND[k]; a
 let S = null;                                     // the story being played
 
 function storyLoad() {                            // the pictures load the first time the story starts
-  const files = ['forest', 'forest-front', 'theron-walk', 'theron-idle', 'theron-kneel', 'angel-idle', 'angel-talk', 'soldier'];
+  const files = ['forest', 'forest-front', 'tree', 'theron-walk', 'theron-idle', 'theron-kneel', 'angel-idle', 'angel-talk', 'soldier'];
   for (const n of files) {
     if (STORY_IMG[n]) continue;
     const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'assets/story/' + n + '.png'; STORY_IMG[n] = im;
@@ -103,7 +105,7 @@ function storyStart() {
     cam: { x: 220, y: 520, z: 1.75, tx: 220, ty: 520, tz: 1.75, k: 2.2 },
     theron: { x: STORY.theronStart, face: 1, anim: 'idle', t: 0, rev: false, hidden: false, alpha: 1, white: 0, lastF: -1 },
     angel: { x: STORY.angelX, face: -1, anim: 'idle', t: 0, cast: false },
-    soldier: { x: STORY.soldierX, alive: true, t: 0, breath: 1.5, dim: 0 },
+    soldier: { x: STORY.soldierX, alive: true, t: 0, anim: 'idle', breath: 1.5, dim: 0 },
     say: null, title: null, magic: null, parts: [], fog: [], rain: [], speaker: null, skip: false, done: false, lightning: 0,
   };
   for (let i = 0; i < STORY.rain; i++) S.rain.push(storyDrop(true));
@@ -156,8 +158,10 @@ function* storySay(who, text, extra) {            // a line of the dialogue: typ
   S.say = { who, text, shown: 0, typed: false, hold: 1.1 + text.length * 0.045 + (extra || 0), blip: 0 };
   S.speaker = who;
   if (who === 'angel') { S.angel.anim = 'talk'; S.angel.t = 0; }
+  if (who === 'soldier') { S.soldier.anim = 'talk'; S.soldier.t = 0; }   // he lifts his head to speak
   while (S.say && (!S.say.typed || S.say.hold > 0)) yield;
   if (who === 'angel' && !S.angel.cast) { S.angel.anim = 'lower'; S.angel.t = 0; }   // her hand goes back down
+  if (who === 'soldier') { S.soldier.anim = 'lower'; S.soldier.t = 0; }  // ...and lets it fall again
   S.say = null;
 }
 function storyCam(x, y, z, k) { const c = S.cam; c.tx = x; c.ty = y; c.tz = z; c.k = k || 2.2; }
@@ -187,7 +191,8 @@ function* storyScript() {
   yield* storySay('theron', 'The Reaper? Where is he?');
   Sfx.storyBreath(0);
   yield* storySay('soldier', 'He... slaughtered everyone... beyond the forest...', 0.6);
-  S.soldier.alive = false; S.soldier.breathing = false; Sfx.storyLastBreath(0);   // he dies
+  S.soldier.alive = false; S.soldier.breathing = false; Sfx.storyLastBreath(0);   // he dies: his head falls, he does not move again
+  { const m = storySoldierMouth(); storyPuff(m.x, m.y); }
   S.wolfAt = S.t + 1.8;                           // ...and a wolf answers, far away
   storyCam(520, 575, 2.35, 0.6);
   yield* storyWait(2.4);
@@ -270,9 +275,9 @@ function storyUpdate(dt) {
   S.angel.t += dt;
   // the soldier breathes, then not
   const s = S.soldier;
-  if (s.alive) s.t += dt;
-  else s.dim = Math.min(1, s.dim + dt * 0.5);
-  if (s.breathing) { s.breath -= dt; if (s.breath <= 0) { s.breath = rand(1.8, 2.6); storyPuff(s.x - 80 * STORY.scale, STORY.floor - 42 * STORY.scale); if (Math.random() < 0.5) Sfx.storyBreath(storyPan(s.x)); } }
+  s.t += dt;
+  if (!s.alive) s.dim = Math.min(1, s.dim + dt * 0.5);
+  if (s.breathing) { s.breath -= dt; if (s.breath <= 0) { s.breath = rand(1.8, 2.6); const m = storySoldierMouth(); storyPuff(m.x, m.y); if (Math.random() < 0.5) Sfx.storyBreath(storyPan(s.x)); } }
   // the dialogue: letter by letter
   const say = S.say;
   if (say) {
@@ -338,6 +343,17 @@ function storyLamp() {                            // where the lantern is (world
   const a = S.theron, spr = STORY_SPR['theron-' + a.anim], l = spr.lamp[storyTheronFrame()] || spr.lamp[0];
   return { x: a.x + l[0] * STORY.scale * a.face, y: STORY.floor + l[1] * STORY.scale };
 }
+function storySoldierFrame() {                    // head down and breathing; he lifts it to speak (1-2), it moves while he speaks (2-3-4-3), it falls (5-6-7); dead: down and still
+  const s = S.soldier, f = s.t * STORY_SPR.soldier.fps;
+  if (s.anim === 'talk') { if (f < 2) return 1 + Math.floor(f); return [2, 3, 4, 3][Math.floor((f - 2) / 2.2) % 4]; }
+  if (s.anim === 'lower') { if (f >= 3) { s.anim = s.alive ? 'idle' : 'dead'; s.t = 0; return 7; } return 5 + Math.floor(f); }
+  if (s.anim === 'dead') return f < 1.5 ? 7 : 0;
+  return [7, 0, 0, 7, 6, 7][Math.floor(s.t * 2.2) % 6];   // he breathes, his head low
+}
+function storySoldierMouth() {                    // where his breath comes out (his face, turned left)
+  const f = storySoldierFrame(), up = f >= 2 && f <= 4;
+  return { x: S.soldier.x + (up ? 11 : 9), y: STORY.floor - (up ? 57 : 51) };
+}
 function storyAngelTalkFrame() {                  // her talking: the hand rises (0-2), stays up and moves a little while she speaks (2-3-4-3), then goes down (5-6)
   const an = S.angel, f = an.t * STORY_SPR['angel-talk'].fps;
   if (an.anim === 'lower') { if (f >= 2) { an.anim = 'idle'; an.t = 0; return 6; } return 5 + Math.floor(f); }
@@ -377,11 +393,19 @@ function storyRender() {
     g.addColorStop(0, `rgba(120,118,150,${fg.a})`); g.addColorStop(1, 'rgba(120,118,150,0)');
     ctx.fillStyle = g; ctx.fillRect(fg.x - fg.r, fg.y - fg.r, fg.r * 2, fg.r * 2);
   }
+  // the big tree, the soldier leans on it
+  const tr = STORY_IMG.tree;
+  if (tr && tr.ok) {
+    const T2 = STORY.tree, k = T2.scale, tx = S.soldier.x + T2.dx;
+    ctx.filter = `brightness(${STORY.mapLight})`;
+    ctx.drawImage(tr, tx - STORY_TREE.trunk * k, STORY.floor + T2.sink - STORY_TREE.h * k, STORY_TREE.w * k, STORY_TREE.h * k);
+    ctx.filter = 'none';
+  }
   // the magic circle under Theron
   const m = S.magic;
   if (m) storyDrawCircle(m);
   // the soldier, the girl, Theron
-  const s = S.soldier, sf = s.alive ? Math.floor(s.t * STORY_SPR.soldier.fps) % STORY_SPR.soldier.frames : 0;
+  const s = S.soldier, sf = storySoldierFrame();
   storyDraw('soldier', sf, s.x, 1, 1, s.dim > 0 ? `brightness(${1 - 0.35 * s.dim}) saturate(${1 - 0.6 * s.dim})` : null);
   const an = S.angel;
   if (an.cast) storyDraw('angel-talk', 3, an.x, an.face);
@@ -559,7 +583,7 @@ function storyDrawParts() {                        // (in 'lighter': light on th
 }
 function storySpeaker(who) {                      // a little light over the one who speaks
   const T = S.t, sc = STORY.scale;
-  const pos = who === 'theron' ? [S.theron.x, STORY.floor - (S.theron.anim === 'kneel' ? 178 : 222) * sc] : who === 'angel' ? [S.angel.x, STORY.floor - 200 * sc] : [S.soldier.x - 78 * sc, STORY.floor - 92 * sc];
+  const pos = who === 'theron' ? [S.theron.x, STORY.floor - (S.theron.anim === 'kneel' ? 178 : 222) * sc] : who === 'angel' ? [S.angel.x, STORY.floor - 200 * sc] : [S.soldier.x + 19, STORY.floor - 70];
   const y = pos[1] - 10 + Math.sin(T * 4) * 2;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   storyGlow(pos[0], y, 10, '200,170,255', 0.5);
