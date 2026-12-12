@@ -263,10 +263,11 @@ assets/fonts/                   the two game fonts and their licenses
     comes after 7 s (then every 16 s). When the fight begins, 3 of his servants rise out of the blood
     (2 axe knights and an archer; in multiplayer a shield knight too: 4). They always see you and
     do not come back once dead.
-- **The last cinematic: THE REAPER'S CURSE** (`js/08h-finale.js`): after the last blow THE REAPER falls, the hall goes
-  black, then: he lies at Theron's feet, lifts his head and laughs ("You think... I will die alone?"), crawls up, his arm
-  of black smoke reaches Theron's chest and the curse goes into him (violet veins, black smoke over the armour), "Take my
-  curse... and suffer my fate!", he falls and turns to ash. Theron fights it, goes down on one knee, his sword leaves his
+- **The last cinematic: THE REAPER'S CURSE** (`js/08h-finale.js`): after the last blow THE REAPER falls, the hall
+  shakes hard, then black, then: he lies dead a little away from Theron, his blood smoking, pushes himself up on his arms
+  and laughs ("You think... I will die alone?"), his arm of black smoke reaches Theron's chest and the curse goes into him
+  (violet veins, black smoke over the armour), "Take my curse... and suffer my fate!", he falls back, the earth shakes
+  and his death of the fight plays (his blood rises and takes him, ash). Theron fights it, goes down on one knee, his sword leaves his
   hand, he falls; the view goes slowly to his face. A white light opens above him (rays, falling gold, feathers), Angel
   comes down from it in her true form (wings, crown, golden-white light, a choir), he lifts his head: "You... It's
   you..." "You're... an angel?" "Yes." She comes near, her hand of light to him, the view goes close, everything white:

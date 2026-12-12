@@ -21,6 +21,7 @@ SHEETS = {
     'theron-lying':    ('theron-lying.webp', 10, 'cell'),      # on the floor, he lifts his head (he sees her)
     'reaper-rise':     ('reaper-rise.png', 12, 'cell'),        # on the floor -> on his knees -> standing (played both ways)
     'angel-fly':       ('angel-fly.webp', 10, 'crown'),        # her true form, her wings beating
+    'reaper-wake':     ('reaper-wake.webp', 4, 'boots'),       # on the floor, dead; blood; he pushes himself up on his arms (his boots do not move)
 }
 
 
@@ -94,6 +95,22 @@ def main():
                 off = (cw - c.shape[1]) // 2
                 strip.alpha_composite(Image.fromarray(c[top - 4:bot + 5]), (i * cw + off, 0))
             data[name] = {'frames': n, 'w': cw, 'h': H, 'ax': ax, 'ay': ay}
+        elif mode == 'boots':                        # he lies with his head on the left: his boots (the right end) stay on the same spot
+            info = []
+            for c in cells:
+                yy, xx = np.where(c[..., 3] > 60)
+                right = xx.max(); bootsBot = yy[xx >= right - 40].max()
+                info.append((xx.min(), right, yy.min(), bootsBot))
+            back = max(r - l for l, r, _, _ in info) + 8
+            up = max(b - t for _, _, t, b in info) + 6
+            cw, H = back + 8, up + 26                 # (room under the floor for the blood mist)
+            ax, ay = cw - 8 - 160, up                 # the anchor: the middle of his body lying (160 px before his boots), the floor
+            strip = Image.new('RGBA', (cw * n, H))
+            for i, c in enumerate(cells):
+                l, r, t, b = info[i]
+                crop = np.ascontiguousarray(c[t:b + 25, l:r + 1])
+                strip.alpha_composite(Image.fromarray(crop), (int(i * cw + (cw - 8) - (r - l)), int(ay - (b - t))))
+            data[name] = {'frames': n, 'w': int(cw), 'h': int(H), 'ax': int(ax), 'ay': int(ay)}
         else:                                        # the crown stays still: her body does not jump between frames
             pts = [crown(c) for c in cells]
             boxes = []

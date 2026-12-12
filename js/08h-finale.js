@@ -1,9 +1,10 @@
 'use strict';
 // ---------------------------------------------------------------------
 // 8h. THE LAST CINEMATIC: THE REAPER'S CURSE (after the last blow on THE REAPER)
-//    1  THE REAPER AWAKENS: he lies at Theron's feet, the hall is silent. He lifts his head and laughs:
-//       "You think... I will die alone?" He crawls up, his arm of shadow reaches Theron's chest: his curse goes into him,
-//       black and violet, over the armour. "Take my curse... and suffer my fate!" He falls, he turns to ash.
+//    1  THE REAPER AWAKENS: he lies dead a little away from Theron, the hall is silent, his blood smokes. He pushes
+//       himself up on his arms and laughs: "You think... I will die alone?" His arm of shadow reaches Theron's chest:
+//       his curse goes into him, black and violet, over the armour. "Take my curse... and suffer my fate!" He falls
+//       back, the earth shakes, and his death of the fight plays: his blood rises and takes him, ash.
 //    2  THERON FALLS: he fights it, goes down on one knee, his sword leaves his hand, he falls on the stone.
 //       The curse goes on. The view goes slowly to his face.
 //    3  HER TRUE FORM: a white light above him. The girl of the forest comes down from it with her wings,
@@ -17,14 +18,15 @@
 // ---------------------------------------------------------------------
 const FINALE = {
   on: true,
-  startAt: 2.4,          // seconds after his death: his fall plays, then black...
+  startAt: 3.0,          // seconds after his death: his fall plays and the earth shakes hard, then black...
   blackIn: 0.9,          // ...that takes this long, then the cinematic
   floor: 650,            // the floor of the hall (MAP.ground of the lair)
   theronX: 500,          // where Theron stands (the middle of his body)
-  reaperX: 650,          // THE REAPER lies at his feet, on his right
+  reaperX: 760,          // THE REAPER lies on his right (the middle of his body), a little away from him
   angelX: 612,           // where she comes down (on the side of Theron's head)
-  angelHover: 30,        // how high her feet float over the floor
-  scale: { theron: 0.49, reaper: 1.3, angel: 0.8 },   // the sheets -> the size of the game (Theron 103 px, THE REAPER 252 px)
+  angelHover: 24,        // how high her feet float over the floor
+  scale: { theron: 0.49, reaper: 0.8, angel: 0.6 },   // the sheets -> the size of the game (Theron 103 px; THE REAPER lying as long as he is tall; Angel a little smaller than Theron)
+  quake: 2.6,            // seconds the earth shakes hard when he dies in the fight (before the cinematic)
   hall: 0.56,            // how bright the hall is (1 = as in the fight); her light brings it up to hallLit
   hallLit: 0.8,
   heaven: { x: 582, y: 205 },   // where the white light opens above him
@@ -40,22 +42,23 @@ const FINALE_SPR = {
   'theron-curse':    { frames: 10, w: 153, h: 223, ax: 76, ay: 218 },   // standing; the curse; down on one knee (3-9: the smoke moves)
   'theron-collapse': { frames: 10, w: 151, h: 195, ax: 75, ay: 190 },   // he holds his head, falls, the sword leaves his hand (4-9 used)
   'theron-lying':    { frames: 10, w: 152, h: 108, ax: 76, ay: 103 },   // on the floor; he lifts his head
-  'reaper-rise':     { frames: 12, w: 223, h: 203, ax: 111, ay: 198 },  // on the floor -> on his knees, his hand out (7) -> standing (11)
+  'reaper-wake':     { frames: 4, w: 335, h: 203, ax: 167, ay: 177 },   // dead on the floor; blood; up on his arms (3) - his boots stay still
+  'reaper-death':    { frames: 20, w: 552, h: 269, ax: 276, ay: 256, src: 'assets/sprites/reaper/death.png' },   // his death of the fight (10-19: his blood takes him)
   'angel-fly':       { frames: 10, w: 138, h: 177, ax: 91, ay: 43, feet: 130 },   // her wings beat (anchored on her crown; feet = crown to feet)
 };
 // the faces in the dialogue box: [picture, x, y, size] (from the first frame of each)
-const FINALE_FACES = { theron: ['theron-curse', 52, 8, 46], reaper: ['reaper-rise', 11 * 223 + 24, 30, 46], angel: ['angel-fly', 66, 38, 46] };
-// THE REAPER: where his face is in each picture of reaper-rise (the light of his eyes), and his shoulder on his knees (frame 7):
-// his arm of shadow comes out of it (the sheet has no reaching hand: he leans on the floor)
-const REAPER_FACE = [[44, 177], [52, 171], [58, 172], [68, 164], [56, 158], [73, 145], [65, 139], [75, 132], [65, 118], [57, 109], [62, 100], [65, 79]];
-const REAPER_SHOULDER = [62, 150];
+const FINALE_FACES = { theron: ['theron-curse', 52, 8, 46], reaper: ['reaper-wake', 3 * 335 + 64, 42, 56], angel: ['angel-fly', 66, 38, 46] };
+// THE REAPER: where his face is in each picture of reaper-wake (the light of his eyes), and his shoulder up on his arms (frame 3):
+// his arm of shadow comes out of it (he leans on his hands)
+const REAPER_FACE = [[87, 150], [85, 135], [90, 105], [92, 70]];
+const REAPER_SHOULDER = [100, 125];
 const FINALE_IMG = {};
 let FN = null;                                      // the cinematic while it plays
 
 function finaleLoad() {
   for (const n in FINALE_SPR) {
     if (FINALE_IMG[n]) continue;
-    const im = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; }; im.src = 'assets/finale/' + n + '.png'; FINALE_IMG[n] = im;
+    const im = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; }; im.src = FINALE_SPR[n].src || 'assets/finale/' + n + '.png'; FINALE_IMG[n] = im;
   }
 }
 function finaleReady() { return Object.values(FINALE_IMG).every(im => im.ok || im.bad); }
@@ -65,7 +68,13 @@ function finaleOn() { return !!(G.ending && G.ending.fin && G.ending.fin === FN)
 function finaleEndingTick(E, dt) {                 // every step after his death (endingUpdate); true = the cinematic takes care of it
   if (!FINALE.on) return false;
   if (!E.fin) {
-    if (E.t < 1.4 && E.t > 0.2) addShake(3 * (1 - E.t / 1.4));   // his fall
+    if (E.t < FINALE.quake) {                     // the earth shakes hard while he falls, the hall bleeds
+      const k = 1 - E.t / FINALE.quake;
+      addShake(7 + 12 * k);
+      bossDebris(dt, 0.9 * k);
+      if (Math.random() < dt * 5) BLOOD.red = Math.max(BLOOD.red, 0.4 * k);
+    }
+    if (!E.rumble && E.t > 0.9) { E.rumble = 1; Sfx.bossQuake(); }
     if (E.t >= FINALE.startAt && (finaleReady() || E.t > FINALE.startAt + 5)) finaleStart(E);
     return true;
   }
@@ -89,7 +98,7 @@ function finaleStart(E) {
     t: 0, dt: 0, fade: 1, fadeTo: 1, fadeSpeed: 1, white: 0, whiteTo: 0, whiteSpeed: 0.3, box: 0, letter: 0, vign: 0, flash: 0, flashCol: '170,90,255',
     cam: { x: 575, y: 585, z: 1.55, tx: 575, ty: 585, tz: 1.55, k: 1 }, shake: 0,
     theron: { x: FINALE.theronX, anim: 'stand', t: 0, dark: 0, darkTo: 0, prev: null, lastF: -1, veins: [], veinT: 0 },
-    reaper: { x: FINALE.reaperX, f: 0, target: 0, speed: 3, alpha: 1, diss: 0, dissolving: false, eyes: 0, eyesTo: 0, laugh: 0, lastF: 0 },
+    reaper: { x: FINALE.reaperX, f: 0, target: 0, speed: 3, alpha: 1, eyes: 0, eyesTo: 0, laugh: 0, dying: false, dieT: 0, gone: false },
     angel: { x: FINALE.angelX, y: fl - 250, ty: fl - 250, tx: FINALE.angelX, shown: false, alpha: 0, white: 0, t: 0, fps: 9, hand: 0, handTo: 0, lastF: 0 },
     light: 0, lightTo: 0, tendril: 0, tendrilTo: 0, reach: 0, reachTo: 0,
     say: null, lastSay: null, parts: [], skip: false, end: null,
@@ -111,34 +120,41 @@ function* finaleScript() {
   const F = FN, T = F.theron, R = F.reaper, A = F.angel, fl = FINALE.floor;
   // ---- 1: THE REAPER AWAKENS ----
   F.fadeTo = 0; F.fadeSpeed = 0.5;
-  finCam(585, 598, 1.95, 1); F.cam.x = 585; F.cam.y = 598; F.cam.z = 1.95;
+  finCam(625, 600, 1.9, 1); F.cam.x = 625; F.cam.y = 600; F.cam.z = 1.9;
   yield* finWait(0.9); Sfx.storyHeart();
   yield* finWait(0.9); Sfx.storyHeart();
   yield* finWait(1.2);                            // silence
-  R.eyesTo = 1; R.target = 2; R.speed = 2.2;      // he lifts his head
-  finCam(R.x - 70, 610, 2.3, 0.9);
-  yield* finWait(1.2);
+  R.eyesTo = 1; R.target = 1; R.speed = 1.2;      // his eyes light up, his blood smokes
+  finCam(R.x - 60, 612, 2.4, 0.9);
+  yield* finWait(1.1);
+  R.target = 3; R.speed = 2.2;                    // he pushes himself up on his arms...
+  yield* finWait(0.7);
   Sfx.bossLaugh(); R.laugh = 2.6;                 // ...and laughs
-  finCam(R.x - 80, 612, 2.8, 1.1);
+  finCam(R.x - 70, 610, 2.8, 1.1);
   yield* finWait(2.3);
   yield* finSay('reaper', 'You think... I will die alone?', 0.5);
-  R.target = 7; R.speed = 3.4;                    // he crawls up...
-  finCam(585, 596, 2.35, 1);
-  yield* finWait(1.7);
-  F.reachTo = 1; Sfx.finaleReach();               // ...his arm of shadow reaches for Theron's chest
-  yield* finWait(1.0);
+  finCam(620, 600, 2.3, 1);
+  yield* finWait(0.6);
+  F.reachTo = 1; Sfx.finaleReach();               // his arm of shadow reaches for Theron's chest
+  yield* finWait(1.3);
   F.tendrilTo = 1; T.darkTo = 0.6; F.flash = 0.25; F.flashCol = '140,60,255';   // it touches him: the curse goes into him
   Sfx.finaleCurse(); F.shake = 0.8;
   yield* finWait(2.6);
   Sfx.finaleWhisper();
   yield* finSay('reaper', 'Take my curse... and suffer my fate!', 0.6, 'whisper');
-  F.tendrilTo = 0; F.reachTo = 0; R.eyesTo = 0; R.target = 0; R.speed = 7;   // he falls
-  yield* finWait(1.1);
-  Sfx.finaleFall(0.2); F.shake = 0.5;
-  yield* finWait(0.6);
-  R.dissolving = true; Sfx.finaleDust();          // and turns to ash
+  F.tendrilTo = 0; F.reachTo = 0; R.target = 0; R.speed = 4.5;   // he falls back
+  finCam(R.x - 40, 608, 2.4, 0.9);
+  yield* finWait(0.8);
+  Sfx.finaleFall(0.3); F.shake = 0.6;
+  yield* finWait(0.3);
+  R.eyesTo = 0; R.dying = true; R.dieT = 0;       // he dies: the earth shakes, his blood rises and takes him
+  Sfx.bossScream(); Sfx.bossQuake(); Sfx.bloodSplash(0.3); F.quake = 2.4; F.flash = 0.3; F.flashCol = '200,20,40';
+  finaleBlood(R.x, 40);
+  yield* finWait(1.2);
+  Sfx.finaleDust();
+  yield* finWait(1.8);
   finCam(560, 606, 2.3, 0.6);
-  yield* finWait(2.8);
+  yield* finWait(1.0);
   // ---- 2: THERON FALLS ----
   finTheron('curse'); T.darkTo = 0.85; Sfx.finaleGroan();   // he fights it, he goes down on one knee
   finCam(T.x + 6, 626, 3.0, 0.9);
@@ -167,7 +183,7 @@ function* finaleScript() {
   finTheron('lift');                              // he opens his eyes, lifts his head
   yield* finWait(2.8);
   yield* finSay('theron', "You... It's you...", 0.3);
-  finCam(A.x - 10, A.y - 80, 2.6, 1.1);           // he looks at her wings
+  finCam(A.x - 10, A.y - 60, 2.8, 1.1);           // he looks at her wings
   yield* finSay('theron', "You're... an angel?", 0.3);
   finCam(560, 625, 2.3, 1);
   yield* finSay('angel', 'Yes.', 1.0);
@@ -242,17 +258,23 @@ function finaleUpdate(dt) {
   R.f = approach(R.f, R.target, dt * R.speed);
   R.eyes = approach(R.eyes, R.eyesTo, dt * 1.2);
   R.laugh = Math.max(0, R.laugh - dt);
-  if (R.dissolving) {
-    R.diss = Math.min(1, R.diss + dt / 2.6);
-    R.alpha = 1 - smooth(R.diss);
-    const n = R.diss < 1 ? 60 : 0;
-    for (let i = 0; i < 2; i++) if (Math.random() < dt * n) {
-      const x = R.x + rand(-125, 120), y = FINALE.floor - rand(0, 40);
+  F.quake = Math.max(0, (F.quake || 0) - dt);
+  if (F.quake > 0) F.shake = Math.max(F.shake, 0.25 + 0.6 * F.quake / 2.4);
+  const rw = FINALE.scale.reaper * 128;            // half the length of his body
+  if (R.dying && !R.gone) {
+    R.dieT += dt;
+    const f = finReaperDeathFrame();
+    R.alpha = f >= 19 ? Math.max(0, 1 - (R.dieT - 10 / FINALE_DEATH_FPS) / 0.5) : 1;
+    if (R.alpha <= 0) R.gone = true;
+    if (Math.random() < dt * 70) {                // ash and embers fly from him
+      const x = R.x + rand(-rw, rw), y = FINALE.floor - rand(0, 40);
       F.parts.push(Math.random() < 0.7 ? { k: 'ash', x, y, vx: rand(-14, 22), vy: -rand(20, 70), life: rand(1.4, 2.6), max: 2.6, r: rand(1, 2.4), rot: rand(0, TAU), vr: rand(-3, 3) }
         : { k: 'ember', x, y, vx: rand(-10, 10), vy: -rand(30, 90), life: rand(0.8, 1.6), max: 1.6 });
     }
-  } else if (R.laugh > 0 && Math.random() < dt * 14) {
-    const p = finReaperFace(); F.parts.push({ k: 'ember', x: p.x + rand(-20, 20), y: p.y + rand(-10, 20), vx: rand(-15, 15), vy: -rand(20, 60), life: rand(0.6, 1.2), max: 1.2 });
+    if (f >= 12 && f <= 16 && Math.random() < dt * 30) F.parts.push({ k: 'blood', x: R.x + rand(-rw, rw), y: FINALE.floor - rand(0, 10), vx: rand(-60, 60), vy: -rand(120, 300), life: 1.2, max: 1.2 });
+  } else if (!R.dying) {                           // his blood smokes around him, red embers rise
+    if (Math.random() < dt * 10) F.parts.push({ k: 'smoke', x: R.x + rand(-rw, rw * 0.8), y: FINALE.floor - rand(0, 30), vx: rand(-6, 6), vy: -rand(6, 18), life: rand(1.5, 2.5), max: 2.5, r: rand(5, 10), red: true });
+    if (Math.random() < dt * (R.laugh > 0 ? 16 : 5)) { const p = R.laugh > 0 ? finReaperFace() : { x: R.x + rand(-rw, rw), y: FINALE.floor - 10 }; F.parts.push({ k: 'ember', x: p.x + rand(-20, 20), y: p.y + rand(-10, 20), vx: rand(-15, 15), vy: -rand(20, 60), life: rand(0.6, 1.2), max: 1.2 }); }
   }
   // the curse: from his hand into Theron's chest
   if (F.tendril > 0.05) {
@@ -313,6 +335,7 @@ function finaleParts(dt) {
     }
     p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.k === 'smoke') { p.r += dt * 5; p.vx *= 1 - dt * 0.6; }
+    if (p.k === 'blood') { p.vy += 900 * dt; if (p.y > FINALE.floor + 4) p.life = 0; }
     if (p.k === 'ash' || p.k === 'feather') { p.rot += p.vr * dt; p.vx += Math.sin(FN.t * 1.3 + p.y * 0.05) * 10 * dt; }
     if (p.k === 'feather') p.x += Math.sin(FN.t * 1.6 + p.sw) * 12 * dt;
   }
@@ -321,6 +344,10 @@ function finaleParts(dt) {
 function finaleBurst(x, y, n, holy) {
   for (let i = 0; i < n; i++) { const an = rand(0, TAU), sp = rand(40, 220); FN.parts.push({ k: holy ? 'gold' : 'wisp', x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * 0.7, life: rand(0.8, 1.8), max: 1.8 }); }
   if (holy) for (let i = 0; i < 10; i++) FN.parts.push({ k: 'feather', x: x + rand(-40, 40), y: y + rand(-30, 30), vx: rand(-40, 40), vy: rand(-20, 20), life: rand(3, 5), max: 5, rot: rand(0, TAU), vr: rand(-2, 2), sw: rand(0, TAU) });
+}
+function finaleBlood(x, n) {                        // his blood bursts up from the floor
+  const rw = FINALE.scale.reaper * 128;
+  for (let i = 0; i < n; i++) FN.parts.push({ k: 'blood', x: x + rand(-rw, rw), y: FINALE.floor - rand(0, 20), vx: rand(-90, 90), vy: -rand(150, 420), life: 1.4, max: 1.4 });
 }
 function finaleDust(x, w) {
   for (let i = 0; i < 16; i++) FN.parts.push({ k: 'smoke', x: x + rand(-w * 1.5, w * 1.5), y: FINALE.floor - rand(0, 6), vx: rand(-30, 30), vy: -rand(4, 16), life: rand(0.8, 1.4), max: 1.4, r: rand(3, 6), dust: true });
@@ -347,8 +374,10 @@ function finTheronBox() {                          // the part of the screen his
 }
 function finTheronChest() { const T = FN.theron; return { x: T.x + 10, y: FINALE.floor - (T.anim === 'stand' ? 58 : 44) }; }
 function finTheronHead() { const T = FN.theron, f = finTheronFrame(); return { x: T.x + 24, y: FINALE.floor - (T.anim === 'lift' ? 18 + f * 1.6 : 18) }; }
-function finReaperFace() { const R = FN.reaper, p = REAPER_FACE[clamp(Math.round(R.f), 0, 11)], s = FINALE.scale.reaper, d = FINALE_SPR['reaper-rise']; return { x: R.x + (p[0] - d.ax) * s, y: FINALE.floor + (p[1] - d.ay) * s }; }
-function finReaperShoulder() { const R = FN.reaper, s = FINALE.scale.reaper, d = FINALE_SPR['reaper-rise']; return { x: R.x + (REAPER_SHOULDER[0] - d.ax) * s, y: FINALE.floor + (REAPER_SHOULDER[1] - d.ay) * s }; }
+const FINALE_DEATH_FPS = 7;                         // his death of the fight, from its 11th picture (he lies, his blood rises)
+function finReaperDeathFrame() { return Math.min(19, 10 + Math.floor(FN.reaper.dieT * FINALE_DEATH_FPS)); }
+function finReaperFace() { const R = FN.reaper, p = REAPER_FACE[clamp(Math.round(R.f), 0, 3)], s = FINALE.scale.reaper, d = FINALE_SPR['reaper-wake']; return { x: R.x + (p[0] - d.ax) * s, y: FINALE.floor + (p[1] - d.ay) * s }; }
+function finReaperShoulder() { const R = FN.reaper, s = FINALE.scale.reaper, d = FINALE_SPR['reaper-wake']; return { x: R.x + (REAPER_SHOULDER[0] - d.ax) * s, y: FINALE.floor + (REAPER_SHOULDER[1] - d.ay) * s }; }
 function finAngelFrame() { const A = FN.angel; return Math.floor(A.t * A.fps) % 10; }
 function finAngelCrownY() { const A = FN.angel; return A.y - FINALE_SPR['angel-fly'].feet * FINALE.scale.angel + Math.sin(A.t * 2.1) * 3; }
 function finAngelHand() { const A = FN.angel, cy = finAngelCrownY(); return { x: A.x - 30 * FINALE.scale.angel - 6 * A.hand, y: cy + 62 * FINALE.scale.angel }; }
@@ -398,9 +427,19 @@ function finaleRender() {
   }
   ctx.globalAlpha = 1;
   // THE REAPER
+  if (!R.gone) {                                  // his blood under him
+    ctx.save(); ctx.translate(R.x, fl + 1); ctx.scale(1, 0.18);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 150);
+    g.addColorStop(0, `rgba(90,4,16,${0.6 * R.alpha})`); g.addColorStop(1, 'rgba(90,4,16,0)');
+    ctx.fillStyle = g; ctx.fillRect(-150, -150, 300, 300); ctx.restore();
+  }
   if (R.alpha > 0.01) {
-    const jit = R.laugh > 0 ? Math.sin(F.t * 38) * 1.2 : 0;
-    finDraw('reaper-rise', Math.round(R.f), R.x + jit, fl, 1, FINALE.scale.reaper, R.alpha, R.diss > 0 ? `brightness(${1 - 0.6 * R.diss}) sepia(${0.4 * R.diss})` : null);
+    const jit = R.laugh > 0 ? Math.sin(F.t * 38) * 1.2 : 0, sc = FINALE.scale.reaper;
+    if (R.dying) {                                 // his death of the fight (its pictures look right: turned to face Theron)
+      const k = clamp(R.dieT / 0.3, 0, 1);
+      if (k < 1) finDraw('reaper-wake', 0, R.x, fl, 1, sc, 1 - k);
+      finDraw('reaper-death', finReaperDeathFrame(), R.x, fl, -1, sc, R.alpha * k);
+    } else finDraw('reaper-wake', Math.round(R.f), R.x + jit, fl, 1, sc, R.alpha);
   }
   // Theron (with the picture he leaves, melting away)
   const tn = finTheronPic(), tf = finTheronFrame();
@@ -497,24 +536,32 @@ function finArmPoint(u) {                            // a point of his arm of sh
   return { x: x + Math.sin(t * 4 + u * 9) * 2.2 * u, y: y + Math.cos(t * 3.3 + u * 7) * 2 * u };
 }
 function finaleDrawArm() {                           // THE REAPER's arm of shadow: black smoke that reaches, a claw at the end
-  const F = FN, k = smooth(F.reach), n = 22;
-  ctx.save();
-  for (let pass = 0; pass < 2; pass++) {             // a violet edge, then the black
-    ctx.globalCompositeOperation = pass ? 'source-over' : 'lighter';
-    for (let i = 0; i <= n; i++) {
-      const u = (i / n) * k, p = finArmPoint(u), r = lerp(7, 2.4, i / n) + Math.sin(F.t * 7 + i) * 0.6;
-      ctx.fillStyle = pass ? `rgba(8,2,14,${0.9 * Math.min(1, k * 3)})` : `rgba(150,60,255,${0.35 * Math.min(1, k * 3)})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r + (pass ? 0 : 1.6), 0, TAU); ctx.fill();
+  const F = FN, k = smooth(F.reach), n = 40, a = Math.min(1, k * 3);
+  const pts = []; for (let i = 0; i <= n; i++) pts.push(finArmPoint((i / n) * k));
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let pass = 0; pass < 3; pass++) {             // a violet glow, the black arm, a thin violet vein inside
+    ctx.globalCompositeOperation = pass === 1 ? 'source-over' : 'lighter';
+    for (let i = 0; i < n; i++) {
+      const u = i / n, w = lerp(13, 4.5, u) + Math.sin(F.t * 6 + i * 0.7) * 0.8;
+      ctx.lineWidth = pass === 0 ? w + 4 : pass === 1 ? w : Math.max(0.6, w * 0.12);
+      ctx.strokeStyle = pass === 0 ? `rgba(140,50,255,${0.22 * a})` : pass === 1 ? `rgba(8,2,14,${0.92 * a})` : `rgba(190,110,255,${0.55 * a * (0.6 + 0.4 * Math.sin(F.t * 9 - i * 0.5))})`;
+      ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i + 1].x, pts[i + 1].y); ctx.stroke();
     }
+  }
+  for (let i = 0; i < 6; i++) {                     // black smoke leaves it
+    const u = ((F.t * 0.6 + i / 6) % 1) * k, p = finArmPoint(u);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.35 * a * (1 - u / Math.max(k, 0.01));
+    const g = ctx.createRadialGradient(p.x, p.y - 6, 0, p.x, p.y - 6, 9); g.addColorStop(0, 'rgba(10,3,18,0.8)'); g.addColorStop(1, 'rgba(10,3,18,0)');
+    ctx.fillStyle = g; ctx.fillRect(p.x - 9, p.y - 15, 18, 18); ctx.globalAlpha = 1;
   }
   // the claw: four fingers open toward his chest
   const tip = finArmPoint(k), back = finArmPoint(Math.max(0, k - 0.08)), an = Math.atan2(tip.y - back.y, tip.x - back.x);
   ctx.lineCap = 'round';
   for (let pass = 0; pass < 2; pass++) {
     ctx.globalCompositeOperation = pass ? 'source-over' : 'lighter';
-    ctx.strokeStyle = pass ? 'rgba(10,2,16,0.95)' : 'rgba(190,110,255,0.6)'; ctx.lineWidth = pass ? 1.6 : 3;
+    ctx.strokeStyle = pass ? 'rgba(10,2,16,0.95)' : 'rgba(190,110,255,0.6)'; ctx.lineWidth = pass ? 2.4 : 4.5;
     for (let i = 0; i < 4; i++) {
-      const a = an + (i - 1.5) * 0.42, open = 0.6 + 0.4 * (1 - F.tendril), len = 8 + (i === 1 || i === 2 ? 2 : 0);
+      const a = an + (i - 1.5) * 0.42, open = 0.6 + 0.4 * (1 - F.tendril), len = 11 + (i === 1 || i === 2 ? 3 : 0);
       const mx = tip.x + Math.cos(a) * len * 0.55, my = tip.y + Math.sin(a) * len * 0.55;
       ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.quadraticCurveTo(mx, my, tip.x + Math.cos(a + (i - 1.5) * 0.25 * open) * len, tip.y + Math.sin(a + (i - 1.5) * 0.25 * open) * len); ctx.stroke();
     }
@@ -554,9 +601,10 @@ function finaleDrawParts() {                         // (in 'lighter': what shin
     if (p.k === 'smoke') {
       ctx.globalAlpha = (p.dust ? 0.5 : 0.75) * fade;
       const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-      g.addColorStop(0, p.dust ? 'rgba(80,70,95,0.35)' : 'rgba(12,4,20,0.5)'); g.addColorStop(1, 'rgba(12,4,20,0)');
+      g.addColorStop(0, p.dust ? 'rgba(80,70,95,0.35)' : p.red ? 'rgba(110,8,24,0.35)' : 'rgba(12,4,20,0.5)'); g.addColorStop(1, 'rgba(12,4,20,0)');
       ctx.fillStyle = g; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
     }
+    else if (p.k === 'blood') { ctx.globalAlpha = 0.9 * fade; ctx.fillStyle = '#8a0a1c'; ctx.fillRect(p.x - 1, p.y - 1, 2.2, 2.6); }
     else if (p.k === 'ash') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = Math.floor(p.r * 10) % 3 ? '#140508' : '#5a0d16'; ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); ctx.restore(); }
     else if (p.k === 'feather') {
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = 0.9 * fade;
