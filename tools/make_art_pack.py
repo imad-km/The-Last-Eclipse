@@ -118,6 +118,7 @@ DESC = {
         'heavy': 'the big blood swing: a slow, huge swing that reaches far in front of him (blow on frames 6 to 8)',
         'spikes': 'punches the ground: spikes of blood run forward along the floor (from frame 4)',
         'ult': 'Blood Harvest, his ultimate: the blood gathers into him, then spikes of blood erupt all around him (frame 10)',
+        'death': 'his death: he falls to his knees, then on his face, then his blood rises and takes him away (20 pictures)',
     },
 }
 LOOKS = {

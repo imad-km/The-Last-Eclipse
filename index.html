@@ -41,13 +41,14 @@
         <button type="button" id="set-music" class="menu-chip" aria-labelledby="lbl-music set-music" aria-pressed="true">On</button>
       </div>
       <div class="menu-row">
-        <span id="lbl-diff">Enemies</span>
+        <span id="lbl-diff">Difficulty</span>
         <span class="menu-seg" role="group" aria-labelledby="lbl-diff">
           <button type="button" class="menu-chip" data-diff="easy" aria-pressed="false">Easy</button>
           <button type="button" class="menu-chip" data-diff="medium" aria-pressed="true">Medium</button>
           <button type="button" class="menu-chip" data-diff="hard" aria-pressed="false">Hard</button>
         </span>
       </div>
+      <p id="menu-diff-note" class="menu-diff-note"></p>
       <button type="button" data-act="back">Back</button>
     </div>
     <p class="menu-hint">W S or the arrow keys to choose, Enter to select</p>
@@ -107,6 +108,12 @@
       <span id="lobby-hero-name"></span>
       <button type="button" id="hero-next" class="menu-chip" aria-label="Next hero">&#9654;</button>
     </p>
+    <p class="lobby-hero lobby-diff">Difficulty
+      <button type="button" id="diff-prev" class="menu-chip" aria-label="Easier">&#9664;</button>
+      <span id="lobby-diff-name"></span>
+      <button type="button" id="diff-next" class="menu-chip" aria-label="Harder">&#9654;</button>
+    </p>
+    <p id="lobby-diff-note" class="lobby-diff-note"></p>
     <p id="lobby-note" class="net-note" role="status" aria-live="polite"></p>
     <div class="net-actions">
       <button type="button" id="lobby-leave" class="select-btn">Leave</button>

@@ -19,6 +19,13 @@ window.addEventListener('keydown', e => {
   const k = (e.key || '').toLowerCase(), act = actionOf(e);
   if (act) e.preventDefault();                    // stop the page from scrolling on Space / arrows
   if (G.mode === 'title') { if (!e.repeat && (act || k === 'enter')) startGame(); return; }
+  if (G.ending) {                                 // THE END (js/07e-reaper.js): Enter or Space goes back to the main menu
+    if (e.repeat) return;
+    if (k === 'enter' || k === ' ') { e.preventDefault(); if (endingCanLeave()) setTimeout(endingLeave, 0); return; }   // after this key (the menu must not take it too)
+    if (G.mode === 'paused' && (k === 'p' || k === 'escape')) { setPaused(false); return; }
+    if (k === 'm') Sfx.toggleMute();
+    return;
+  }
   if (!e.repeat) {
     if (k === 'q' && G.mode === 'paused') { setPaused(false); Sfx.music(false); showMenu(); return; }   // back to the main menu
     if (NET.on && G.mode === 'play') {                                  // multiplayer: P opens a menu, the game does not stop
@@ -48,6 +55,7 @@ canvas.addEventListener('pointerdown', () => {
   try { window.focus(); canvas.focus({ preventScroll: true }); } catch (err) {}
   if (G.mode === 'title') startGame();
   else if (G.mode === 'paused') setPaused(false);
+  else if (G.ending) endingLeave();             // THE END: a click goes back to the main menu
   else if (G.mode === 'play') Sfx.init();
 });
 canvas.addEventListener('click', () => { if (G.mode === 'play' || G.mode === 'title') Sfx.init(); });   // browsers only allow sound after a click

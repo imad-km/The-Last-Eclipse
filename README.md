@@ -8,7 +8,7 @@ only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the s
 Open `index.html` in a browser (double click). The main menu appears: choose
 Singleplayer, then your hero on the hero screen (Alexander or Alex), then Fight: a black loading
 screen, the map fades in, and a beam of light brings your hero down (`js/08e-intro.js`, times in `INTRO`).
-Settings has the music switch and the enemy difficulty. The first time, the game asks your
+Settings has the music switch and the difficulty (Easy, Medium, Hard). The first time, the game asks your
 name and gives you a player ID (Change in the menu). Multiplayer opens Host and Join (see "Multiplayer").
 
 ## The two heroes
@@ -165,9 +165,12 @@ assets/fonts/                   the two game fonts and their licenses
   in the air, the green face, the frame where he lies the other way round, the swords on the ground
   that jump from place to place, the frame where both swords are gone). Where the AI let the
   swords appear from nowhere, the game draws them falling and lying on the stone until his hand
-  takes them (`FALL_SWORDS`). The sounds are made by code until you put files in
-  `assets/sounds/fall/` and the cries in `assets/sounds/scream_fall.mp3` and
-  `assets/sounds/alex/voice_fall.mp3` (see `assets/sounds/fall/README.txt`).
+  takes them (`FALL_SWORDS`). The hero's cry "Aaaaa" when the ground breaks is your recording
+  (`assets/sounds/scream_fall.mp3`; Alex has the same cry a little higher,
+  `assets/sounds/alex/voice_fall.mp3`), and the crash into the hall is your impact sound
+  (`assets/sounds/fall/impact.mp3`, cut so the hit lands when he does). The other fall sounds are
+  made by code until you put files in `assets/sounds/fall/` (see its README.txt). Your original
+  files are kept in `assets/sounds/source/`.
 - **THE REAPER, the boss at the bottom of the abyss** (`js/07c-boss.js`; it replaced the ghost ORIOS,
   whose pictures are still in `assets/sprites/orios/`): two seconds after the hero gets up from
   his fall, the hall shakes and starts to bleed. Blood seeps from the stone, a geyser of blood
@@ -180,14 +183,19 @@ assets/fonts/                   the two game fonts and their licenses
   - **Dark Slash** (`slash`): a crescent of blood flies at you along the floor. Jump over it or dash through.
   - **Blood spikes** (`spikes`): his fist hits the floor, red cracks run toward you, then spikes of blood
     burst out one after the other. Move away or jump.
-  - **Blood Harvest** (`ult`, his ultimate, the first one after 12 s of fight, then every 24 s): a red
+  - **Blood Harvest** (`ult`, his ultimate; on Medium the first one after 12 s of fight, then every 24 s): a red
     circle fills on the floor while the blood flows into him, then everything inside it erupts.
     Get out of the circle, or be in the air when it erupts.
   Dashing through any blow is a perfect dodge (energy), and Alex's Mirror Guard catches them. Damage
-  follows the difficulty. In multiplayer he goes for the nearest player, and every player sees the
+  follows the difficulty (see **Difficulty** below: on Hard he chains attacks, throws two crescents,
+  his spikes run both ways, and his servants rise with him). In multiplayer he goes for the nearest player, and every player sees the
   same attacks; the leader's game decides who is hit.
-  **He can die** (`BOSS.canDie`): blood bursts out of him, "THE REAPER HAS FALLEN" appears, his music
-  fades and he sinks back into his pool of blood. If you die after that, he stays dead.
+  **His death** (`BOSS.canDie`, `ENDING` in `js/07e-reaper.js`): he falls to his knees, then on his
+  face, and his blood rises and takes him away (your 20-picture sheet, `assets/sprites/reaper/death.png`,
+  cut from `source/death-sheet.png`). The earth shakes for 3 seconds, his music fades, his servants
+  fall with him. Then the screen goes white, and the white gives way to the last screen:
+  **THE END !** written in blood, "THE REAPER HAS FALLEN". Enter, Space or a click goes back to the
+  main menu (in multiplayer you leave the room). Every player sees it.
   His numbers (health, size, speed, how often he laughs, how much he bleeds: `BOSS.blood`) are in `BOSS`.
   **His blood** (`BLOOD` in the same file): it always drips from his blade and his rags and
   makes pools on the floor that spread and dry away; red embers rise from him, veins of blood
@@ -216,8 +224,9 @@ assets/fonts/                   the two game fonts and their licenses
   and length).
 - **"Ohhh...." after his entrance**: when his name fades, the view goes to your hero by itself (like
   pressing X): the box says "Ohhh...." and the voice plays, then the fight begins and the keys work
-  again. The words and the sound are `BOSS.react`. Alexander's voice is `sound_X.mp3`; Alex uses
-  `assets/sounds/alex/voice_ohh.mp3` if you add one, otherwise a code-made voice (never Alexander's).
+  again. The words and the sound are `BOSS.react`. Alexander's voice is `sound_X.mp3`; Alex has
+  `assets/sounds/alex/voice_ohh.mp3` (the same voice made higher, so it is his own; his X uses it too:
+  `alex/voice_X.mp3`). Replace them with your own recording whenever you want.
 - **The ruins must be cleared**: in the first map a killed enemy stays dead (also after you die or
   respawn), and the way to the cave stays sealed (red runes) until every enemy is dead. A skull counter
   under the HUD shows how many are left; near the sealed way a box says so. When the last one falls,
@@ -242,8 +251,23 @@ assets/fonts/                   the two game fonts and their licenses
 - **Menu music**: `MENU_MUSIC` in `js/02-audio.js`. If that file is missing, the menu
   plays the game's background sound. Browsers only start sound after the first
   click or key on the page.
-- **Difficulty**: the `DIFFICULTY` table in `js/01-settings.js` (enemy health, damage
-  and speed for easy, medium and hard).
+- **Difficulty**: the `DIFFICULTY` table in `js/01-settings.js`. Alone you choose it in Settings;
+  in multiplayer the leader chooses it in the lobby (everybody sees it there).
+  - **Easy**: enemies have 70% health, do 55% damage, are slower, wait longer between attacks and
+    see less far. THE REAPER has 70% health, does 60% damage, thinks slower, attacks less often,
+    never chains attacks, does not know the blood swing, his warnings last longer, his first Blood
+    Harvest comes after 22 s (then every 34 s) and is smaller.
+  - **Medium**: the game as it is meant to be.
+  - **Hard**: enemies have 140% health, do 145% damage, are faster, attack again sooner and see
+    farther; archers shoot two arrows at once. THE REAPER has 145% health, does 130% damage,
+    walks faster, attacks almost every time, often chains a second attack at once, throws a second
+    crescent (high: do not jump into it), sends his spikes both ways, his Blood Harvest is bigger and
+    comes after 7 s (then every 16 s). When the fight begins, 3 of his servants rise out of the blood
+    (2 axe knights and an archer; in multiplayer a shield knight too: 4). They always see you and
+    do not come back once dead.
+- **The archer's arrows**: when Eilf lets go, a cone of air bursts in front of the bow and a spark
+  flashes on the string (`arrowLaunch`, `arrowSpark` in `VFX_USE`); the arrow itself is the arrow of the
+  effects library, with the streaks of its speed (`arrowFly`).
 - **Animations**: every strip in `assets/sprites/alexander/` is a row of equal-size
   frames, facing right, feet 12 pixels above the bottom edge. The number of frames
   and the speed of each animation are in `js/05-sprites.js`.
@@ -276,7 +300,8 @@ everybody just opens `http://2.25.5.142:9898/`.
 - **Your profile**: the first time, the game asks your name and gives you a random player
   ID (`AX-` and 5 letters). Both are remembered in the browser; "Change" in the menu.
 - **Host**: makes a room. The lobby shows the room ID (Copy button), every player with
-  his hero, name, ID and status, and your hero (◀ ▶ to change it). Only the leader starts,
+  his hero, name, ID and status, your hero (◀ ▶ to change it) and the **difficulty**: the leader
+  changes it with ◀ ▶ (Easy, Medium, Hard), the others see it change. Only the leader starts,
   when everybody else is ready (he can also start alone).
 - **Join**: type the room ID of your friend. A progress bar shows Connecting and Joining,
   then the lobby, or why not (no such room, room full, game already started). You can

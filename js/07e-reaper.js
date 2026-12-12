@@ -15,36 +15,37 @@ const REAPER = {
   dmg:    { melee: 16, heavy: 26, slash: 18, spikes: 20, ult: 34 },      // health a blow takes (times the difficulty)
   melee:  { reach: 200, back: 20, h: 210, a0: 5, a1: 7, lunge: 220 },     // a0..a1 = the frames where the blade cuts
   heavy:  { reach: 300, back: 70, h: 250, a0: 6, a1: 8, lunge: 320 },
-  slash:  { at: 5, speed: 640, life: 1.4, w: 100, h: 100, y: 55 },     // y: how high above the floor it flies (jump over it)               // the frame the crescent leaves, its speed (px/s)
+  slash:  { at: 5, speed: 640, life: 1.4, w: 100, h: 100, y: 55, y2: 150, gap: 0.24 },   // the frame it leaves, its speed (px/s); y: its height above the floor (jump over it); Hard: a second one, higher (y2), gap s later
   spikes: { at: 4, from: 70, step: 76, n: 8, every: 0.07, w: 56, h: 136, warn: 0.32 },   // spike i rises at from + i*step in front of him
   ult:    { at: 10, r: 360, h: 170 },                                       // the frame it erupts, its radius
-  cool:   { melee: 1.1, heavy: 2.8, slash: 3.2, spikes: 4.5, ult: 24 },    // seconds before he uses the same attack again
-  firstUlt: 12,                    // seconds of fight before his first Blood Harvest
-  attackChance: 0.8,               // when he thinks: how often he attacks (else he dashes, jumps or laughs)
-  walk: 120,                       // how fast he walks at you between two moves
+  cool:   { melee: 1.1, heavy: 2.8, slash: 3.2, spikes: 4.5 },          // seconds before he uses the same attack again (times the difficulty)
+  walk: 120,                       // how fast he walks at you between two moves (times the difficulty)
+  // how often he attacks, chains attacks, uses his Blood Harvest, which attacks he knows...: DIFFICULTY[...].boss in js/01-settings.js
 };
+function RB() { return diff().boss || DIFFICULTY.medium.boss; }          // THE REAPER at this difficulty
 const REAPER_MOVES = { melee: 1, heavy: 1, slash: 1, spikes: 1, ult: 1 };
 const reaperHaz = [];              // things that hurt: crescents, spikes, the circle of his ult
 
 function reaperAuth() { return !NET.on || NET.host; }                   // who decides the blows (alone: you; multiplayer: the leader)
-function reaperDmg(k) { return Math.max(1, Math.round(REAPER.dmg[k] * diff().dmg)); }
+function reaperDmg(k) { return Math.max(1, Math.round(REAPER.dmg[k] * RB().dmg)); }
 function reaperReset() { reaperHaz.length = 0; }
 
 // ---- choosing an attack (from bossThink) ----
 function reaperChoose(e, dist) {
-  if (Math.random() > REAPER.attackChance) return false;
-  const cd = e.cd || (e.cd = {}), ft = e.fightT || 0, low = e.hp < e.maxHp * 0.85;
+  const B = RB(), combo = e.combo; e.combo = false;
+  if (!combo && Math.random() > B.attack) return false;
+  const cd = e.cd || (e.cd = {}), ft = e.fightT || 0, low = e.hp < e.maxHp * 0.85, knows = k => B.moves.includes(k);
   const opt = [];
-  if (ft > REAPER.firstUlt && !(cd.ult > 0)) opt.push(['ult', low ? 4 : 1.5]);
-  if (dist < 210 && !(cd.melee > 0)) opt.push(['melee', 4]);
-  if (dist < 320 && !(cd.heavy > 0)) opt.push(['heavy', 3]);
-  if (dist > 170 && !(cd.slash > 0)) opt.push(['slash', 2.6]);
-  if (dist > 140 && dist < 700 && !(cd.spikes > 0)) opt.push(['spikes', 2.2]);
+  if (knows('ult') && ft > B.firstUlt && !(cd.ult > 0) && !combo) opt.push(['ult', low ? 4 : 1.5]);
+  if (knows('melee') && dist < 210 && !(cd.melee > 0)) opt.push(['melee', 4]);
+  if (knows('heavy') && dist < 320 && !(cd.heavy > 0)) opt.push(['heavy', 3]);
+  if (knows('slash') && dist > 170 && !(cd.slash > 0)) opt.push(['slash', 2.6]);
+  if (knows('spikes') && dist > 140 && dist < 700 && !(cd.spikes > 0)) opt.push(['spikes', 2.2]);
   if (!opt.length) return false;
   let r = Math.random() * opt.reduce((a, o) => a + o[1], 0), pick = opt[0][0];
   for (const [k, w] of opt) { if ((r -= w) <= 0) { pick = k; break; } }
   bossFacePlayer(e);
-  cd[pick] = REAPER.cool[pick];
+  cd[pick] = pick === 'ult' ? B.ultCool : REAPER.cool[pick] * B.cool;
   bossStart(e, pick);
   return true;
 }
@@ -82,7 +83,9 @@ function bossAttackTick(e, dt) {
       if (!e.fx1) { e.fx1 = 1; Sfx.reaperWarn(panOf(cx)); }
       if (!e.fx2 && f >= REAPER.slash.at) {
         e.fx2 = 1; Sfx.reaperSlash(panOf(cx)); addShake(5);
-        reaperHaz.push({ k: 'cres', x: cx + F * 70, y: g - REAPER.slash.y, vx: F * REAPER.slash.speed, face: F, t: 0, life: REAPER.slash.life, hits: new Set() });
+        const C = REAPER.slash;
+        reaperHaz.push({ k: 'cres', x: cx + F * 70, y: g - C.y, vx: F * C.speed, face: F, t: 0, life: C.life, hits: new Set() });
+        if (RB().slashes > 1) reaperHaz.push({ k: 'cres', x: cx + F * 70, y: g - C.y2, vx: F * C.speed, face: F, t: 0, wait: C.gap, life: C.life, hits: new Set() });   // Hard: a second one, high (do not jump into it)
       }
       break;
     }
@@ -90,21 +93,24 @@ function bossAttackTick(e, dt) {
       const S = REAPER.spikes;
       if (!e.fx1) {
         e.fx1 = 1; Sfx.reaperWarn(panOf(cx));
-        const hit = new Set();
-        for (let i = 0; i < S.n; i++) {
-          const x = cx + F * (S.from + i * S.step);
-          if (x < 20 || x > (MAP.w || VIEW_W) - 20) break;
-          reaperHaz.push({ k: 'spike', x, delay: S.at / s.fps + i * S.every, warn: S.warn + S.at / s.fps + i * S.every, t: 0, life: 0.6, h: S.h * rand(0.85, 1.15), w: S.w, hits: hit, dmg: reaperDmg('spikes'), dir: F, seed: Math.random() * 100 });
+        const hit = new Set(), B = RB(), late = Math.max(0, (B.warn - 1) * 0.4);   // Easy: the spikes come a little later
+        for (const side of B.spikeSides > 1 ? [F, -F] : [F]) {                       // Hard: they run both ways
+          for (let i = 0; i < S.n; i++) {
+            const x = cx + side * (S.from + i * S.step);
+            if (x < 20 || x > (MAP.w || VIEW_W) - 20) break;
+            const at = S.at / s.fps + late + i * S.every;
+            reaperHaz.push({ k: 'spike', x, delay: at, warn: S.warn + at, t: 0, life: 0.6, h: S.h * rand(0.85, 1.15), w: S.w, hits: hit, dmg: reaperDmg('spikes'), dir: side, seed: Math.random() * 100 });
+          }
         }
       }
       if (!e.fx2 && f >= S.at) { e.fx2 = 1; Sfx.reaperSpikes(panOf(cx)); addShake(10); bloodBurst(cx + F * 40, g - 6, 20, 360, 320); }
       break;
     }
     case 'ult': {                                  // Blood Harvest: the blood gathers, a red circle warns, then everything erupts
-      const U = REAPER.ult, at = U.at / s.fps;
+      const U = REAPER.ult, at = U.at / s.fps, R = U.r * RB().ultR;
       if (!e.fx1) {
         e.fx1 = 1; Sfx.reaperCharge(); BLOOD.red = Math.max(BLOOD.red, 0.4);
-        reaperHaz.push({ k: 'ring', x: cx, r: U.r, t: 0, life: at, hits: new Set() });
+        reaperHaz.push({ k: 'ring', x: cx, r: R, t: 0, life: at, hits: new Set() });
         addShake(4);
       }
       if (e.animT < at) {                          // the blood flows into him
@@ -116,19 +122,44 @@ function bossAttackTick(e, dt) {
         e.fx2 = 1; Sfx.reaperUlt(); Sfx.bloodSplash(0);
         addShake(30); G.flash = Math.max(G.flash, 0.35); BLOOD.red = 1; BLOOD.rain = 2.4;
         vfx('bossBloodNova', cx, g - 90, { scale: 2.2 }); vfx('bossLandRing', cx, g - 4, { scale: 3 });
-        addWave(cx, g - 2, 30, U.r * 1.3, 0.7, [PAL.black, '#5e0612', '#ff3248'], { thick: 5, spike: 10, squash: 0.18 });
+        addWave(cx, g - 2, 30, R * 1.3, 0.7, [PAL.black, '#5e0612', '#ff3248'], { thick: 5, spike: 10, squash: 0.18 });
         bloodBurst(cx, g - 60, 90, 900, 500);
         for (let i = 0; i < 22; i++) {             // spikes all around him (the blow itself is one, below)
-          const x = cx + (i % 2 ? 1 : -1) * rand(30, U.r);
-          reaperHaz.push({ k: 'spike', x, delay: Math.abs(x - cx) / U.r * 0.18, warn: 0, t: 0, life: 0.75, h: U.h * rand(0.6, 1.2), w: rand(40, 70), hits: null, dmg: 0, dir: 1, seed: Math.random() * 100 });
+          const x = cx + (i % 2 ? 1 : -1) * rand(30, R);
+          reaperHaz.push({ k: 'spike', x, delay: Math.abs(x - cx) / R * 0.18, warn: 0, t: 0, life: 0.75, h: U.h * rand(0.6, 1.2), w: rand(40, 70), hits: null, dmg: 0, dir: 1, seed: Math.random() * 100 });
         }
-        for (let i = 0; i < 6; i++) bloodPool(cx + rand(-U.r, U.r), rand(16, 34));
-        if (auth) reaperHit({ x: cx - U.r, y: g - U.h, w: U.r * 2, h: U.h }, reaperDmg('ult'), 0, e.hitSet, true);
+        for (let i = 0; i < 6; i++) bloodPool(cx + rand(-R, R), rand(16, 34));
+        if (auth) reaperHit({ x: cx - R, y: g - U.h, w: R * 2, h: U.h }, reaperDmg('ult'), 0, e.hitSet, true);
       }
       break;
     }
   }
-  if (auth && e.animT >= len) { bossStart(e, 'idle'); e.next = rand(0.5, 1.0); }   // the others wait for the leader to say it is over
+  if (auth && e.animT >= len) {                  // the others wait for the leader to say it is over
+    bossStart(e, 'idle');
+    const B = RB();
+    if (e.state !== 'idle') return;
+    if (e.lastWasCombo) { e.lastWasCombo = false; e.next = rand(0.5, 1.0) * B.think; }
+    else if (Math.random() < B.combo) { e.combo = e.lastWasCombo = true; e.next = 0.05; }   // he chains a second attack at once
+    else e.next = rand(0.5, 1.0) * B.think;
+  }
+}
+
+// ---- his servants (Hard): enemies that come out of the blood with him ----
+const REAPER_ADDS_X = [200, 1080, 320, 960];     // where they rise in his hall (the same for every player)
+function reaperSpawnAdds() {
+  const D = diff(), types = (D.adds || []).concat(NET.on ? D.addsMp || [] : []);
+  if (!types.length || enemies.some(a => a.add)) return;
+  types.forEach((type, i) => {
+    const d = ENEMY[type]; if (!d) return;
+    const x = REAPER_ADDS_X[i % REAPER_ADDS_X.length];
+    const e = { type, d, w: d.w, h: d.h, spawnX: x, spawnY: MAP.ground, roam: 300, idx: 100 + i, add: true };
+    resetEnemy(e); e.y = MAP.ground - e.h; e.face = x < VIEW_W / 2 ? 1 : -1; e.born = 0.9; e.atkCd = 1.2 + i * 0.4;
+    enemies.push(e);
+    vfx('bossRift', x, MAP.ground - 30, { scale: 1.6, delay: i * 0.15 });
+    bloodBurst(x, MAP.ground - 6, 24, 360, 520); bloodPool(x, 40);
+    if (!fxRise(e)) for (let k = 0; k < 14; k++) addPart({ k: 'dust', x: x + rand(-16, 16), y: MAP.ground - rand(0, e.h), vx: rand(-40, 40), vy: -rand(10, 60), g: -20, life: rand(0.4, 0.8), max: 0.8, r: rand(6, 12), color: '90,20,30' });
+  });
+  Sfx.bossRise(); addShake(10);
 }
 
 // ---- a blow: who does it touch? (only the one who decides calls this) ----
@@ -158,6 +189,7 @@ function reaperHazUpdate(dt) {
     const h = reaperHaz[i];
     h.t += dt;
     if (h.k === 'cres') {
+      if (h.wait > 0) { h.wait -= dt; h.t -= dt; continue; }
       h.x += h.vx * dt;
       if (Math.random() < dt * 50) bloodDrop(h.x - h.face * rand(10, 40), h.y + rand(-50, 50), -h.face * rand(20, 120), rand(-60, 40), 2);
       if (auth) reaperHit({ x: h.x - REAPER.slash.w / 2, y: h.y - REAPER.slash.h / 2, w: REAPER.slash.w, h: REAPER.slash.h }, reaperDmg('slash'), h.face, h.hits);
@@ -194,6 +226,7 @@ function drawReaperHaz() {                       // over the characters (js/07c-
       continue;
     }
     if (h.k === 'cres') {                        // a crescent of blood, turning a little as it flies
+      if (h.wait > 0) continue;
       ctx.save(); ctx.translate(h.x, h.y); ctx.scale(h.face, 1); ctx.rotate(Math.sin(h.t * 14) * 0.08);
       const a = clamp((h.life - h.t) / 0.25, 0, 1); ctx.globalAlpha = a;
       for (const [r, w, col] of [[66, 22, 'rgba(120,6,20,0.55)'], [60, 14, '#9a0a1e'], [58, 7, '#ff3248'], [56, 2, '#ffd0d6']]) {
@@ -230,29 +263,101 @@ function drawReaperHaz() {                       // over the characters (js/07c-
   }
 }
 
-// ---- his death ----
+// ---- his death: he falls, his blood takes him, the earth shakes; then white, then THE END ----
+const ENDING = {
+  quake: 3.0,          // seconds the earth shakes after his death
+  white: 2.6,          // when the screen starts to go white (seconds after his death)
+  whiteIn: 0.9,        // how long it takes to be all white
+  endAt: 4.3,          // when the white starts to give way to the last screen
+  endIn: 1.3,          // how long that takes
+  keyAt: 6.6,          // when "press Enter" shows (and works)
+  title: 'THE END !',
+  sub: 'THE REAPER HAS FALLEN',
+};
 function bossDie(e) {
   if (e.dead) return;
-  e.dead = true; e.deadT = 0; e.vx = 0; G.kills++;
-  bossStart(e, 'idle'); e.dead = true;
+  e.dead = true; e.deadT = 0; e.vx = e.vy = 0; G.kills++;
+  e.state = 'death'; e.t = 0; e.anim = 'death'; e.animT = 0; e.blend = 0; e.rise = 0; e.alpha = 1; e.trail.length = 0;
   bossDir.won = true; bossDir.phase = 'won';
   reaperHaz.length = 0;
+  for (const a of enemies) if (a.add && !a.dead) { a.dead = true; a.deadT = 0; fxKill(a, a.x + a.w / 2, a.y + a.h * 0.4, a.face || 1); }   // his servants fall with him
   const cx = bossCx(e), g = MAP.ground;
-  Sfx.bossScream(); Sfx.reaperUlt(); Sfx.bloodSplash(0);
-  addShake(30); G.flash = Math.max(G.flash, 0.5); BLOOD.red = 1; BLOOD.rain = 3.5;
-  vfx('bossBloodNova', cx, g - 120, { scale: 2.4 });
-  addWave(cx, g - 120, 30, 420, 0.8, ['#3e0409', '#9a0a1e', '#ff3248'], { thick: 4, spike: 12 });
-  bloodBurst(cx, g - 120, 90, 800, 450);
-  for (let i = 0; i < 10; i++) bloodPool(cx + rand(-260, 260), rand(20, 46));
+  Sfx.bossScream(); Sfx.bloodSplash(0); Sfx.bossQuake();
+  addShake(26); G.flash = Math.max(G.flash, 0.35); BLOOD.red = 1; BLOOD.rain = 2.5;
+  bloodBurst(cx, g - 140, 60, 700, 400);
   Sfx.bossMusic(false);
-  G.banner = { text: 'THE REAPER HAS FALLEN', sub: 'his blood returns to the earth', t: 0, life: 5.5 };
+  G.cutscene = true; G.letterbox = 0; G.zoomAt = null; G.banner = null; clearInput();
+  G.ending = { t: 0, done: false };
 }
-function bossDeadTick(e, dt) {                    // he sinks back into the pool of his blood, then it is quiet
-  e.deadT += dt; e.animT += dt * 0.25;            // his last breath: the idle, slowed down
+function bossDeadTick(e, dt) {                    // the death animation plays once; the last pictures are only blood going away
+  e.deadT += dt;                                  // (his animation time runs in updateBoss / netBossTick)
   e.flash = Math.max(0, e.flash - dt);
-  e.rise = smooth(clamp((e.deadT - 0.8) / 2.2, 0, 1));
-  e.alpha = 1 - clamp((e.deadT - 2.6) / 0.6, 0, 1);
-  if (e.alpha > 0 && Math.random() < dt * 40) bloodDrop(bossCx(e) + rand(-70, 70), MAP.ground - rand(0, 30), rand(-90, 90), -rand(120, 420), 2);
-  if (e.deadT < 2.5 && Math.random() < dt * 4) bloodPool(bossCx(e) + rand(-60, 60), rand(18, 40));
-  for (let i = e.trail.length - 1; i >= 0; i--) { e.trail[i].life -= dt; if (e.trail[i].life <= 0) e.trail.splice(i, 1); }
+  const len = BOSS_SPRITES.death.frames / BOSS_SPRITES.death.fps;
+  e.alpha = 1 - clamp((e.deadT - len) / 0.3, 0, 1);
+  const cx = bossCx(e), k = clamp(e.animT * BOSS_SPRITES.death.fps / 10, 0, 1);   // from the 11th picture on, his blood rises
+  if (e.alpha > 0 && Math.random() < dt * (10 + 40 * k)) bloodDrop(cx + rand(-130, 130), MAP.ground - rand(0, 30), rand(-90, 90), -rand(100, 380 * (0.4 + k)), 2);
+  if (!e.thud && e.animT >= 9 / BOSS_SPRITES.death.fps) { e.thud = 1; Sfx.bossLand(0); addShake(18); bloodBurst(cx, MAP.ground - 10, 30, 420, 260); }   // he hits the ground
+  if (e.deadT < 2.2 && Math.random() < dt * 3) bloodPool(cx + rand(-120, 120), rand(18, 40));
+}
+function endingUpdate(dt) {                       // every step (js/07c-boss.js bossUpdateDirector)
+  const E = G.ending;
+  if (!E) return;
+  E.t += dt;
+  if (E.t < ENDING.quake) {                       // the earth shakes, the hall bleeds
+    const k = 1 - E.t / ENDING.quake;
+    addShake(5 + 9 * k);
+    bossDebris(dt, 0.6 * k);
+    if (Math.random() < dt * 4) BLOOD.red = Math.max(BLOOD.red, 0.35 * k);
+  }
+  if (!E.rumble && E.t > 1.2) { E.rumble = 1; Sfx.bossQuake(); }
+  if (!E.bright && E.t > ENDING.white) { E.bright = 1; Sfx.respawn(); }
+  if (!E.toll && E.t > ENDING.endAt) { E.toll = 1; Sfx.rise(); }
+}
+function endingOn() { return !!(G.ending && G.ending.t >= 0); }
+function endingCanLeave() { return !!(G.ending && G.ending.t >= ENDING.keyAt); }
+function endingLeave() {                          // Enter, Space or a click on THE END: back to the main menu (in multiplayer: you leave the room)
+  if (!endingCanLeave()) return false;
+  G.ending = null; G.cutscene = false;
+  Sfx.music(false); showMenu();
+  return true;
+}
+function drawEnding() {                           // over everything (js/08-draw.js render)
+  const E = G.ending;
+  if (!E) return;
+  const t = E.t;
+  const white = smooth(clamp((t - ENDING.white) / ENDING.whiteIn, 0, 1)), dark = smooth(clamp((t - ENDING.endAt) / ENDING.endIn, 0, 1));
+  if (white <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = white; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (dark > 0) {                                 // the white gives way to the last screen
+    ctx.globalAlpha = dark;
+    const gr = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 60, VIEW_W / 2, VIEW_H / 2, 760);
+    gr.addColorStop(0, '#1a0308'); gr.addColorStop(1, '#030104');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    const ta = smooth(clamp((t - ENDING.endAt - 0.6) / 1.2, 0, 1));
+    ctx.globalAlpha = ta;
+    glow(VIEW_W / 2, VIEW_H / 2 - 20, 360, '200,12,36', 0.22 + 0.05 * Math.sin(t * 2));
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '10px';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 92px ${F_DISPLAY}`;
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(ENDING.title, VIEW_W / 2 + 5, VIEW_H / 2 + 10);
+    const g2 = ctx.createLinearGradient(0, VIEW_H / 2 - 70, 0, VIEW_H / 2 + 14);
+    g2.addColorStop(0, '#ff4058'); g2.addColorStop(0.55, '#c0102a'); g2.addColorStop(1, '#5e0612');
+    ctx.fillStyle = g2; ctx.fillText(ENDING.title, VIEW_W / 2 + 5, VIEW_H / 2 + 10);
+    for (let i = 0; i < 9; i++) {                 // the letters bleed
+      const x = VIEW_W / 2 - 250 + i * 62 + (i * 37 % 23), y0 = VIEW_H / 2 + 6, len = (8 + (i * 53 % 30)) * clamp((t - ENDING.endAt - 1) / 2.5, 0, 1);
+      ctx.fillStyle = '#9a0a1e'; ctx.fillRect(Math.round(x), y0, 3, Math.round(len)); ctx.fillRect(Math.round(x) - 1, Math.round(y0 + len), 5, 4);
+    }
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '6px';
+    ctx.font = `600 18px ${F_DISPLAY}`; ctx.fillStyle = '#e8dcd0'; ctx.globalAlpha = ta * 0.85;
+    ctx.fillText(ENDING.sub, VIEW_W / 2, VIEW_H / 2 + 72);
+    if (t >= ENDING.keyAt) {
+      ctx.globalAlpha = clamp((t - ENDING.keyAt) / 0.5, 0, 1) * (0.55 + 0.35 * Math.sin(t * 3));
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+      ctx.font = `600 13px ${F_DISPLAY}`; ctx.fillStyle = '#b9a9a0';
+      ctx.fillText('PRESS ENTER OR CLICK: MAIN MENU', VIEW_W / 2, VIEW_H - 70);
+    }
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  }
+  ctx.restore();
 }

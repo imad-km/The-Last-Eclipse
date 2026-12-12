@@ -63,12 +63,38 @@ const EMOTE = {
   text: 'Ohhh....',    // the words over his head
   cooldown: 1,         // seconds before X works again
 };
-// DIFFICULTY (main menu > Settings): how strong the enemies are.
-//   hp = their health, dmg = the damage they do, speed = how fast they move, wind up and shoot
+// DIFFICULTY (main menu > Settings; in multiplayer the leader chooses it in the lobby)
+//   enemies: hp = their health, dmg = the damage they do, speed = how fast they move, wind up and shoot,
+//            cool = the wait between two attacks (x), sight = how far they see you (x), volley = arrows per shot
+//   boss (THE REAPER, js/07e-reaper.js):
+//            hp, dmg, cool = the wait before he uses an attack again (x), think = the pause between two moves (x),
+//            attack = how often a move is an attack, combo = how often he chains a second attack at once,
+//            firstUlt / ultCool = seconds before his first Blood Harvest / between two, walk = his walking speed (x),
+//            warn = how long the warnings last (x), moves = the attacks he knows, slashes = crescents per Dark Slash,
+//            spikeSides = 2: his spikes run both ways, ultR = the size of his Blood Harvest (x)
+//   adds = the enemies that come out of the blood with him (more in multiplayer: addsMp)
 const DIFFICULTY = {
-  easy:   { label: 'Easy',   hp: 0.75, dmg: 0.6, speed: 0.88 },
-  medium: { label: 'Medium', hp: 1,    dmg: 1,   speed: 1 },
-  hard:   { label: 'Hard',   hp: 1.4,  dmg: 1.5, speed: 1.14 },
+  easy: {
+    label: 'Easy', note: 'Weaker, slower enemies. THE REAPER uses only some of his attacks, with long warnings.',
+    hp: 0.7, dmg: 0.55, speed: 0.86, cool: 1.5, sight: 0.85, volley: 1,
+    boss: { hp: 0.7, dmg: 0.6, cool: 1.5, think: 1.35, attack: 0.6, combo: 0, firstUlt: 22, ultCool: 34, walk: 0.8, warn: 1.4,
+            moves: ['melee', 'slash', 'spikes', 'ult'], slashes: 1, spikeSides: 1, ultR: 0.85 },
+    adds: [], addsMp: [],
+  },
+  medium: {
+    label: 'Medium', note: 'The game as it is meant to be played.',
+    hp: 1, dmg: 1, speed: 1, cool: 1, sight: 1, volley: 1,
+    boss: { hp: 1, dmg: 1, cool: 1, think: 1, attack: 0.8, combo: 0.2, firstUlt: 12, ultCool: 24, walk: 1, warn: 1,
+            moves: ['melee', 'heavy', 'slash', 'spikes', 'ult'], slashes: 1, spikeSides: 1, ultR: 1 },
+    adds: [], addsMp: [],
+  },
+  hard: {
+    label: 'Hard', note: 'Strong, fast enemies; archers shoot two arrows. THE REAPER chains his attacks, and his servants rise with him.',
+    hp: 1.4, dmg: 1.45, speed: 1.14, cool: 0.6, sight: 1.3, volley: 2,
+    boss: { hp: 1.45, dmg: 1.3, cool: 0.6, think: 0.6, attack: 0.95, combo: 0.55, firstUlt: 7, ultCool: 16, walk: 1.35, warn: 0.8,
+            moves: ['melee', 'heavy', 'slash', 'spikes', 'ult'], slashes: 2, spikeSides: 2, ultR: 1.15 },
+    adds: ['axeKnight', 'archer', 'axeKnight'], addsMp: ['shieldKnight'],
+  },
 };
 // what the player chose in Settings (remembered by the browser)
 const SETTINGS = { difficulty: 'medium', music: true, hero: 'alexander' };   // hero: who you chose on the hero screen

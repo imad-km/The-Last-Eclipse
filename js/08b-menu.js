@@ -26,6 +26,7 @@ function menuRefresh() {                          // show the current settings o
   menuMusic.textContent = SETTINGS.music ? 'On' : 'Off';
   menuMusic.setAttribute('aria-pressed', SETTINGS.music ? 'true' : 'false');
   for (const b of menuSet.querySelectorAll('[data-diff]')) b.setAttribute('aria-pressed', b.dataset.diff === SETTINGS.difficulty ? 'true' : 'false');
+  const dn = document.getElementById('menu-diff-note'); if (dn) dn.textContent = (DIFFICULTY[SETTINGS.difficulty] || DIFFICULTY.medium).note;
 }
 function menuPage(page) {                         // 'main' (the first list), 'settings' or 'multi' (true / false = settings / main)
   if (page === true) page = 'settings'; else if (page === false || !page) page = 'main';

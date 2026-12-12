@@ -534,5 +534,6 @@ function render() {
     if (p.state === 'dead') drawCenterText('Fallen', 'the moon calls you back', clamp((p.t - 0.5) / 0.6, 0, 1));
     if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }
     drawNetScreen();                              // multiplayer: messages, the game menu, a lost connection (js/08f-net.js)
+    drawEnding();                                 // THE REAPER is dead: white, then THE END (js/07e-reaper.js)
   }
 }
