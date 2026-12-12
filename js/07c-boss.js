@@ -51,11 +51,11 @@ const BOSS_SPRITES = {
   jumpTop:   { frames: 2 , fps: 6, loop: true, pingpong: true, w: 210, h: 237, ax: 105, ay: 29 },   // the top of the jump
   jumpLand:  { frames: 2 , fps: 5, loop: false, w: 254, h: 278, ax: 127, ay: 70 },   // he lands (dust)
   laugh:     { frames: 18, fps: 7.5, loop: false, w: 250, h: 287, ax: 125, ay: 79 },   // he laughs, the blood whirls around him
-  melee:     { frames: 10, fps: 12, loop: false, w: 214, h: 294, ax: 107, ay: 86 },   // attack: the sword comes down (js/07e-reaper.js)
-  slash:     { frames: 8 , fps: 10, loop: false, w: 368, h: 338, ax: 184, ay: 130 },   // Dark Slash: he throws a crescent of blood
-  heavy:     { frames: 10, fps: 11, loop: false, w: 328, h: 324, ax: 164, ay: 116 },   // the big blood swing
-  spikes:    { frames: 10, fps: 10, loop: false, w: 260, h: 337, ax: 130, ay: 129 },   // fist in the ground: blood spikes run at you
-  ult:       { frames: 21, fps: 9, loop: false, w: 436, h: 294, ax: 218, ay: 81 },   // Blood Harvest: spikes of blood all around him
+  melee:     { frames: 10, fps: 12, loop: false, w: 240, h: 294, ax: 120, ay: 86 },   // attack: the sword comes down (js/07e-reaper.js)
+  slash:     { frames: 8 , fps: 10, loop: false, w: 380, h: 338, ax: 190, ay: 130 },   // Dark Slash: he throws a crescent of blood
+  heavy:     { frames: 10, fps: 11, loop: false, w: 342, h: 324, ax: 171, ay: 116 },   // the big blood swing
+  spikes:    { frames: 10, fps: 10, loop: false, w: 292, h: 337, ax: 146, ay: 129 },   // fist in the ground: blood spikes run at you
+  ult:       { frames: 21, fps: 9, loop: false, w: 436, h: 289, ax: 218, ay: 81 },   // Blood Harvest: spikes of blood all around him
 };
 function loadBoss() {
   for (const k in BOSS_SPRITES) {
@@ -259,7 +259,8 @@ function bossDebris(dt, k) {                     // stones and dust fall from th
 function bossStart(e, s) { e.state = s; e.t = 0; e.laughed = false; e.fx1 = e.fx2 = 0; e.hitSet = null; if (REAPER_MOVES[s] && e.anim === s) e.animT = 0; bossSetAnim(e, s === 'appear' || s === 'rise' ? 'idle' : s === 'jumpAir' ? 'jumpUp' : s); }
 function bossSetAnim(e, a) {                     // a new animation: it blends in from the pose he had (no jump between two pictures)
   if (a === e.anim) return;
-  if (e.anim && BOSS_SPRITES[e.anim]) { const fi = bossFrameInfo(e.anim, e.animT); e.prevAnim = e.anim; e.prevF = fi.u > 0.5 ? fi.f1 : fi.f0; e.blend = 0.16; }
+  e.blend = 0;
+  if (e.anim && BOSS_SPRITES[e.anim] && BOSS_SOFT[e.anim] && BOSS_SOFT[a]) { const fi = bossFrameInfo(e.anim, e.animT); e.prevAnim = e.anim; e.prevF = fi.u > 0.5 ? fi.f1 : fi.f0; e.blend = 0.12; }
   e.anim = a; e.animT = 0;
 }
 const bossCx = e => e.x + e.w / 2;
@@ -433,11 +434,14 @@ function bossFrameInfo(name, t) {                // the frame now, the next one,
     return s.loop ? k % n : Math.min(k, n - 1);
   };
   const f0 = at(i), f1 = at(i + 1);
-  return { f0, f1, u: f0 === f1 ? 0 : smooth(u) };
+  if (f0 === f1 || !BOSS_SOFT[name]) return { f0, f1, u: 0 };       // fast moves: one clean picture at a time (no double image)
+  return { f0, f1, u: smooth(clamp((u - 0.72) / 0.28, 0, 1)) };     // slow ones melt into the next picture only at the very end
 }
+const BOSS_SOFT = { idle: 1, laugh: 1 };          // the animations that melt from picture to picture
 function bossPose(e) {                           // squash, stretch, lean, shiver and ripple for what he is doing now
   const T = G.time, t = e.t, br = Math.sin(T * 2.4);
   const o = { sx: 1 - 0.012 * br, sy: 1 + 0.02 * br, rot: 0, jx: 0, wave: 3, trail: 0 };
+  if (REAPER_MOVES[e.state]) { o.sx = o.sy = 1; o.wave = 0; return o; }   // his attacks: the pictures as drawn, nothing bends the blade
   switch (e.state) {
     case 'dashStart': { const k = smooth(clamp(t / 0.38, 0, 1)); o.sx = 1 + 0.08 * k; o.sy = 1 - 0.1 * k; o.rot = -0.12 * k; o.wave = 5; o.jx = Math.sin(T * 60) * 1.5 * k; break; }
     case 'dash': o.sx = 1.07; o.sy = 0.95; o.rot = 0.2; o.wave = 6; o.trail = 26; break;
@@ -499,10 +503,10 @@ function drawBoss(e) {                            // from drawEnemy (js/08-draw.
   glow(cx + e.face * 8, feet - 222 * BOSS.scale, 26, '255,40,60', (0.35 + 0.25 * Math.sin(T * 7)) * e.alpha);
   if (e.rise > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - 400, MAP.ground - 1200, 800, 1200 + 4); ctx.clip(); }   // he rises out of the pool of blood: nothing under the floor shows
   // after-images of a dash or a jump
-  for (const g of e.trail) { const red = bossTinted(g.anim, g.f, '#5a0610'); if (red) drawBossSprite(g.anim, g.f, g.x, g.y, g.face, (g.life / 0.3) * 0.32 * e.alpha, null, { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 }, red); }   // blood-red after-images
+  for (const g of e.trail) { const red = bossTinted(g.anim, g.f, '#5a0610'); if (red) drawBossSprite(g.anim, g.f, g.x, g.y, g.face, (g.life / 0.3) * 0.2 * e.alpha, null, { sx: 1, sy: 1, rot: 0, jx: 0, wave: 0, trail: 0 }, red); }   // blood-red after-images
   // the picture: the last pose melting away, this frame, and the next frame coming in
   const fi = bossFrameInfo(e.anim, e.animT);
-  const bl = e.blend > 0 && e.prevAnim ? e.blend / 0.16 : 0;
+  const bl = e.blend > 0 && e.prevAnim ? e.blend / 0.12 : 0;
   if (bl > 0) drawBossSprite(e.prevAnim, e.prevF, cx, feet, e.face, e.alpha * bl, null, pose);
   drawBossSprite(e.anim, fi.f0, cx, feet, e.face, e.alpha * (bl > 0 ? 1 - bl * 0.5 : 1), null, pose);
   if (fi.u > 0.02) drawBossSprite(e.anim, fi.f1, cx, feet, e.face, e.alpha * fi.u, null, pose);

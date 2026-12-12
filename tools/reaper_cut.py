@@ -26,6 +26,7 @@ import os, sys, json
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+from skimage.graph import MCP_Geometric
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,6 +37,7 @@ OUT = os.path.join(HERE, '..', 'assets', 'sprites', 'reaper')
 STAND = 250            # his height standing (pixels in the game, before BOSS.scale): about 2.4 heroes
 FACE_TO_FEET = 200     # BOSS.faceToFeet: the anchor ay of every strip is this many pixels above his feet
 PAD = 8                # pixels under his feet (dust, shadows)
+FEATHER = 14           # where two frames of a sheet touch, the edge between them fades over this many pixels
 
 # the AI drew the idle, the laugh and the jump looking LEFT, and the dash looking RIGHT. Every picture of
 # the game looks right (the game turns it when he looks left), so these are turned around:
@@ -108,20 +110,48 @@ def cut_bodies(rgba, count):                     # big effects overlap the next 
         k = np.argmin(np.abs(x[:, None] - c[None, :]), 1)
         c = np.array([x[k == i].mean() if (k == i).any() else c[i] for i in range(count)])
     body = np.full(al.shape, -1); body[ys, xs] = np.argmin(np.abs(x[:, None] - c[None, :]), 1)
+    for i in range(count):                         # only his trunk counts as his body (a raised arm can be nearer the next frame)
+        lab, n = ndi.label(body == i, structure=np.ones((3, 3)))
+        if n > 1:
+            sz = ndi.sum(lab > 0, lab, range(1, n + 1)); body[(lab > 0) & (lab != np.argmax(sz) + 1)] = -1
     dist = np.stack([ndi.distance_transform_edt(body != i) for i in range(count)], 0)   # how far every pixel is from each body
     own = np.argmin(dist, 0)
     comp, m = ndi.label(al, structure=np.ones((3, 3)))
-    whole = np.full(al.shape, -1)                 # a piece with one body inside goes whole to it; with no body, to the nearest; with two, shared
+    weight = np.zeros((count,) + al.shape, np.float32)   # how much of every pixel goes to each frame (0 to 1)
+    loose = []
     for ci, sl in enumerate(ndi.find_objects(comp), start=1):
         r = comp[sl] == ci
         ks = np.unique(body[sl][r & (body[sl] >= 0)])
-        if len(ks) == 1: whole[sl][r] = ks[0]
-        elif len(ks) == 0: whole[sl][r] = int(np.argmin(dist[:, sl[0], sl[1]][:, r].min(1)))
+        if len(ks) == 1: weight[ks[0]][sl][r] = 1                      # one body inside: the whole piece is his
+        elif len(ks) == 0: loose.append((ci, sl))  # no body inside: decided below
+        else:                                    # two bodies touch through blood or a blade: every pixel goes to the body it is joined to
+            cost = np.where(r, 1.0, np.inf)      # by the shortest way THROUGH the picture (a blade follows the arm that holds it)
+            geo = []
+            for k in ks:
+                mcp = MCP_Geometric(cost)
+                d, _ = mcp.find_costs(list(zip(*np.nonzero(r & (body[sl] == k)))))
+                geo.append(np.where(np.isfinite(d), d, 1e9))
+            geo = np.stack(geo, 0)
+            best = geo.min(0)
+            soft = [np.clip(0.5 + (np.min(np.delete(geo, j, 0), 0) - geo[j]) / FEATHER, 0, 1) for j in range(len(ks))]   # a soft edge where two meet: no straight cut
+            tot = np.maximum(sum(soft), 1e-6)
+            for j, k in enumerate(ks): weight[k][sl][r] = (soft[j] / tot)[r]
+    for _ in range(3):                           # a loose piece (a raised arm, a blade, a wisp) goes to the frame whose picture it is nearest to
+        if not loose: break
+        near = np.stack([ndi.distance_transform_edt(weight[i] < 0.5) for i in range(count)], 0)
+        rest = []
+        for ci, sl in loose:
+            r = comp[sl] == ci
+            d = near[:, sl[0], sl[1]][:, r].min(1)
+            order = np.sort(d)
+            if order[0] > 40 and _ < 2: rest.append((ci, sl)); continue    # far from everything: wait until its neighbours are placed
+            weight[int(np.argmin(d))][sl][r] = 1
+        loose = rest
     frames = []
     for i in range(count):
-        m_i = (whole == i) | ((whole < 0) & al & (own == i))
-        yy, xx = np.nonzero(m_i)
-        sub = rgba.copy(); sub[..., 3] = np.where(m_i, sub[..., 3], 0)
+        w = weight[i]
+        sub = rgba.copy(); sub[..., 3] = sub[..., 3] * w
+        yy, xx = np.nonzero(sub[..., 3] > 8)
         frames.append(sub[yy.min():yy.max() + 1, xx.min():xx.max() + 1].copy())
     return frames
 
@@ -136,6 +166,21 @@ def tidy(f):                                       # no faint dirt, no lonely sp
             if i != main and sz[i - 1] < 30 and not (near & (lab == i)).any(): f[lab == i, 3] = 0
     f[f[..., 3] == 0, :3] = 0
     return f
+
+def prune(f):                                      # pieces of the next frame's blood or blade left floating beside him: gone
+    m = ndi.binary_dilation(f[..., 3] > 40, iterations=2)
+    lab, n = ndi.label(m, structure=np.ones((3, 3)))
+    if n < 2: return f
+    sz = ndi.sum(m, lab, range(1, n + 1)); main = np.argmax(sz) + 1
+    near = ndi.binary_dilation(lab == main, iterations=6)
+    keep = np.zeros(m.shape, bool)
+    for i in range(1, n + 1):
+        if i == main or sz[i - 1] > 0.3 * sz[main - 1] or (near & (lab == i)).sum() > 0.5 * sz[i - 1]: keep |= lab == i
+    keep = ndi.binary_dilation(keep, iterations=1)
+    f[..., 3] = np.where(keep, f[..., 3], 0)
+    f[f[..., 3] == 0, :3] = 0
+    yy, xx = np.nonzero(f[..., 3] > 8)
+    return f[yy.min():yy.max() + 1, xx.min():xx.max() + 1].copy()
 
 def body(f):                                       # the solid middle of him (no thin rags, no sword)
     m = (f[..., 3] > 200) & ((f[..., :3] @ np.array([0.3, 0.59, 0.11])) < 150)
@@ -175,7 +220,7 @@ def main():
         elif cuts: rows = [cut_sheet(rgba[cuts[i]:cuts[i + 1]], [counts[i]])[0] for i in range(len(counts))]
         else: rows = cut_sheet(rgba, counts)
         for r, row in enumerate(rows):
-            for k, f in enumerate(row): F[(key, r, k)] = tidy(f)
+            for k, f in enumerate(row): F[(key, r, k)] = prune(tidy(f)) if key in ('f1', 'f2', 'u') else tidy(f)
     # the three sheets have three sizes: the standing frames decide
     ref = {'id': ('id', 0, 0), 'j': ('j', 0, 0), 'l': ('l', 0, 0), 'f1': ('f1', 0, 0), 'f2': ('f2', 0, 0), 'u': ('u', 0, 0)}
     for key, fk in ref.items():

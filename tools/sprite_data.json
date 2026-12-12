@@ -529,9 +529,9 @@
    "fps": 12,
    "loop": false,
    "pingpong": false,
-   "w": 214,
+   "w": 240,
    "h": 294,
-   "ax": 107,
+   "ax": 120,
    "ay": 86
   },
   "slash": {
@@ -539,9 +539,9 @@
    "fps": 10,
    "loop": false,
    "pingpong": false,
-   "w": 368,
+   "w": 380,
    "h": 338,
-   "ax": 184,
+   "ax": 190,
    "ay": 130
   },
   "heavy": {
@@ -549,9 +549,9 @@
    "fps": 11,
    "loop": false,
    "pingpong": false,
-   "w": 328,
+   "w": 342,
    "h": 324,
-   "ax": 164,
+   "ax": 171,
    "ay": 116
   },
   "spikes": {
@@ -559,9 +559,9 @@
    "fps": 10,
    "loop": false,
    "pingpong": false,
-   "w": 260,
+   "w": 292,
    "h": 337,
-   "ax": 130,
+   "ax": 146,
    "ay": 129
   },
   "ult": {
@@ -570,7 +570,7 @@
    "loop": false,
    "pingpong": false,
    "w": 436,
-   "h": 294,
+   "h": 289,
    "ax": 218,
    "ay": 81
   }
