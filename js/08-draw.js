@@ -482,6 +482,7 @@ function render() {
   ctx.setTransform(SS, 0, 0, SS, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   if (fallRender()) return;                        // the fall through the abyss is a scene of its own (js/07d-fall.js)
+  if (finaleRender()) return;                      // THE REAPER'S CURSE, the last cinematic (js/08h-finale.js)
   const cx = Math.round(clamp(cam.x + cam.sx, -14, (MAP.w || WORLD_W) - VIEW_W + 14) * SS) / SS;   // the screen may shake a little past the edge
   const cy = Math.round(clamp(cam.y + cam.sy, -14, (MAP.h || WORLD_H) - VIEW_H + 14) * SS) / SS;
   const p = player;

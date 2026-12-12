@@ -263,6 +263,16 @@ assets/fonts/                   the two game fonts and their licenses
     comes after 7 s (then every 16 s). When the fight begins, 3 of his servants rise out of the blood
     (2 axe knights and an archer; in multiplayer a shield knight too: 4). They always see you and
     do not come back once dead.
+- **The last cinematic: THE REAPER'S CURSE** (`js/08h-finale.js`): after the last blow THE REAPER falls, the hall goes
+  black, then: he lies at Theron's feet, lifts his head and laughs ("You think... I will die alone?"), crawls up, his arm
+  of black smoke reaches Theron's chest and the curse goes into him (violet veins, black smoke over the armour), "Take my
+  curse... and suffer my fate!", he falls and turns to ash. Theron fights it, goes down on one knee, his sword leaves his
+  hand, he falls; the view goes slowly to his face. A white light opens above him (rays, falling gold, feathers), Angel
+  comes down from it in her true form (wings, crown, golden-white light, a choir), he lifts his head: "You... It's
+  you..." "You're... an angel?" "Yes." She comes near, her hand of light to him, the view goes close, everything white:
+  THE END, the curse creeps in from the edges, THERON WILL RETURN... Enter / Space / J = next line, Esc = straight to
+  THE END, then Enter or a click = the main menu. In multiplayer every player sees it. Your sheets: `assets/finale/source/`,
+  cut by `tools/finale_cut.py`. Positions, sizes, light, words: `FINALE`; `FINALE.on = false` brings back the old ending.
 - **The opening story** (main menu > **Test**, `js/08g-story.js`): the dark forest, only Theron's lantern lights
   it. He comes from behind the rocks (your blue line), hears a groan, kneels by a dying soldier ("The... Reaper..."),
   walks on; Angel is not there yet: she comes in front of him by a teleportation (a pillar of light, a flash, she

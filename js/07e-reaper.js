@@ -289,6 +289,7 @@ function bossDie(e) {
   Sfx.bossMusic(false);
   G.cutscene = true; G.letterbox = 0; G.zoomAt = null; G.banner = null; clearInput();
   G.ending = { t: 0, done: false };
+  finaleLoad();                                   // the last cinematic (js/08h-finale.js)
 }
 function bossDeadTick(e, dt) {                    // the death animation plays once; the last pictures are only blood going away
   e.deadT += dt;                                  // (his animation time runs in updateBoss / netBossTick)
@@ -304,6 +305,7 @@ function endingUpdate(dt) {                       // every step (js/07c-boss.js 
   const E = G.ending;
   if (!E) return;
   E.t += dt;
+  if (finaleEndingTick(E, dt)) return;            // THE REAPER'S CURSE plays instead (js/08h-finale.js; FINALE.on = false: the old ending)
   if (E.t < ENDING.quake) {                       // the earth shakes, the hall bleeds
     const k = 1 - E.t / ENDING.quake;
     addShake(5 + 9 * k);
@@ -315,16 +317,17 @@ function endingUpdate(dt) {                       // every step (js/07c-boss.js 
   if (!E.toll && E.t > ENDING.endAt) { E.toll = 1; Sfx.rise(); }
 }
 function endingOn() { return !!(G.ending && G.ending.t >= 0); }
-function endingCanLeave() { return !!(G.ending && G.ending.t >= ENDING.keyAt); }
+function endingCanLeave() { return !!(G.ending && (FINALE.on ? finaleCanLeave() : G.ending.t >= ENDING.keyAt)); }
 function endingLeave() {                          // Enter, Space or a click on THE END: back to the main menu (in multiplayer: you leave the room)
   if (!endingCanLeave()) return false;
-  G.ending = null; G.cutscene = false;
+  G.ending = null; G.cutscene = false; FN = null;
   Sfx.music(false); showMenu();
   return true;
 }
 function drawEnding() {                           // over everything (js/08-draw.js render)
   const E = G.ending;
   if (!E) return;
+  if (finaleBlack(E)) return;                     // before THE REAPER'S CURSE: the fight goes black
   const t = E.t;
   const white = smooth(clamp((t - ENDING.white) / ENDING.whiteIn, 0, 1)), dark = smooth(clamp((t - ENDING.endAt) / ENDING.endIn, 0, 1));
   if (white <= 0) return;

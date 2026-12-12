@@ -1,0 +1,38 @@
+{
+ "theron-curse": {
+  "frames": 10,
+  "w": 153,
+  "h": 223,
+  "ax": 76,
+  "ay": 218
+ },
+ "theron-collapse": {
+  "frames": 10,
+  "w": 151,
+  "h": 195,
+  "ax": 75,
+  "ay": 190
+ },
+ "theron-lying": {
+  "frames": 10,
+  "w": 152,
+  "h": 108,
+  "ax": 76,
+  "ay": 103
+ },
+ "reaper-rise": {
+  "frames": 12,
+  "w": 223,
+  "h": 203,
+  "ax": 111,
+  "ay": 198
+ },
+ "angel-fly": {
+  "frames": 10,
+  "w": 138,
+  "h": 177,
+  "ax": 91,
+  "ay": 43,
+  "feet": 130
+ }
+}

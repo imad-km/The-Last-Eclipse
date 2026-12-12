@@ -29,6 +29,7 @@ const Sfx = (() => {
     // THE REAPER fights (js/07e-reaper.js)
     storyStep: 0.7, storyGroan: 1, storyBreath: 0.9, storyLastBreath: 1, storyBlip: 0.8, storyCricket: 0.5, storyOwl: 0.7, storyLantern: 0.6,
     storyKneel: 0.9, storyHeart: 1, storyRune: 0.9, storyCharge: 1.1, storyFlash: 1.2, storyTitle: 1, storyChime: 0.8,   // the opening story (js/08g-story.js)
+    finaleCurse: 1.2, finaleReach: 1, finaleWhisper: 1.2, finaleGroan: 1, finaleFall: 1.2, finaleDust: 1, finaleLight: 1, finaleChoir: 1, finaleWing: 0.9, finaleEnd: 1, finaleBlip: 0.8,   // the last cinematic (js/08h-finale.js)
     potionAppear: 1, potionBounce: 0.8, potionHeal: 1.2, potionMana: 1.2,   // the potions (js/07f-potions.js)
     reaperWarn: 1.2, reaperSwing: 1.4, reaperHeavy: 1.3, reaperSlash: 1.3, reaperSpikes: 1.3, reaperStab: 0.9, reaperCharge: 1.2, reaperUlt: 1.3,
     fallRumble: 1.3, fallCrack: 1.2, fallBreak: 1.3, fallScream: 1.5, fallWind: 1.1, fallImpact: 1.4, fallSword: 1.1,
@@ -720,6 +721,60 @@ const Sfx = (() => {
     storyTitle() {                               // "BEYOND THE FOREST...": a deep note in the dark
       tone({ type: 'sine', f0: 49, f1: 46, dur: 3.5, a: 0.6, gain: 0.35, rev: 0.8 });
       tone({ type: 'sine', f0: 98, f1: 97, dur: 3.5, a: 0.8, gain: 0.1, rev: 1 });
+    },
+    // ---- the last cinematic: THE REAPER'S CURSE (js/08h-finale.js) ----
+    finaleCurse() {                              // the curse goes into Theron: a black wind that rises, a growl under it
+      noise({ dur: 2.8, a: 1.6, gain: 0.32, type: 'bandpass', f0: 180, f1: 1400, q: 2.2, rev: 0.7 });
+      noise({ t: 0.4, dur: 2.2, a: 1.2, gain: 0.12, type: 'highpass', f0: 2500, q: 0.5, rev: 0.8 });
+      tone({ type: 'sawtooth', f0: 46, f1: 38, dur: 3, a: 1.2, gain: 0.16, lp: 300, trem: 11 });
+      tone({ type: 'sine', f0: 92, f1: 61, dur: 2.6, a: 1, gain: 0.16, rev: 0.6 });
+      for (let i = 0; i < 6; i++) tone({ t: 0.5 + i * 0.32, type: 'sine', f0: rand(600, 900), f1: rand(300, 400), dur: 0.7, a: 0.05, gain: 0.025, rev: 1, pan: rand(-0.7, 0.7) });
+    },
+    finaleReach() {                              // his arm of shadow comes out: a slow dark breath
+      noise({ dur: 1.2, a: 0.6, gain: 0.16, type: 'bandpass', f0: 250, f1: 700, q: 1.4, rev: 0.6 });
+      tone({ type: 'sine', f0: 70, f1: 55, dur: 1.2, a: 0.5, gain: 0.12, rev: 0.5 });
+    },
+    finaleWhisper() {                            // "Take my curse...": a breath of many voices, close to the ear
+      for (let i = 0; i < 5; i++) noise({ t: i * 0.05, dur: 2.4, a: 0.25, gain: 0.09, type: 'bandpass', f0: rand(900, 1400), f1: rand(1800, 2600), f2: rand(700, 1000), q: 5, rev: 0.9, pan: rand(-0.8, 0.8) });
+      voice({ f0: 70, f1: 58, dur: 2.2, a: 0.3, gain: 0.03, F1: 400, F2: 900, vib: 4, rev: 1 });
+    },
+    finaleGroan() {                              // Theron fights it: a low groan through his helmet
+      voice({ f0: 104, fpath: [[0.35, 118], [1.1, 86]], dur: 1.2, a: 0.08, gain: 0.07, F1: 480, F2: 920, F3: 2300, vib: 5, vibDepth: 0.04, rev: 0.5 });
+      noise({ dur: 0.9, a: 0.1, gain: 0.05, type: 'bandpass', f0: 900, q: 1.5, rev: 0.4 });
+    },
+    finaleFall(pan) {                            // his armour hits the stone
+      tone({ type: 'sine', f0: 110, f1: 40, dur: 0.35, gain: 0.45, pan });
+      noise({ dur: 0.25, gain: 0.3, type: 'lowpass', f0: 900, f1: 200, pan });
+      for (let i = 0; i < 7; i++) noise({ t: 0.03 + rand(0, 0.45), dur: rand(0.03, 0.07), gain: rand(0.06, 0.14), type: 'bandpass', f0: rand(1800, 4200), q: 4, rev: 0.4, pan });
+      tone({ t: 0.05, type: 'triangle', f0: 760, f1: 700, dur: 0.4, gain: 0.04, pan, rev: 0.5 });
+    },
+    finaleDust() {                               // THE REAPER turns to ash: a dry hiss, a last sigh
+      noise({ dur: 3, a: 0.4, gain: 0.16, type: 'highpass', f0: 3000, q: 0.4, rev: 0.6 });
+      for (let i = 0; i < 26; i++) noise({ t: rand(0, 2.6), dur: rand(0.01, 0.03), gain: rand(0.03, 0.09), type: 'bandpass', f0: rand(2500, 6000), q: 3, pan: rand(-0.6, 0.6) });
+      voice({ t: 0.2, f0: 62, f1: 44, dur: 2.2, a: 0.2, gain: 0.04, F1: 380, F2: 760, vib: 3, rev: 1 });
+    },
+    finaleLight() {                              // the white light above him: it rises and shines
+      noise({ dur: 3.5, a: 2.6, gain: 0.12, type: 'bandpass', f0: 2000, f1: 7000, q: 3, rev: 1 });
+      for (const [i, f] of [[0, 523.25], [1, 659.25], [2, 783.99], [3, 1046.5], [4, 1318.5]]) tone({ t: 0.6 + i * 0.35, type: 'sine', f0: f, dur: 3.5, a: 1.2, gain: 0.035, rev: 1, pan: (i - 2) * 0.3 });
+      bell(1568, 0.05, 2.4, 0.2);
+    },
+    finaleChoir() {                              // her true form: a soft choir, far away
+      for (const [f, pan] of [[261.63, -0.4], [329.63, 0.4], [392, -0.2], [523.25, 0.3], [659.25, 0]]) {
+        voice({ f0: f, f1: f * 1.003, dur: 7.5, a: 2.5, gain: 0.02, F1: 800, F2: 1150, F3: 2800, vib: 5, vibDepth: 0.008, rev: 1, pan });
+      }
+      tone({ type: 'sine', f0: 130.81, dur: 7.5, a: 3, gain: 0.08, rev: 1 });
+    },
+    finaleWing(pan) {                            // one beat of her wings
+      noise({ dur: 0.45, a: 0.12, gain: 0.1, type: 'bandpass', f0: 380, f1: 900, q: 0.8, pan, rev: 0.3 });
+      noise({ t: 0.05, dur: 0.3, a: 0.08, gain: 0.04, type: 'highpass', f0: 2600, q: 0.5, pan });
+    },
+    finaleBlip(who) {                            // a letter of THE REAPER's words: deep, broken
+      voice({ f0: rand(52, 60), f1: rand(44, 50), dur: 0.09, a: 0.01, gain: 0.06, F1: 360, F2: 720, rev: 0.5 });
+    },
+    finaleEnd() {                                // THE END: a deep note and a far bell
+      tone({ type: 'sine', f0: 65.4, f1: 65, dur: 5, a: 0.8, gain: 0.3, rev: 0.8 });
+      tone({ type: 'sine', f0: 130.8, dur: 5, a: 1.2, gain: 0.08, rev: 1 });
+      bell(523.25, 0.06, 0.3, 0);
     },
     // ---- the potions (js/07f-potions.js) ----
     potionAppear(pan) {                          // a potion comes: a soft rising shimmer
