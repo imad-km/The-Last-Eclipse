@@ -410,10 +410,8 @@ function finaleRender() {
     ctx.imageSmoothingEnabled = true;
     ctx.filter = `brightness(${lerp(FINALE.hall, FINALE.hallLit, F.light)}) saturate(${1 - 0.3 * F.light})`;
     ctx.drawImage(hall, 0, 0, 1280, 720);
-    ctx.save(); ctx.translate(0, 1440); ctx.scale(1, -1); ctx.drawImage(hall, 0, 640, 1280, 80, 0, 640, 1280, 80); ctx.restore();   // the floor goes on under the picture
     ctx.filter = 'none';
-    const g = ctx.createLinearGradient(0, 700, 0, 800); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.85)');
-    ctx.fillStyle = g; ctx.fillRect(0, 700, 1280, 100);
+    ctx.fillStyle = '#010002'; ctx.fillRect(-20, 719, 1320, 120);   // under the picture: the same black as its bottom edge (when the view goes low)
   }
   // the light from above (behind them)
   if (F.light > 0.01) finaleDrawHeaven(F.light);

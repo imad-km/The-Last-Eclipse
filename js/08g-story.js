@@ -21,7 +21,7 @@ const STORY = {
   tree: { dx: 62, scale: 0.64, sink: 6 },   // the big tree he leans on: its trunk this far right of him, its size, how deep its roots go under the floor
   angelX: 1072,          // the girl, under the big tree
   angelCall: 760,        // where Theron is when she comes (her teleportation)
-  angelArrive: 1.1,      // seconds of light before she is there (the flash of assets/story/sounds/appear.mp3 is at 1.1 s)
+  angelArrive: 1.7,      // seconds of light before she is there (assets/story/sounds/appear.mp3, your whoosh, is loudest at 1.7 s)
   theronAngel: 918,      // where Theron stops in front of her
   darkness: 0.955,       // how dark the forest is (1 = black)
   lantern: 215,          // the light of the lantern (radius)
@@ -231,7 +231,7 @@ function* storyScript() {
   S.angel.cast = true; S.angel.anim = 'talk'; Sfx.storyChime();
   storyCam(960, 560, 2.1, 1.2);
   S.magic = { x: S.theron.x, t: 0, flash: -1, runes: 0 };
-  S.telFile = storyPlay('teleport');             // the sound of the spell (assets/story/sounds/teleport.mp3, made by tools/make_teleport_sound.py)
+  S.telFile = storyPlay('teleport');             // the sound of the spell (assets/story/sounds/teleport.mp3: your whoosh, 0.6 s later, so it is loudest on the flash at 2.3 s)
   if (!S.telFile) Sfx.storyCharge();
   yield* storyWait(2.3);
   S.magic.flash = 0; S.flash = 1; S.flashCol = '225,190,255'; if (!S.telFile) Sfx.storyFlash(); S.theron.hidden = true;
