@@ -591,11 +591,7 @@ function drawNetScreen() {                        // on the screen: messages, th
     }
   }
   if (G.netMenu) {
-    ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    drawCenterText('Menu', 'P: back to the game     Q: leave the game   (the game goes on)', 1);
-    setFont(600, 15, F_BODY, 2); ctx.textAlign = 'center'; ctx.fillStyle = '#b79cf2';
-    ctx.fillText('ROOM ' + NET.code + '   ·   ' + (NET.peers.size + 1) + ' PLAYER' + (NET.peers.size ? 'S' : '') + (NET.ping ? '   ·   PING ' + NET.ping + ' MS' : ''), VIEW_W / 2, VIEW_H / 2 + 90);
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.fillStyle = 'rgba(3,3,7,0.35)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);   // (the pause menu is over it: js/08i-pause.js)
   }
 }
 function drawFallPeers(hx, hy, big) {             // in the abyss: the friends fall next to you

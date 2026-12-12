@@ -11,7 +11,8 @@
 //       her crown, her golden-white light. He lifts his head: "You... It's you..." "You're... an angel?" "Yes."
 //    4  THE END: she comes near, her hand to him, her wings open, the view goes close, everything white.
 //       THE END - THERON WILL RETURN...  (Enter / click: the main menu)
-//    It plays in the hall, for every player (in multiplayer each one sees it); the keys of the game wait.
+//    It plays in the hall, in a game alone; the keys of the game wait. In multiplayer the old ending plays (the earth
+//    shakes, white, THE END !), without Angel.
 //    Keys: Enter / Space / J = the next line, Esc = straight to THE END.
 //    The pictures: assets/finale/ (your sheets in source/, cut by tools/finale_cut.py).
 //    FINALE.on = false brings back the old ending (the earth shakes, white, THE END !).
@@ -65,8 +66,12 @@ function finaleReady() { return Object.values(FINALE_IMG).every(im => im.ok || i
 function finaleOn() { return !!(G.ending && G.ending.fin && G.ending.fin === FN); }
 
 // ---- from js/07e-reaper.js: his death ----
+function finaleUsed(E) {                           // the cinematic plays alone (in multiplayer: the old ending, THE END without Angel)
+  if (E.cine === undefined) E.cine = FINALE.on && !NET.on;
+  return E.cine;
+}
 function finaleEndingTick(E, dt) {                 // every step after his death (endingUpdate); true = the cinematic takes care of it
-  if (!FINALE.on) return false;
+  if (!finaleUsed(E)) return false;
   if (!E.fin) {
     if (E.t < FINALE.quake) {                     // the earth shakes hard while he falls, the hall bleeds
       const k = 1 - E.t / FINALE.quake;
@@ -83,7 +88,7 @@ function finaleEndingTick(E, dt) {                 // every step after his death
   return true;
 }
 function finaleBlack(E) {                          // before the cinematic: the fight goes black (drawEnding)
-  if (!FINALE.on || E.fin) return false;
+  if (!finaleUsed(E) || E.fin) return false;
   const k = smooth(clamp((E.t - (FINALE.startAt - FINALE.blackIn)) / FINALE.blackIn, 0, 1));
   if (k > 0) { ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); ctx.restore(); }
   return true;

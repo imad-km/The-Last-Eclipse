@@ -16,6 +16,7 @@ function setPaused(on) {
 
 window.addEventListener('keydown', e => {
   if (G.mode === 'story') { if (!e.ctrlKey && !e.metaKey && !e.altKey) storyKey(e); return; }   // the opening story: Enter = next line, Esc = skip
+  if (pauseKey(e)) return;                        // the pause menu is open: Resume / Settings / Exit (js/08i-pause.js)
   if (e.ctrlKey || e.metaKey || e.altKey || G.mode === 'loading' || G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the menu, the hero screen, the lobby and the name screen have their own keys
   const k = (e.key || '').toLowerCase(), act = actionOf(e);
   if (act) e.preventDefault();                    // stop the page from scrolling on Space / arrows
@@ -101,6 +102,7 @@ function frame(ts) {
   let dt = Math.min(0.05, raw);
   if (G.mode === 'loading') { updateLoading(); return; }             // nothing of the game is drawn until every file is here
   if (G.mode === 'story') { storyFrame(dt); return; }                // the opening story is a scene of its own (js/08g-story.js)
+  pauseSync();                                    // the pause menu shows while the game is paused (js/08i-pause.js)
   if (G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the main menu, the hero screen, the lobby and the name screen cover the screen
   if (G.intro && G.intro.phase === 'loading') introLoading(dt);          // the loading screen goes on even if the game is paused
   if (G.mode === 'paused') { render(); return; }

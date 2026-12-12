@@ -534,7 +534,7 @@ function render() {
     if (!G.cutscene && !(G.introLock && player.hidden)) drawHUD();   // no HUD while ORIOS makes his entrance, or before the hero arrives
     drawBossScreen();
     if (p.state === 'dead') drawCenterText('Fallen', 'the moon calls you back', clamp((p.t - 0.5) / 0.6, 0, 1));
-    if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }
+    if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.35)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }   // (the pause menu is over it: js/08i-pause.js)
     drawNetScreen();                              // multiplayer: messages, the game menu, a lost connection (js/08f-net.js)
     drawEnding();                                 // THE REAPER is dead: white, then THE END (js/07e-reaper.js)
   }

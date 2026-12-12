@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------
 // 8b. MAIN MENU  (the #menu box in index.html, styled in css/style.css)
-//    Singleplayer  opens the hero screen (js/08c-select.js), then starts a new game
+//    Singleplayer  the opening story (js/08g-story.js), then a new game with Theron (the hero screen is for multiplayer)
 //    Multiplayer   opens Host / Join (js/08f-net.js: the lobby on the server)
 //    Settings      music on / off, enemies easy / medium / hard
 //    Exit          does nothing (a web page cannot close itself)
@@ -40,7 +40,10 @@ function showMenu() {
   if (typeof profileOk === 'function' && !profileOk()) { showProfile(); return; }   // the first time: your name and player ID (js/08f-net.js)
   if (typeof NET !== 'undefined' && NET.on) { netSendRaw({ t: 'leave' }); netEnd(); netClose(); }   // leaving a multiplayer game
   G.mode = 'menu'; clearInput();
+  if (typeof pauseEl !== 'undefined') pauseEl.hidden = true;
   Sfx.bossMusic(false);                           // ORIOS's music stops in the menu
+  Sfx.setAmbient(0); Sfx.storyAmbience(false);    // no rain, no wind in the menu (the map gives them back when a game starts)
+  if (typeof storySndStop === 'function') { storySndStop(); for (const k in STORY_SND) { try { STORY_SND[k].pause(); } catch (e) {} } }   // the sounds of the opening story too
   introAbort();
   menuSoon.textContent = '';
   if (typeof netHide === 'function') { netHide(); profileEl.hidden = true; menuProfileShow(); }
@@ -56,8 +59,7 @@ menuEl.addEventListener('click', e => {
   if (b.dataset.diff) { SETTINGS.difficulty = b.dataset.diff; saveSettings(); menuRefresh(); return; }
   if (b === menuMusic) { SETTINGS.music = !SETTINGS.music; saveSettings(); Sfx.setMusic(SETTINGS.music); menuRefresh(); return; }
   switch (b.dataset.act) {
-    case 'single':   showSelect(); break;                                // the hero screen (js/08c-select.js), then a new game
-    case 'test':     storyStart(); break;                                // the opening story (js/08g-story.js), then a new game with Theron
+    case 'single':   storyStart(); break;                                // the opening story (js/08g-story.js, Esc skips it), then a new game with Theron
     case 'multi':    menuPage('multi'); break;                             // Host / Join
     case 'host':     netHost(); break;                                     // a new room (js/08f-net.js)
     case 'join':     netJoinPage(); break;                                 // type the room ID of a friend

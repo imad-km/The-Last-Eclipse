@@ -435,7 +435,7 @@ function fallRender() {                          // the abyss is a scene of its 
   if (lb > 0.01) { const h = Math.round(56 * smooth(lb)); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, h); ctx.fillRect(0, VIEW_H - h, VIEW_W, h); }
   if (G.flash > 0.01) { ctx.fillStyle = `rgba(235,225,255,${Math.min(0.9, G.flash)})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   if (G.fade > 0.01) { ctx.fillStyle = `rgba(2,2,5,${G.fade})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
-  if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.6)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); drawCenterText('Paused', 'P or click: continue     Q: main menu', 1); }
+  if (G.mode === 'paused') { ctx.fillStyle = 'rgba(3,3,7,0.35)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }   // (the pause menu is over it: js/08i-pause.js)
   drawNetScreen();
   return true;
 }

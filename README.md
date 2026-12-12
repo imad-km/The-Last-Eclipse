@@ -6,8 +6,9 @@ only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the s
 ## How to run
 
 Open `index.html` in a browser (double click). The main menu appears: choose
-Singleplayer, then your hero on the hero screen (Theron or Edrik), then Fight: a black loading
-screen, the map fades in, and a beam of light brings your hero down (`js/08e-intro.js`, times in `INTRO`).
+Singleplayer: the opening story plays (Esc skips it), then the game starts with Theron: a black loading
+screen, the map fades in, and a beam of light brings him down (`js/08e-intro.js`, times in `INTRO`).
+In multiplayer each player chooses Theron or Edrik in the lobby.
 Settings has the music switch and the difficulty (Easy, Medium, Hard). The first time, the game asks your
 name and gives you a player ID (Change in the menu). Multiplayer opens Host and Join (see "Multiplayer").
 
@@ -39,8 +40,8 @@ Keep the folders together: the game loads its files from `css/`, `js/` and `asse
 | U | ability 1 (Shadow Orb / Phantom Lance) |
 | I | ability 2 (Umbral Burst / Mirror Guard) |
 | O | the ultimate (Eclipse / Night Reaper), needs a full energy bar |
-| P / M / R / H | pause, mute, restart, show or hide the controls |
-| Q (while paused) | back to the main menu |
+| P / Esc | the pause menu in the middle: Resume, Settings (music on / off), Exit (back to the main menu) |
+| M / R / H | mute, restart, show or hide the controls |
 | G | developer view: shows the floor, the ledges and the hit boxes |
 
 ## Folders
@@ -66,8 +67,11 @@ js/07b-alex.js        the moves of Edrik (Shadow Step, Rift Cleave, Phantom Lanc
 js/08-draw.js         draws the world and the characters
 js/08d-hud.js         the HUD: portrait, health, energy, the four ability slots (pixel art)
 js/08b-menu.js        the main menu and its settings
-js/08c-select.js      the hero screen (after Singleplayer)
+js/08c-select.js      the hero screen (not opened any more: Singleplayer is Theron, the lobby chooses in multiplayer)
 js/08f-net.js         multiplayer: your name and ID, Host / Join, the lobby, and playing together
+js/08g-story.js       the opening story (Singleplayer)
+js/08h-finale.js      the last cinematic: THE REAPER'S CURSE (alone)
+js/08i-pause.js       the pause menu: Resume, Settings (music), Exit
 js/09-main.js         keyboard events and the main loop
 server/               the multiplayer server for your VPS (see server/README.md)
 assets/map/sky.png              the far background: sky, moon, cathedral (fixed on the screen)
@@ -272,9 +276,10 @@ assets/fonts/                   the two game fonts and their licenses
   comes down from it in her true form (wings, crown, golden-white light, a choir), he lifts his head: "You... It's
   you..." "You're... an angel?" "Yes." She comes near, her hand of light to him, the view goes close, everything white:
   THE END, the curse creeps in from the edges, THERON WILL RETURN... Enter / Space / J = next line, Esc = straight to
-  THE END, then Enter or a click = the main menu. In multiplayer every player sees it. Your sheets: `assets/finale/source/`,
+  THE END, then Enter or a click = the main menu. Alone only: in multiplayer the old ending plays (the earth shakes,
+  white, THE END !), without Angel. Your sheets: `assets/finale/source/`,
   cut by `tools/finale_cut.py`. Positions, sizes, light, words: `FINALE`; `FINALE.on = false` brings back the old ending.
-- **The opening story** (main menu > **Test**, `js/08g-story.js`): the dark forest, only Theron's lantern lights
+- **The opening story** (main menu > **Singleplayer**, before the game, `js/08g-story.js`): the dark forest, only Theron's lantern lights
   it. He comes from behind the rocks (your blue line), hears a groan, kneels by a dying soldier ("The... Reaper..."),
   walks on; Angel is not there yet: she comes in front of him by a teleportation (a pillar of light, a flash, she
   is white for a moment; her sound: `appear.mp3`, put your own there), then ("Close your eyes."): a purple circle, runes, a pillar of light, and he

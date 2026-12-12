@@ -317,7 +317,7 @@ function endingUpdate(dt) {                       // every step (js/07c-boss.js 
   if (!E.toll && E.t > ENDING.endAt) { E.toll = 1; Sfx.rise(); }
 }
 function endingOn() { return !!(G.ending && G.ending.t >= 0); }
-function endingCanLeave() { return !!(G.ending && (FINALE.on ? finaleCanLeave() : G.ending.t >= ENDING.keyAt)); }
+function endingCanLeave() { return !!(G.ending && (finaleUsed(G.ending) ? finaleCanLeave() : G.ending.t >= ENDING.keyAt)); }
 function endingLeave() {                          // Enter, Space or a click on THE END: back to the main menu (in multiplayer: you leave the room)
   if (!endingCanLeave()) return false;
   G.ending = null; G.cutscene = false; FN = null;

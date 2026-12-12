@@ -26,7 +26,6 @@
       <button type="button" data-act="single">Singleplayer</button>
       <button type="button" data-act="multi">Multiplayer <span id="menu-soon" class="menu-soon" role="status" aria-live="polite"></span></button>
       <button type="button" data-act="settings">Settings</button>
-      <button type="button" data-act="test">Test</button>
       <button type="button" data-act="exit">Exit</button>
     </nav>
     <div id="menu-multi" class="menu-list" hidden>
@@ -55,7 +54,27 @@
     <p class="menu-hint">W S or the arrow keys to choose, Enter to select</p>
   </div>
 </div>
-<!-- the hero screen, after Singleplayer (js/08c-select.js) -->
+<!-- the pause menu: P or Esc in the game (js/08i-pause.js) -->
+<div id="pause" hidden>
+  <div class="pause-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <h2 id="pause-title" class="pause-title">Paused</h2>
+    <p id="pause-sub" class="pause-sub"></p>
+    <nav id="pause-main" class="menu-list pause-list" aria-label="Pause menu">
+      <button type="button" data-pause="resume">Resume</button>
+      <button type="button" data-pause="settings">Settings</button>
+      <button type="button" data-pause="exit">Exit</button>
+    </nav>
+    <div id="pause-settings" class="menu-list pause-list" hidden>
+      <div class="menu-row pause-row">
+        <span id="lbl-pause-music">Music</span>
+        <button type="button" id="pause-music" class="menu-chip" aria-labelledby="lbl-pause-music pause-music" aria-pressed="true">On</button>
+      </div>
+      <button type="button" data-pause="back">Back</button>
+    </div>
+    <p class="menu-hint pause-hint">W S to choose, Enter to select, Esc to go back</p>
+  </div>
+</div>
+<!-- the hero screen (js/08c-select.js) -->
 <div id="select" hidden>
   <div class="select-panel">
     <h2 class="select-title">Choose your hero</h2>
@@ -157,6 +176,7 @@
 <script src="js/08f-net.js"></script>
 <script src="js/08g-story.js"></script>
 <script src="js/08h-finale.js"></script>
+<script src="js/08i-pause.js"></script>
 <script src="js/09-main.js"></script>
 </body>
 </html>

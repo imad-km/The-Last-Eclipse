@@ -1,6 +1,6 @@
 'use strict';
 // ---------------------------------------------------------------------
-// 8g. THE OPENING STORY (main menu > Test)
+// 8g. THE OPENING STORY (main menu > Singleplayer, before the game)
 //    A scene of its own, on its own map (the dark forest): the game, its maps and multiplayer are not touched.
 //    1  The dying soldier: Theron walks through the dark forest with his lantern, hears a groan, kneels by a
 //       wounded soldier, who speaks of the Reaper and dies.
@@ -135,7 +135,7 @@ function storyFinish() {                          // the game begins: the ruins,
   setTimeout(() => { if (!S) for (const k in STORY_SND) { try { STORY_SND[k].pause(); } catch (e) {} } }, 1800);
   const fadeOut = () => { if (S) return; let left = false; for (const k in STORY_SND) { const a = STORY_SND[k]; if (a.loop && !a.paused) { a.vol = Math.max(0, a.vol - 0.04); a.volume = a.vol; if (a.vol > 0) left = true; } } if (left) setTimeout(fadeOut, 40); };
   fadeOut();
-  try { localStorage.setItem('alexander.story1', '1'); } catch (e) {}   // seen (the Test button can play it again)
+  try { localStorage.setItem('alexander.story1', '1'); } catch (e) {}   // seen (Singleplayer plays it every time; Esc skips it)
   S = null;
   useHero('alexander');
   beginGame();                                    // the loading screen, the map, the arrival of the hero (js/08e-intro.js)

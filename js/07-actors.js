@@ -265,6 +265,7 @@ function respawnPlayer() {
 function restartGame() {
   G.travel = null; bossReset(); introAbort(); fallReset();
   if (MAP.name !== FIRST_MAP) setMap(FIRST_MAP);  // a new game always starts on the first map
+  else Sfx.setAmbient(MAP.ambience === undefined ? 0.42 : MAP.ambience);   // its rain again (the menu silences it)
   for (const s of shrines) s.lit = false;
   player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;
   resetPlayer(true); spawnEnemies();
