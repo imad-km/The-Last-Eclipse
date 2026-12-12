@@ -4,7 +4,7 @@
 //    A scene of its own, on its own map (the dark forest): the game, its maps and multiplayer are not touched.
 //    1  The dying soldier: Theron walks through the dark forest with his lantern, hears a groan, kneels by a
 //       wounded soldier, who speaks of the Reaper and dies.
-//    2  The girl: under a big tree a girl waits for him (Angel - no wings, no light: a girl of the forest).
+//    2  The girl: in front of him, out of the night, a girl comes by a teleportation (Angel - no wings: a girl of the forest).
 //    3  "Close your eyes": a purple circle under him, runes, light, and he is gone. She looks at the empty place.
 //       Black. "BEYOND THE FOREST..." - then the game begins (the ruins, Theron at his place, the usual arrival).
 //    Keys: Enter / Space / J = the next line of the dialogue, Esc = skip the whole story.
@@ -20,6 +20,8 @@ const STORY = {
   soldierX: 548,         // the middle of the soldier
   tree: { dx: 62, scale: 0.64, sink: 6 },   // the big tree he leans on: its trunk this far right of him, its size, how deep its roots go under the floor
   angelX: 1072,          // the girl, under the big tree
+  angelCall: 760,        // where Theron is when she comes (her teleportation)
+  angelArrive: 1.1,      // seconds of light before she is there (the flash of assets/story/sounds/appear.mp3 is at 1.1 s)
   theronAngel: 918,      // where Theron stops in front of her
   darkness: 0.955,       // how dark the forest is (1 = black)
   lantern: 215,          // the light of the lantern (radius)
@@ -46,8 +48,8 @@ const STORY_FACES = {                              // the heads shown in the dia
 const STORY_TREE = { w: 823, h: 467, trunk: 451 };   // assets/story/tree.png (tools/story_cut.py)
 const STORY_IMG = {};
 // your sounds (assets/story/sounds/): the rain and its thunder, Theron's steps, a wolf far away, the teleportation
-const STORY_SND_FILES = { rain: 'rain.mp3', thunder: 'thunder.mp3', walk: 'walk.mp3', wolf: 'wolf.mp3', teleport: 'teleport.mp3' };
-const STORY_VOL = { rain: 0.55, thunder: 0.8, walk: 0.75, wolf: 0.5, teleport: 0.9 };
+const STORY_SND_FILES = { rain: 'rain.mp3', thunder: 'thunder.mp3', walk: 'walk.mp3', wolf: 'wolf.mp3', teleport: 'teleport.mp3', appear: 'appear.mp3' };
+const STORY_VOL = { rain: 0.55, thunder: 0.8, walk: 0.75, wolf: 0.5, teleport: 0.9, appear: 0.8 };
 const STORY_SND = {};
 function storySndLoad() {
   for (const k in STORY_SND_FILES) {
@@ -89,7 +91,7 @@ function storyLoad() {                            // the pictures load the first
     const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'assets/story/' + n + '.png'; STORY_IMG[n] = im;
   }
   storySndLoad();
-  for (const v of ['arcane/magic-circle', 'arcane/blink-out', 'arcane/portal-summon_void', 'explosions/arcane-burst']) vfxSheet(v);
+  for (const v of ['arcane/magic-circle', 'arcane/blink-out', 'arcane/portal-summon_void', 'explosions/arcane-burst', 'arcane/teleport-in']) vfxSheet(v);
 }
 function storyReady() { return Object.values(STORY_IMG).every(im => im.ok) && (Object.keys(STORY_SND).every(k => storySndOk(k) || STORY_SND[k].bad) || S.t > 6); }   // (the sounds wait 6 s at most)
 
@@ -104,7 +106,7 @@ function storyStart() {
     t: 0, dt: 0, fade: 1, fadeTo: 1, fadeSpeed: 1, box: 0, letter: 0, vign: 0, flash: 0, flashCol: '200,160,255', hint: 0, waitLoad: true,
     cam: { x: 220, y: 520, z: 1.75, tx: 220, ty: 520, tz: 1.75, k: 2.2 },
     theron: { x: STORY.theronStart, face: 1, anim: 'idle', t: 0, rev: false, hidden: false, alpha: 1, white: 0, lastF: -1 },
-    angel: { x: STORY.angelX, face: -1, anim: 'idle', t: 0, cast: false },
+    angel: { x: STORY.angelX, face: -1, anim: 'idle', t: 0, cast: false, shown: false, alpha: 0, white: 0 },   // (not there yet: she comes by a teleportation)
     soldier: { x: STORY.soldierX, alive: true, t: 0, anim: 'idle', breath: 1.5, dim: 0 },
     say: null, title: null, magic: null, parts: [], fog: [], rain: [], speaker: null, skip: false, done: false, lightning: 0,
   };
@@ -199,9 +201,22 @@ function* storyScript() {
   storyCam(560, 540, 1.75, 1.2);
   yield* storyKneel(false);
   yield* storyWait(0.7);
-  // ---- 2: the girl ----
-  S.angel.seen = true;
-  yield* storyWalk(STORY.theronAngel);
+  // ---- 2: the girl: she comes out of the night, in front of him (a teleportation) ----
+  yield* storyWalk(STORY.angelCall);
+  storyCam((STORY.angelCall + STORY.angelX) / 2 + 20, 548, 1.85, 1.6);
+  S.arrive = { x: STORY.angelX, t: 0 };
+  S.appFile = storyPlay('appear');                // the sound of her coming (assets/story/sounds/appear.mp3)
+  if (!S.appFile) Sfx.storyChime();
+  yield* storyWait(STORY.angelArrive);
+  const an = S.angel;
+  an.shown = true; an.seen = true; an.white = 1; an.t = 0;
+  S.flash = 0.3; S.flashCol = '200,160,255'; if (!S.appFile) Sfx.storyFlash();
+  storyBurst(an.x, STORY.floor - 50, 36);
+  S.mark = { t: 0, ch: '!' };                     // "!" over Theron
+  yield* storyWait(1.7);
+  S.mark = null;
+  S.arrive = null;
+  yield* storyWalk(STORY.theronAngel, 60);
   storyCam(990, 548, 2.0, 1.4);
   yield* storyWait(0.6);
   yield* storySay('theron', 'What are you doing out here?');
@@ -271,8 +286,20 @@ function storyUpdate(dt) {
   if (a.anim === 'walk' && f !== a.lastF && (f === 2 || f === 7) && !S.stepsFile) Sfx.storyStep(storyPan(a.x));
   if (a.anim === 'walk' && f !== a.lastF && f === 4 && Math.random() < 0.35) Sfx.storyLantern(storyPan(a.x));
   a.lastF = f;
-  // the girl
-  S.angel.t += dt;
+  // the girl: she comes (a pillar of light, then her, white, then herself)
+  const an = S.angel;
+  an.t += dt;
+  if (an.shown) { an.alpha = Math.min(1, an.alpha + dt * 4); an.white = Math.max(0, an.white - dt * 0.9); }
+  const ar = S.arrive;
+  if (ar) {
+    ar.t += dt;
+    const g = clamp(ar.t / STORY.angelArrive, 0, 1);
+    if (ar.t < STORY.angelArrive) for (let i = 0; i < 1 + g * 3; i++) if (Math.random() < dt * 30) {   // the sparks turn and fall into the place where she will be
+      const a0 = rand(0, TAU), r = rand(40, 90);
+      S.parts.push({ k: 'spark', x: ar.x + Math.cos(a0) * r, y: STORY.floor - 50 + Math.sin(a0) * r * 0.6, vx: -Math.cos(a0) * r * 1.4, vy: -Math.sin(a0) * r * 0.84, life: 0.7, max: 0.7 });
+    }
+    if (ar.t < STORY.angelArrive && Math.random() < dt * 5) S.parts.push({ k: 'rune', x: ar.x + rand(-40, 40), y: STORY.floor - rand(0, 20), vx: 0, vy: -rand(20, 45), life: rand(0.8, 1.3), max: 1.3, g: Math.floor(rand(0, 6)) });
+  }
   // the soldier breathes, then not
   const s = S.soldier;
   s.t += dt;
@@ -408,9 +435,12 @@ function storyRender() {
   const s = S.soldier, sf = storySoldierFrame();
   storyDraw('soldier', sf, s.x, 1, 1, s.dim > 0 ? `brightness(${1 - 0.35 * s.dim}) saturate(${1 - 0.6 * s.dim})` : null);
   const an = S.angel;
-  if (an.cast) storyDraw('angel-talk', 3, an.x, an.face);
-  else if (an.anim === 'talk' || an.anim === 'lower') storyDraw('angel-talk', storyAngelTalkFrame(), an.x, an.face);
-  else storyDraw('angel-idle', Math.floor(an.t * STORY_SPR['angel-idle'].fps) % 10, an.x, an.face);
+  if (an.shown) {                                 // (white for a moment when she comes)
+    const fl = an.white > 0.02 ? `brightness(${1 + an.white * 3}) saturate(${1 - an.white * 0.6})` : null;
+    if (an.cast) storyDraw('angel-talk', 3, an.x, an.face, an.alpha, fl);
+    else if (an.anim === 'talk' || an.anim === 'lower') storyDraw('angel-talk', storyAngelTalkFrame(), an.x, an.face, an.alpha, fl);
+    else storyDraw('angel-idle', Math.floor(an.t * STORY_SPR['angel-idle'].fps) % 10, an.x, an.face, an.alpha, fl);
+  }
   const a = S.theron;
   if (!a.hidden) {
     const f = storyTheronFrame(), name = 'theron-' + a.anim;
@@ -440,13 +470,15 @@ function storyRender() {
     storyGlow(l.x, STORY.floor + 2, 60, '255,150,60', 0.12 * fl);
   }
   if (an.seen) storyGlow(an.x, STORY.floor - 50, 54, '170,140,255', 0.10 + 0.04 * Math.sin(T * 1.7));
+  if (S.arrive) storyDrawArrive(S.arrive);
+  if (an.white > 0.02) storyGlow(an.x, STORY.floor - 50, 70, '220,190,255', 0.45 * an.white);
   if (an.cast) { const h = storyHand(); storyGlow(h.x, h.y, 22, '200,150,255', 0.55 + 0.2 * Math.sin(T * 12)); }
   if (m) storyDrawMagicLight(m);
   storyDrawParts();
   ctx.globalCompositeOperation = 'source-over';
   if (S.mark && !a.hidden) {                      // "?" over Theron: he heard something
     const k = clamp(S.mark.t / 0.25, 0, 1) * clamp((1.6 - S.mark.t) / 0.3, 0, 1);
-    storyText('?', a.x + 4, STORY.floor - 128 * STORY.scale * 2 + Math.sin(S.mark.t * 6) * 2, 22, '#e9dcff', k, true);
+    storyText(S.mark.ch || '?', a.x + 4, STORY.floor - 128 * STORY.scale * 2 + Math.sin(S.mark.t * 6) * 2, 22, '#e9dcff', k, true);
   }
   if (S.say && S.speaker) storySpeaker(S.speaker);
   // the screen: bars, the dialogue, the white of the magic, black, the title
@@ -465,10 +497,11 @@ function storyRender() {
   if (S.hint > 0 && !S.title) storyText('ESC  skip', VIEW_W - 70, 36, 12, '#8d84a8', Math.min(1, S.hint) * 0.8);
 }
 function storyDrawRain(v) {                       // the rain: barely seen in the dark, silver where the lantern lights it
-  const a = S.theron, l = a.hidden ? null : storyLamp(), m = S.magic, light = (x, y) => {
+  const a = S.theron, l = a.hidden ? null : storyLamp(), m = S.magic, ar = S.arrive, light = (x, y) => {
     let k = 0;
     if (l) k = Math.max(k, 1 - Math.hypot(x - l.x, y - l.y) / 170);
     if (m) k = Math.max(k, (1 - Math.hypot(x - m.x, y - (STORY.floor - 60)) / 220) * (m.flash < 0 ? clamp(m.t / 2.2, 0, 1) : Math.max(0, 1 - m.flash)));
+    if (ar) k = Math.max(k, (1 - Math.hypot(x - ar.x, y - (STORY.floor - 60)) / 180) * storyArriveLight(ar));
     return k;
   };
   const x0 = v.x0 - 30, x1 = v.x0 + VIEW_W / v.z + 30, y0 = v.y0 - 30, y1 = v.y0 + VIEW_H / v.z + 30;
@@ -504,6 +537,7 @@ function storyDarkness(v, W) {                    // a black sheet with holes of
   const a = S.theron;
   if (!a.hidden) { const l = storyLamp(), fl = 1 + 0.05 * Math.sin(T * 8.7) + 0.03 * Math.sin(T * 23); hole(l.x, l.y + 10, STORY.lantern * fl, 1); }
   if (S.angel.seen) hole(S.angel.x, STORY.floor - 50, 95, 0.55);
+  if (S.arrive) { const g = storyArriveLight(S.arrive); hole(S.arrive.x, STORY.floor - 60, 70 + 150 * g, 0.8 * g); }
   const m = S.magic;
   if (m) { const g = m.flash < 0 ? clamp(m.t / 2.2, 0, 1) : Math.max(0, 1 - m.flash / 2.5); hole(m.x, STORY.floor - 60, 120 + 220 * g, 0.95 * g + 0.2); hole(S.angel.x, STORY.floor - 60, 90 * g, 0.6 * g); }
   hole(640, -200, 640, 0.08);                     // a little of the sky
@@ -562,6 +596,24 @@ function storyDrawMagicLight(m) {                  // the pillar of light, then 
     const sb = vfxSheets['explosions/arcane-burst'];
     if (sb && sb.ready && m.flash < sb.d[4] * 0.05) drawVfxFrame(sb, Math.floor(m.flash / 0.05), m.x, y - 50, 1, 2.3, 0.9, 0, true);
   }
+}
+function storyArriveLight(ar) {                   // how bright her coming is: it grows, flashes, goes
+  const A = STORY.angelArrive;
+  return ar.t < A ? smooth(clamp(ar.t / A, 0, 1)) : Math.max(0, 1 - (ar.t - A) / 1.3);
+}
+function storyDrawArrive(ar) {                     // her teleportation (in 'lighter'): a pillar of light and an effect of the library
+  const A = STORY.angelArrive, y = STORY.floor, g = storyArriveLight(ar);
+  storyGlow(ar.x, y - 50, 60 + 90 * g, '170,110,255', 0.4 * g);
+  if (ar.t < A) {                                 // the thin pillar that comes down
+    const ph = 230 * g, pw = 6 + 16 * g;
+    const gr = ctx.createLinearGradient(0, y - ph, 0, y);
+    gr.addColorStop(0, 'rgba(190,140,255,0)'); gr.addColorStop(1, `rgba(215,180,255,${0.4 * g})`);
+    ctx.fillStyle = gr; ctx.fillRect(ar.x - pw / 2, y - ph, pw, ph);
+    const mc = vfxSheets['arcane/magic-circle'];
+    if (mc && mc.ready) drawVfxFrame(mc, Math.min(7, Math.floor(ar.t / 0.14)), ar.x, y + 4, 1, 1.15, 0.8, 0, true);
+  } else storyGlow(ar.x, y - 50, 150, '220,190,255', 0.5 * g);
+  const sh = vfxSheets['arcane/teleport-in'], st = ar.t - (A - 0.5);   // its big pillar (frame 8) when she is there
+  if (sh && sh.ready && st >= 0) { const f = Math.floor(st / 0.06); if (f < sh.d[4]) drawVfxFrame(sh, f, ar.x, y + 2, 1, 1.7, 1, 0, true); }
 }
 function storyDrawParts() {                        // (in 'lighter': light on the dark)
   for (const p of S.parts) {

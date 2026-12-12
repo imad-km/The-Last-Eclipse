@@ -28,7 +28,7 @@ const POTION = {
 };
 // the places on the maps: [x of its middle, y of the floor under it, 'heal' or 'mana'] - the first ones are used first
 const POTION_SPOTS = {
-  ruins: [[1845, 530, 'heal'], [150, 450, 'mana'], [2425, 470, 'heal'], [1010, 600, 'mana']],
+  ruins: [[1845, 530, 'heal'], [1380, 600, 'mana'], [2425, 470, 'heal'], [1010, 600, 'mana']],   // (the blue one waits after the first fight, not on the altar where you arrive)
   cave:  [[455, 610, 'mana'], [300, 610, 'heal']],
   lair:  [],
 };

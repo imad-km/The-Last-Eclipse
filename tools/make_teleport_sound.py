@@ -4,13 +4,15 @@
   then the flash: a deep soft boom, bells of light, a breath of air, and a long reverb tail.
 Writes assets/story/sounds/teleport.mp3 (the flash is at 2.3 s: js/08g-story.js starts it with the charge).
 Run:  python3 tools/make_teleport_sound.py
+      python3 tools/make_teleport_sound.py appear 1.1 4.5   -> appear.mp3: the same sound, shorter (Angel arrives, her flash at 1.1 s)
 """
-import os, subprocess
+import os, sys, subprocess
 import numpy as np
 from scipy.signal import fftconvolve, butter, sosfilt
 
-SR, LEN, HIT = 44100, 7.0, 2.3
-OUT = os.path.join(os.path.dirname(__file__), '..', 'assets/story/sounds/teleport.mp3')
+NAME = sys.argv[1] if len(sys.argv) > 1 else 'teleport'
+SR, LEN, HIT = 44100, float(sys.argv[3]) if len(sys.argv) > 3 else 7.0, float(sys.argv[2]) if len(sys.argv) > 2 else 2.3
+OUT = os.path.join(os.path.dirname(__file__), '..', 'assets/story/sounds/' + NAME + '.mp3')
 t = np.arange(int(SR * LEN)) / SR
 rng = np.random.default_rng(7)
 L = np.zeros_like(t); R = np.zeros_like(t)
@@ -62,4 +64,4 @@ L = L * 0.75 + wetL * 0.9; R = R * 0.75 + wetR * 0.9
 fade = np.clip((LEN - t) / 1.2, 0, 1); L *= fade; R *= fade
 st = np.stack([L, R], 1); st *= 0.89 / np.abs(st).max()
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '192k', OUT], input=st.astype(np.float32).tobytes(), check=True)
-print('teleport.mp3', LEN, 's, flash at', HIT)
+print(NAME + '.mp3', LEN, 's, flash at', HIT)

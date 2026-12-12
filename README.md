@@ -265,7 +265,8 @@ assets/fonts/                   the two game fonts and their licenses
     do not come back once dead.
 - **The opening story** (main menu > **Test**, `js/08g-story.js`): the dark forest, only Theron's lantern lights
   it. He comes from behind the rocks (your blue line), hears a groan, kneels by a dying soldier ("The... Reaper..."),
-  walks on, meets Angel under the big tree ("Close your eyes."): a purple circle, runes, a pillar of light, and he
+  walks on; Angel is not there yet: she comes in front of him by a teleportation (a pillar of light, a flash, she
+  is white for a moment; her sound: `appear.mp3`, put your own there), then ("Close your eyes."): a purple circle, runes, a pillar of light, and he
   is gone; she looks at the empty place. Black, "BEYOND THE FOREST...", then the game begins with Theron in the
   ruins. Dialogue box with faces, names and words typed letter by letter. Rain falls (silver where the lantern
   lights it, splashes on the floor), thunder and a flash of lightning at the start. Your sounds in
