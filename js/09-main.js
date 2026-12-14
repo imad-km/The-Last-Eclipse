@@ -17,7 +17,7 @@ function setPaused(on) {
 window.addEventListener('keydown', e => {
   if (G.mode === 'story') { if (!e.ctrlKey && !e.metaKey && !e.altKey) storyKey(e); return; }   // the opening story: Enter = next line, Esc = skip
   if (pauseKey(e)) return;                        // the pause menu is open: Resume / Settings / Exit (js/08i-pause.js)
-  if (e.ctrlKey || e.metaKey || e.altKey || G.mode === 'loading' || G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the menu, the hero screen, the lobby and the name screen have their own keys
+  if (e.ctrlKey || e.metaKey || e.altKey || G.mode === 'loading' || G.mode === 'splash' || G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the menu, the hero screen, the lobby and the name screen have their own keys
   const k = (e.key || '').toLowerCase(), act = actionOf(e);
   if (act) e.preventDefault();                    // stop the page from scrolling on Space / arrows
   if (G.mode === 'title') { if (!e.repeat && (act || k === 'enter')) startGame(); return; }
@@ -88,6 +88,7 @@ function step(dt) {
   if (G.travel) updateTravel(dt); else checkExits();                   // the exits of the map (js/07-actors.js)
   introUpdate(dt);                                                     // the start of a game (js/08e-intro.js)
   tutorialUpdate(dt);                                                  // Singleplayer: the tutorial after the arrival (js/08j-tutorial.js)
+  trainingUpdate(dt);                                                  // Training: endless energy / health, the waves (js/08l-training.js)
   fallUpdate(dt);                                                      // the ground of the cave breaks (js/07d-fall.js)
   potionsUpdate(scene ? 0 : dt);                                       // the red and blue potions (js/07f-potions.js)
   netTick(dt);                                                         // multiplayer: send and receive (js/08f-net.js)
@@ -106,6 +107,7 @@ function frame(ts) {
   if (G.mode === 'story') { storyFrame(dt); return; }                // the opening story is a scene of its own (js/08g-story.js)
   pauseSync();                                    // the pause menu shows while the game is paused (js/08i-pause.js)
   if (menuScene.cv && !menuScene.cv.parentElement.hidden) menuSceneFrame(dt);   // the camp by the fire behind the main menu (js/08k-menu-scene.js)
+  if (G.mode === 'splash') return;                // "press any key" (js/08b-menu.js)
   if (G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the main menu, the hero screen, the lobby and the name screen cover the screen
   if (G.intro && G.intro.phase === 'loading') introLoading(dt);          // the loading screen goes on even if the game is paused
   if (G.mode === 'paused') { render(); return; }
@@ -140,7 +142,7 @@ function updateLoading() {
   if (ASSETS.done >= ASSETS.total || performance.now() - loadStart > 20000) {
     G.fade = 1; G.fontEpoch++;
     if (loadBox) loadBox.hidden = true;
-    showMenu();                                                      // the main menu (js/08b-menu.js)
+    showSplash();                                                    // "press any key", then the menu fades in with its music (js/08b-menu.js)
   }
 }
 

@@ -82,6 +82,7 @@ function selectStart() {                          // the chosen hero, a new game
   SETTINGS.hero = id; saveSettings();
   useHero(id);
   hideSelect();
+  if (G.selectFor === 'training') { trainingBegin(); return; }   // Training: the training ground (js/08l-training.js)
   beginGame();                                    // black loading screen, the map fades in, then the hero arrives (js/08e-intro.js)
 }
 function selectBackToMenu() { if (G.mode !== 'select') return; hideSelect(); showMenu(); }

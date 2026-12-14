@@ -114,7 +114,7 @@ function loadSettings() {
   } catch (e) {}
 }
 function saveSettings() { try { localStorage.setItem('alexander.settings', JSON.stringify(SETTINGS)); } catch (e) {} }
-function diff() { const n = typeof NET !== 'undefined' && NET.on && NET.diff ? NET.diff : SETTINGS.difficulty; return DIFFICULTY[n] || DIFFICULTY.medium; }   // multiplayer: the leader's choice
+function diff() { const n = typeof NET !== 'undefined' && NET.on && NET.diff ? NET.diff : G.training ? G.training.level : SETTINGS.difficulty; return DIFFICULTY[n] || DIFFICULTY.medium; }   // multiplayer: the leader's choice; training: its own level
 loadSettings();
 
 // J - light combo (3 hits). Times are in seconds from the start of the swing.
@@ -124,6 +124,20 @@ const LIGHT = [
   { total: 0.30, a0: 0.05, a1: 0.15, cancel: 0.19, dmg: 14, step: 170, range: 82,  h: 70, kx: 170, ky: 0,    stun: 0.28, arc: [1.3, -1.9], R: 78 },
   { total: 0.48, a0: 0.11, a1: 0.24, cancel: 0.40, dmg: 22, step: 260, range: 100, h: 84, kx: 380, ky: -220, stun: 0.45, arc: [-2.7, 1.2], R: 96 },
 ];
+// Theron's sword trails (js/06-effects.js 'trail'): a soft white crescent that sweeps along the path of his blade in the frames.
+//   a0 -> a1: the angles it sweeps (0 = in front of him, -1.57 = straight up, 1.57 = straight down, 3.14 = behind him)
+//   R: how far from his chest, thick: how wide, delay: seconds after the key, life: how long it shows, oy: the height of its middle over his feet
+const SWORD_TRAILS = {
+  on: true,
+  light: [
+    { a0: 2.6,  a1: -0.7, R: 58,  thick: 13, delay: 0.06, life: 0.17, oy: -46 },   // J1: low behind, under, up in front (a rising cut: frames 3-4)
+    { a0: -2.4, a1: 0.9,  R: 60,  thick: 14, delay: 0.07, life: 0.18, oy: -48 },   // J2: over his head, down in front (frames 3-5)
+    { a0: -1.5, a1: 0.8,  R: 70,  thick: 19, delay: 0.11, life: 0.2,  oy: -46 },   // J3: from high in front down through the enemy (frame 3)
+  ],
+  heavy:  { a0: -1.9, a1: 1.3,  R: 78,  thick: 22, delay: 0,    life: 0.24, oy: -48 },   // K: over his head, down into the ground
+  plungeLand: { a0: 0.25, a1: 2.89, R: 84, thick: 10, delay: 0, life: 0.22, oy: -4 },  // K in the air: a flat white arc where he lands
+  color: [228, 222, 255],                  // the white of the trail (a little violet at its soft edge)
+};
 // K - heavy thrust on the ground, plunging strike in the air
 const HEAVY = { total: 0.70, a0: 0.27, a1: 0.41, dmg: 34, lunge: 460, range: 124, h: 76, kx: 520, ky: -260, stun: 0.6 };
 const PLUNGE = { hover: 0.14, speed: 1150, dmg: 30, width: 210, recover: 0.28 };

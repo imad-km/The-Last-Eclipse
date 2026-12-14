@@ -29,7 +29,7 @@ function slashLine(x, y, ang, len, color) { addPart({ k: 'line', x, y, vx: 0, vy
 function splash(x, y) {
   for (let i = 0; i < 2; i++) addPart({ k: 'spark', x, y: y - 1, vx: rand(-70, 70), vy: -rand(50, 130), g: 800, life: 0.15, max: 0.15, color: '#a698c9', w: 1 });
 }
-// a sword trail that follows its owner.  kind: 'arc' (crescent) or 'thrust'
+// a sword trail that follows its owner.  kind: 'arc' (crescent), 'thrust', 'trail' (Theron's white one), 'streak'
 function addSlash(o) { o.t = -(o.delay || 0); if (!o.life) o.life = 0.2; slashes.push(o); }
 
 function updateFx(dt) {
@@ -218,7 +218,23 @@ function drawSlashes() {
     if (s.t < 0) continue;
     const o = s.owner, q = s.t / s.life, alpha = 1 - q * q, c = s.color;
     ctx.save(); ctx.translate(o.x + o.w / 2 + s.face * (s.ox || 0), o.y + o.h + (s.oy || 0)); ctx.scale(s.face, 1);
-    if (s.kind === 'thrust') {
+    if (s.kind === 'trail') {                    // Theron's white sword trail: a soft glow, the crescent, a bright cutting edge
+      const head = Math.min(1, 0.25 + q * 4.2), tail = clamp(q * 1.6 - 0.45, 0, 0.94);
+      const b0 = lerp(s.a0, s.a1, tail), b1 = lerp(s.a0, s.a1, head);
+      if (s.flat) ctx.scale(1, 0.32);
+      let gr = ctx.createRadialGradient(0, 0, Math.max(1, s.R - s.thick * 1.6), 0, 0, s.R + 8);
+      gr.addColorStop(0, rgb(c[0], c[1], c[2], 0)); gr.addColorStop(0.75, rgb(170, 150, 255, 0.09 * alpha)); gr.addColorStop(1, rgb(c[0], c[1], c[2], 0));
+      ctx.fillStyle = gr; crescentPath(b0, b1, s.R + 6, s.thick * 1.6); ctx.fill();
+      gr = ctx.createRadialGradient(0, 0, Math.max(1, s.R - s.thick), 0, 0, s.R);
+      gr.addColorStop(0, rgb(c[0], c[1], c[2], 0)); gr.addColorStop(0.6, rgb(c[0], c[1], c[2], 0.2 * alpha)); gr.addColorStop(1, rgb(255, 255, 255, 0.7 * alpha));
+      ctx.fillStyle = gr; crescentPath(b0, b1, s.R, s.thick); ctx.fill();
+      ctx.strokeStyle = rgb(255, 255, 255, 0.85 * alpha); ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, s.R, lerp(b0, b1, 0.3), b1, b1 < b0); ctx.stroke();
+    } else if (s.kind === 'streak') {            // a white line falling with him (the plunge)
+      const len = s.R, gr = ctx.createLinearGradient(0, -len, 0, 0);
+      gr.addColorStop(0, rgb(c[0], c[1], c[2], 0)); gr.addColorStop(1, rgb(255, 255, 255, 0.8 * alpha));
+      ctx.fillStyle = gr; ctx.fillRect(-2, -len, 4, len); ctx.fillStyle = rgb(c[0], c[1], c[2], 0.25 * alpha); ctx.fillRect(-7, -len * 0.7, 14, len * 0.7);
+    } else if (s.kind === 'thrust') {
       const len = s.R * (0.45 + 0.55 * Math.min(1, q * 5));
       const gr = ctx.createLinearGradient(0, 0, len, 0);
       gr.addColorStop(0, rgb(c[0], c[1], c[2], 0)); gr.addColorStop(0.6, rgb(c[0], c[1], c[2], 0.6 * alpha)); gr.addColorStop(1, rgb(255, 255, 255, alpha));

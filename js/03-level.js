@@ -124,7 +124,25 @@ const LAIR = {
   exits: [],                   // no way out
   rain: false, music: false, ambience: 0.05, quiet: true, fogY: 560,
 };
-const MAPS = { ruins: Object.assign({}, MAP), cave: CAVE, lair: LAIR };
+// the training ground (main menu > Training, js/08l-training.js): the old battlefield under the blood moon
+const TRAINING_MAP = {
+  name: 'training', w: 1280, h: 720,
+  sky: 'assets/map/training.png',
+  pictures: [['assets/map/training.png', 0, 0, 1280, 720]],
+  drawH: 720, ground: 625,
+  floors: [
+    [0, 1280, 625],            // the cracked road
+  ],
+  platforms: [],
+  lights: [[1233, 430, 110, '255,60,70', 0.4]],      // the brazier on the right
+  embers: { x: 1233, y: 420 },
+  moon: null,
+  spawn: { x: 200, y: 625 },
+  enemies: [],                 // made from the training settings (js/08l-training.js)
+  exits: [],
+  rain: false, ambience: 0.12, quiet: true, fogY: 560,
+};
+const MAPS = { ruins: Object.assign({}, MAP), cave: CAVE, lair: LAIR, training: TRAINING_MAP };
 const FIRST_MAP = 'ruins';
 let MAP_COLS = COLS;                                // how many columns the map in use has
 function useMap(name) {                             // MAP becomes MAPS[name]: the rest of the game always reads MAP

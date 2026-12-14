@@ -71,6 +71,7 @@ function startLight(move) {
   else if (SPRITES.attackAir) p.anim2 = 'attackAir';          // a hero with an air animation uses it for J in the air
   if (HERO.id === 'alex') alexOnLight(i, !p.onGround);
   Sfx.swing(i);
+  swordTrail(SWORD_TRAILS.light[i]);              // Theron: the white trail of the blade (js/06-effects.js)
   if (!spriteReady('attack' + (i + 1))) addSlash({ owner: p, face: p.face, ox: 2, oy: -40, kind: 'arc', a0: a.arc[0], a1: a.arc[1], R: a.R, thick: i === 2 ? 38 : 28, color: [170, 120, 255], delay: a.a0 * 0.4, life: i === 2 ? 0.28 : 0.22 });
 }
 function startHeavy(move) {
@@ -217,6 +218,13 @@ function plungeLand() {
   strikeRect(pcx() - PLUNGE.width / 2, pfeet() - 54, PLUNGE.width, 60, { dmg: PLUNGE.dmg, kx: 300, ky: -260, stun: 0.55, heavy: true, energy: CFG.energyHeavy, radial: true });
   if (!fxPlungeLand()) { ring(pcx(), pfeet() - 4, 10, PLUNGE.width / 2, 0.3, '220,200,255', 4); dust(pcx(), pfeet(), 12, 50); }
   Sfx.slam(); addShake(11);
+  for (let i = slashes.length - 1; i >= 0; i--) if (slashes[i].kind === 'streak' && slashes[i].owner === p) slashes.splice(i, 1);   // the falling line ends on the ground
+  swordTrail(SWORD_TRAILS.plungeLand, true);
+}
+function swordTrail(t, flat) {                    // Theron's white sword trail (SWORD_TRAILS in js/01-settings.js)
+  if (!SWORD_TRAILS.on || HERO.id !== 'alexander' || !t) return;
+  const p = player;
+  addSlash({ owner: p, face: p.face, ox: 4, oy: t.oy, kind: 'trail', a0: t.a0, a1: t.a1, R: t.R, thick: t.thick, color: SWORD_TRAILS.color, delay: t.delay, life: t.life, flat: !!flat });
 }
 function onLand(vy) {
   const p = player;
@@ -230,6 +238,7 @@ function hurtPlayer(dmg, dir) {
   if (HERO.id === 'alex' && p.state === 'cast2' && alexParry(dir)) return true;   // Alex's Mirror Guard caught it: no damage
   if (p.state === 'dead' || p.invuln > 0 || p.state === 'ult') return false;
   p.hp = Math.max(0, p.hp - dmg); p.invuln = CFG.hurtInvuln; p.blink = CFG.hurtInvuln; p.flash = 0.16;
+  if (G.training && G.training.infHealth) p.hp = CFG.maxHp;   // training: endless health (you still see the hit)
   floatText(pcx(), p.y - 8, '-' + dmg, '#ff6b78', 20);
   sparks(pcx(), pcy(), dir || 1, 6, false); fxHurt(dir);
   Sfx.hurt(); addShake(10); G.hitstop = Math.max(G.hitstop, 0.08); G.hurtFx = 1;
@@ -264,10 +273,11 @@ function respawnPlayer() {
 }
 function restartGame() {
   G.travel = null; bossReset(); introAbort(); fallReset(); tutorialStop();
-  if (MAP.name !== FIRST_MAP) setMap(FIRST_MAP);  // a new game always starts on the first map
+  const first = G.training ? 'training' : FIRST_MAP;   // a new game always starts on the first map (training: on the training ground)
+  if (MAP.name !== first) setMap(first);
   else Sfx.setAmbient(MAP.ambience === undefined ? 0.42 : MAP.ambience);   // its rain again (the menu silences it)
   for (const s of shrines) s.lit = false;
-  player.spawnX = SPAWN.x; player.spawnY = SPAWN.y;
+  player.spawnX = (MAP.spawn || SPAWN).x; player.spawnY = (MAP.spawn || SPAWN).y;
   resetPlayer(true); spawnEnemies();
   shots.length = 0; slashes.length = 0; ghosts.length = 0; fxSprites.length = 0; arrows.length = 0; waves.length = 0; pslashes.length = 0; bolts.length = 0; parts.length = 0; vfxClear(); alexClear();
   G.fade = 1; G.hitstop = 0; G.slow = 0; G.kills = 0; G.banner = null; G.sealMsg = 0; G.ending = null;
@@ -377,7 +387,7 @@ function updatePlayer(dt) {
       if (p.onGround) p.vx = approach(p.vx, 0, (p.t < HEAVY.a0 ? 900 : 1700) * dt);
       if (!p.fired && p.t >= HEAVY.a0) {
         p.fired = true; p.vx = p.face * HEAVY.lunge; Sfx.heavySwing(); addShake(3);
-        if (HERO.id === 'alex') alexRiftStart(); else fxHeavyStrike();   // Alex: Rift Cleave
+        if (HERO.id === 'alex') alexRiftStart(); else { fxHeavyStrike(); swordTrail(SWORD_TRAILS.heavy); }   // Alex: Rift Cleave
         if (!spriteReady('heavy')) addSlash({ owner: p, face: p.face, ox: 6, oy: -36, kind: 'thrust', R: HEAVY.range + 14, color: [170, 120, 255], life: 0.24 });
       }
       if (p.t >= HEAVY.a0 && p.t <= HEAVY.a1) strikeFront({ range: HEAVY.range, h: HEAVY.h, dmg: HEAVY.dmg, kx: HEAVY.kx, ky: HEAVY.ky, stun: HEAVY.stun, heavy: true, energy: CFG.energyHeavy });
@@ -388,7 +398,7 @@ function updatePlayer(dt) {
     case 'plunge': {                              // K in the air
       if (p.phase === 0) {
         gravityOn = false; p.vx = approach(p.vx, 0, 1800 * dt); p.vy = -40;
-        if (p.t >= PLUNGE.hover) { p.phase = 1; p.vy = PLUNGE.speed; Sfx.plungeFall(); }
+        if (p.t >= PLUNGE.hover) { p.phase = 1; p.vy = PLUNGE.speed; Sfx.plungeFall(); if (HERO.id === 'alexander' && SWORD_TRAILS.on) addSlash({ owner: p, face: p.face, ox: 0, oy: -30, kind: 'streak', R: 110, color: SWORD_TRAILS.color, life: 0.4 }); }
       } else if (p.phase === 1) {
         gravityOn = false; p.vx = 0; p.vy = PLUNGE.speed;
         strikeRect(p.x - 12, p.y + 10, p.w + 24, p.h + 14, { dmg: PLUNGE.dmg, kx: 260, ky: -200, stun: 0.5, heavy: true, energy: CFG.energyHeavy });
@@ -525,7 +535,7 @@ function resetEnemy(e) {
 }
 function spawnEnemies() {
   enemies.length = 0;
-  (MAP.enemies || ENEMY_SPAWNS).forEach(([type, x, y], idx) => {
+  (MAP.name === 'training' ? trainingSpawnList() : MAP.enemies || ENEMY_SPAWNS).forEach(([type, x, y], idx) => {
     if (MAP.clear && slainSet().has(idx)) return;   // on a map to clear, the dead stay dead (even after you die)
     const d = ENEMY[type], e = { type, d, w: d.w, h: d.h, spawnX: x, spawnY: y, roam: 150, idx };
     resetEnemy(e); enemies.push(e);

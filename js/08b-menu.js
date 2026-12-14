@@ -33,7 +33,7 @@ function menuPage(page) {                         // 'main' (the first list), 's
   menuMain.hidden = page !== 'main'; menuSet.hidden = page !== 'settings'; menuMulti.hidden = page !== 'multi';
   for (const tag of menuEl.querySelectorAll('.menu-soon')) tag.textContent = '';
   const from = menuEl.dataset.back;               // coming back: the line we came from has the focus
-  menuRefresh(); menuFocus(page !== 'main' ? 0 : from === 'settings' ? 2 : from === 'multi' ? 1 : 0);
+  menuRefresh(); menuFocus(page !== 'main' ? 0 : from === 'settings' ? 3 : from === 'multi' ? 2 : 0);
   menuEl.dataset.back = '';
 }
 function showMenu() {
@@ -42,6 +42,7 @@ function showMenu() {
   G.mode = 'menu'; clearInput();
   if (typeof pauseEl !== 'undefined') pauseEl.hidden = true;
   if (typeof tutorialStop === 'function') tutorialStop();
+  if (typeof trainingStop === 'function') trainingStop();
   Sfx.bossMusic(false);                           // ORIOS's music stops in the menu
   Sfx.setAmbient(0); Sfx.storyAmbience(false);    // no rain, no wind in the menu (the map gives them back when a game starts)
   if (typeof storySndStop === 'function') { storySndStop(); for (const k in STORY_SND) { try { STORY_SND[k].pause(); } catch (e) {} } }   // the sounds of the opening story too
@@ -53,6 +54,29 @@ function showMenu() {
   Sfx.setMusic(SETTINGS.music); Sfx.menuMusic(true);     // the menu has its own music (MENU_MUSIC in js/02-audio.js)
 }
 function hideMenu() { menuEl.hidden = true; }
+// ---- after the loading: "press any key" (a browser starts music only after a key or a click), then the menu fades in ----
+const splashEl = document.getElementById('splash');
+function showSplash() {
+  G.mode = 'splash';
+  if (!splashEl) { showMenu(); return; }
+  splashEl.hidden = false; splashEl.classList.remove('out');
+  const go = e => {
+    if (G.mode !== 'splash') return;
+    if (e && e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab')) return;
+    window.removeEventListener('keydown', go, true); window.removeEventListener('pointerdown', go, true);
+    if (e) { e.preventDefault(); e.stopPropagation(); }   // (that key or click does nothing else in the menu)
+    splashGo();
+  };
+  window.addEventListener('keydown', go, true); window.addEventListener('pointerdown', go, true);
+}
+function splashGo() {
+  Sfx.init();
+  splashEl.classList.add('out');
+  setTimeout(() => { splashEl.hidden = true; }, 950);
+  menuEl.classList.remove('menu-enter'); void menuEl.offsetWidth; menuEl.classList.add('menu-enter');
+  setTimeout(() => menuEl.classList.remove('menu-enter'), 4200);
+  showMenu();                                     // its music starts now (the key / click allows it)
+}
 
 menuEl.addEventListener('click', e => {
   const b = e.target.closest ? e.target.closest('button') : null;
@@ -61,6 +85,7 @@ menuEl.addEventListener('click', e => {
   if (b === menuMusic) { SETTINGS.music = !SETTINGS.music; saveSettings(); Sfx.setMusic(SETTINGS.music); menuRefresh(); return; }
   switch (b.dataset.act) {
     case 'single':   storyStart(); break;                                // the opening story (js/08g-story.js, Esc skips it), then a new game with Theron
+    case 'training': trainingOpen(); break;                              // choose a hero, then the training ground (js/08l-training.js)
     case 'multi':    menuPage('multi'); break;                             // Host / Join
     case 'host':     netHost(); break;                                     // a new room (js/08f-net.js)
     case 'join':     netJoinPage(); break;                                 // type the room ID of a friend

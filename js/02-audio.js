@@ -126,7 +126,7 @@ const Sfx = (() => {
     a.src = SOUND_DIR + f.src; f.pool.push(a);
   }
   const MUSIC = { src: 'sound_background.mp3', volume: 0.32 };      // background loop, medium volume
-  const MENU_MUSIC = { src: 'Great_Grey_Wolf_Sif.mp3', volume: 0.4 };   // the main menu (if this file is missing, the menu plays MUSIC instead)
+  const MENU_MUSIC = { src: 'hide.mp3', volume: 0.5 };   // the main menu: "Hide" - Dorian Concept (slowed + reverb); before: Great_Grey_Wolf_Sif.mp3 (if this file is missing, the menu plays MUSIC instead)
   let unlocked = false;                      // browsers allow sound only after the first click or key
   function watchLoading(a, name) {           // tells the loading screen when this sound has arrived (or failed)
     const done = trackAsset(name);

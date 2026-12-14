@@ -21,9 +21,9 @@ const SPRITES = {
   jump:       { src: 'alexander/jump.png',       frames: 2, fps: 7,    loop: false },
   fall:       { src: 'alexander/fall.png',       frames: 2, fps: 6 },
   dash:       { src: 'alexander/dash.png',       frames: 5, fps: 28,   loop: false },   // L
-  attack1:    { src: 'alexander/attack1.png',    frames: 3, fps: 30,   loop: false },   // J, first hit
-  attack2:    { src: 'alexander/attack2.png',    frames: 4, fps: 20,   loop: false },   // J, second hit
-  attack3:    { src: 'alexander/attack3.png',    frames: 3, fps: 14,   loop: false },   // J, third hit
+  attack1:    { src: 'alexander/attack1.png',    frames: 5, fps: 24,   loop: false },   // J, first hit (your new sheet, tools/theron_attacks_cut.py)
+  attack2:    { src: 'alexander/attack2.png',    frames: 6, fps: 22,   loop: false },   // J, second hit (your new sheet)
+  attack3:    { src: 'alexander/attack3.png',    frames: 5, fps: 16,   loop: false },   // J, third hit (your new sheet)
   heavy:      { src: 'alexander/heavy.png',      frames: 6, fps: 11.1, loop: false },   // K on the ground
   plunge:     { src: 'alexander/plunge.png',     frames: 1 },                           // K in the air, falling
   plungeLand: { src: 'alexander/plungeLand.png', frames: 2, fps: 9,    loop: false },   // K in the air, landing
@@ -39,7 +39,7 @@ const SPRITES = {
   fallLoop:   { src: 'alexander/fallLoop.png',   frames: 4,  fps: 8,  pingpong: true, scale: 0.82 }, // falling head first
   fallImpact: { src: 'alexander/fallImpact.png', frames: 7,  fps: 12, loop: false, scale: 0.82 },   // the crash (his sword lands next to him in the last frame)
   fallLie:    { src: 'alexander/fallLie.png',    frames: 5,  fps: 5,  loop: false, scale: 0.82 },   // he lies there, dizzy
-  fallGetUp:  { src: 'alexander/fallGetUp.png',  frames: 12, fps: 8,  loop: false, scale: 0.82 },   // he gets up and takes his sword
+  fallGetUp:  { src: 'alexander/fallGetUp.png',  frames: 10, fps: 8,  loop: false, scale: 0.82 },   // he gets up and takes his sword (the last 2 frames are cut: source/fallGetUp-12frames.png)
 };
 // effect pictures that are not the character himself
 const FX_SPRITES = {

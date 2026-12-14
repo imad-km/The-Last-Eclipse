@@ -157,6 +157,12 @@ MAPS.cave.ambient = [
   ['ambient/dust-motes', 420, 480, { scale: 2, alpha: 0.5 }], ['ambient/dust-motes', 900, 470, { scale: 2, alpha: 0.5, shift: 0.5 }],
 ];
 MAPS.cave.fires = [{ x: 133, y: 400, reach: 420 }];
+MAPS.training.ambient = [                                                     // the training ground: the brazier, red leaves, fog
+  ['ambient/wall-torch_crimson', 1233, 440, { scale: 2 }],
+  ['ambient/rising-embers_crimson', 1233, 420, { scale: 2, alpha: 0.8 }],
+  ['ambient/falling-leaves', 300, 300, { scale: 2.4, alpha: 0.6 }], ['ambient/falling-leaves', 980, 280, { scale: 2.4, alpha: 0.6, shift: 0.5 }],
+  ['ambient/fog-bank', 400, 600, { scale: 3, alpha: 0.3 }], ['ambient/fog-bank', 1000, 590, { scale: 3, alpha: 0.3, shift: 0.5 }],
+];
 MAPS.lair.ambient = [                                                         // the hall of ORIOS: violet sparks around the throne, mist on the floor
   ['ambient/portal-idle_void', 640, 470, { scale: 2.4, alpha: 0.25 }],       // the dark gate behind the throne
   ['smoke/ash-drift', 640, 340, { scale: 3, alpha: 0.3 }],

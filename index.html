@@ -16,6 +16,13 @@
     <p id="loading-note"></p>
   </div>
 </div>
+<!-- after the loading: "press any key", then the music starts and the menu fades in (js/08b-menu.js) -->
+<div id="splash" hidden>
+  <div class="splash-inner">
+    <h1 class="splash-title">The Last Eclipse</h1>
+    <p class="splash-press">Press any key</p>
+  </div>
+</div>
 <!-- the main menu (js/08b-menu.js). Its background is the camp scene (js/08k-menu-scene.js, assets/menu/) -->
 <div id="menu" hidden>
   <canvas id="menu-scene" aria-hidden="true"></canvas>
@@ -25,6 +32,7 @@
     <p id="menu-profile" class="menu-profile"><span class="mp-name"></span> <span class="mp-uid"></span> <button type="button" class="menu-chip">Change</button></p>
     <nav id="menu-main" class="menu-list" aria-label="Main menu">
       <button type="button" data-act="single">Singleplayer</button>
+      <button type="button" data-act="training">Training</button>
       <button type="button" data-act="multi">Multiplayer <span id="menu-soon" class="menu-soon" role="status" aria-live="polite"></span></button>
       <button type="button" data-act="settings">Settings</button>
       <button type="button" data-act="exit">Exit</button>
@@ -63,6 +71,7 @@
     <nav id="pause-main" class="menu-list pause-list" aria-label="Pause menu">
       <button type="button" data-pause="resume">Resume</button>
       <button type="button" data-pause="restart">Restart</button>
+      <button type="button" data-pause="training" hidden>Training</button>
       <button type="button" data-pause="settings">Settings</button>
       <button type="button" data-pause="exit">Exit</button>
     </nav>
@@ -71,6 +80,11 @@
         <span id="lbl-pause-music">Music</span>
         <button type="button" id="pause-music" class="menu-chip" aria-labelledby="lbl-pause-music pause-music" aria-pressed="true">On</button>
       </div>
+      <button type="button" data-pause="back">Back</button>
+    </div>
+    <div id="pause-training" class="menu-list pause-list" hidden>
+      <div class="train-rows"></div>
+      <button type="button" data-pause="apply">Apply: new enemies</button>
       <button type="button" data-pause="back">Back</button>
     </div>
     <p class="menu-hint pause-hint">W S to choose, Enter to select, Esc to go back</p>
@@ -181,6 +195,7 @@
 <script src="js/08i-pause.js"></script>
 <script src="js/08j-tutorial.js"></script>
 <script src="js/08k-menu-scene.js"></script>
+<script src="js/08l-training.js"></script>
 <script src="js/09-main.js"></script>
 </body>
 </html>

@@ -9,6 +9,11 @@ Open `index.html` in a browser (double click). The main menu appears: choose
 Singleplayer: the opening story plays (Esc skips it), then the game starts with Theron: a black loading
 screen, the map fades in, and a beam of light brings him down (`js/08e-intro.js`, times in `INTRO`).
 In multiplayer each player chooses Theron or Edrik in the lobby.
+After the loading, "Press any key": the menu music ("Hide", `assets/sounds/hide.mp3`) starts and the camp fades in, then
+the words of the menu. **Training** (main menu): choose Theron or Edrik, then the training ground under the blood moon
+(`assets/map/training.png`). Esc > **Training**: endless energy and no cooldowns, endless health, the enemy level (Easy /
+Medium / Hard), how many (1-8), which kind (mixed, axe knights, shield knights, archers), waves (a new wave when all fall);
+"Apply" brings new enemies now. The settings are kept for next time.
 After he arrives, the tutorial shows the moves one at a time (A D, W, J, K, L, U, I, O): each waits until you
 do it, the enemies wait, Enter skips it. The HUD shows the slots K L U I O. The main menu is the camp in the
 ruins: the knight sits still by the fire (the fire moves, sparks and embers rise, his sword glows).
@@ -77,6 +82,7 @@ js/08h-finale.js      the last cinematic: THE REAPER'S CURSE (alone)
 js/08i-pause.js       the pause menu: Resume, Restart, Settings (music), Exit
 js/08j-tutorial.js    the tutorial after Theron arrives (Singleplayer): one move at a time, Enter skips it
 js/08k-menu-scene.js  the main menu scene: the camp in the ruins, the knight by the moving fire
+js/08l-training.js    Training: choose a hero, the training ground, Esc > Training (endless energy / health, enemies)
 js/09-main.js         keyboard events and the main loop
 server/               the multiplayer server for your VPS (see server/README.md)
 assets/map/sky.png              the far background: sky, moon, cathedral (fixed on the screen)
