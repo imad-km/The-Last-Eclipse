@@ -54,30 +54,45 @@ function showMenu() {
   Sfx.setMusic(SETTINGS.music); Sfx.menuMusic(true);     // the menu has its own music (MENU_MUSIC in js/02-audio.js)
 }
 function hideMenu() { menuEl.hidden = true; }
-// ---- after the loading: the studio intro, then the menu fades in by itself (no key to press) ----
-//    The InfoBrains logo (assets/intro/infobrains.png) and its name in the middle; 1 s after the name is written they
-//    glide to the left, a short line grows in the middle and "DeadBorn Team" comes out of the line to the right.
-//    Then everything fades and the menu comes in. Any key or click skips it. Times in seconds from the start.
-//    Sounds (assets/intro/, made from your files): logo.mp3 = the supernatural explosion, whoosh.mp3 = the fantasy
-//    whoosh, hit.mp3 = the spell impact. A browser may keep a page silent until the first key or click: then the
-//    intro plays without sound (the music of the menu starts at your first key or click).
+// ---- after the loading: the studio intro, then the menu (no key to press, it cannot be skipped) ----
+//    Everything follows your dark cinematic sound (assets/intro/boom.mp3, it starts with the intro):
+//      the InfoBrains logo appears with the logo reveal sound, its name is written letter by letter (8-bit blips),
+//      1 s later they glide to the left (whoosh), a short line grows in the middle, and "DeadBorn Team" comes out of
+//      the line to the right just before the big hit of the dark sound. When the sound has ended: 2 s of black,
+//      then the menu fades in.
+//    Times in seconds from the start of the dark sound. The sounds: assets/intro/ (your files are in source/).
+//    A browser may refuse to play sound before the first click or key on the page: then the screen stays black with
+//    a small "click to start" and the intro starts (with its sounds) at your click or key.
 const STUDIO = {
   name: 'InfoBrains',
-  logoAt: 0.35,         // the logo appears
-  typeAt: 0.95,         // its name is written, one letter every typeStep
+  logoAt: 0.3,          // the logo appears
+  typeAt: 0.6,          // its name is written, one letter every typeStep (done at 1.3)
   typeStep: 0.07,
-  wait: 1.0,            // after the name is written: then logo and name go to the left
-  lineAfter: 0.4,       // the line grows this long after they start to move
-  teamAfter: 0.75,      // "DeadBorn Team" comes out of the line
-  hold: 2.8,            // how long everything stays after the team has arrived
-  fade: 0.9,            // the fade out, then the menu
-  sounds: { logo: ['assets/intro/logo.mp3', 0.55], whoosh: ['assets/intro/whoosh.mp3', 0.75], hit: ['assets/intro/hit.mp3', 0.55] },
+  splitAt: 2.3,         // 1 s after the name: logo and name glide to the left
+  lineAt: 2.7,          // the line grows in the middle
+  teamAt: 3.4,          // "DeadBorn Team" comes out of the line (it is there when the dark sound hits, at 3.85)
+  fadeAt: 6.3,          // everything fades with the end of the dark sound...
+  fade: 0.7,
+  black: 2.0,           // ...then 2 s of black, then the menu
+  sounds: {             // [file, volume, when]
+    boom:   ['assets/intro/boom.mp3', 0.95, 0],       // the dark cinematic sound under the whole intro (and its hit)
+    logo:   ['assets/intro/logo.mp3', 0.7, 0.2],      // the logo reveal
+    whoosh: ['assets/intro/whoosh.mp3', 0.6],         // played at splitAt - 0.3 and teamAt - 0.3 (its peak is 0.3 s in)
+    blip:   ['assets/intro/blip.mp3', 0.22],          // one per letter of the name
+  },
 };
 const splashEl = document.getElementById('splash');
-const studio = { timers: [], snd: {}, parts: [], raf: 0, cv: null, g: null, done: false };
+const studio = { timers: [], snd: {}, parts: [], raf: 0, cv: null, g: null, done: false, started: false };
+for (const k in STUDIO.sounds) {                   // loaded during the loading screen
+  try { const a = new Audio(); a.preload = 'auto'; a.src = STUDIO.sounds[k][0]; studio.snd[k] = a; } catch (e) {}
+}
 function studioSound(k, vol) {
-  const s = STUDIO.sounds[k]; if (!s) return;
-  try { const a = new Audio(s[0]); a.volume = clamp((vol || 1) * s[1], 0, 1); const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+  const s = STUDIO.sounds[k], src = studio.snd[k]; if (!s || !src) return null;
+  try {
+    const a = k === 'boom' ? src : src.cloneNode();
+    a.volume = clamp((vol || 1) * s[1], 0, 1); a.currentTime = 0;
+    return a.play();
+  } catch (e) { return null; }
 }
 function studioAt(sec, fn) { studio.timers.push(setTimeout(fn, sec * 1000)); }
 function studioRect(sel) { const el = splashEl.querySelector(sel); return el ? el.getBoundingClientRect() : null; }
@@ -97,7 +112,7 @@ function studioFrame(ts) {
   const cv = studio.cv, g = studio.g, W = Math.ceil(innerWidth / STUDIO_PX), H = Math.ceil(innerHeight / STUDIO_PX);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const dt = Math.min(0.05, (ts - (studio.last || ts)) / 1000); studio.last = ts;
-  if (!studio.done && Math.random() < dt * 14) studio.parts.push({ x: rand(0, innerWidth), y: innerHeight + 4, vx: rand(-8, 8), vy: -rand(14, 40), life: rand(3, 6), t: 0, col: Math.random() < 0.5 ? '#3a2a5e' : '#5a1520', s: 1, drag: 0 });   // slow dust rising
+  if (studio.started && !studio.done && Math.random() < dt * 10) studio.parts.push({ x: rand(0, innerWidth), y: innerHeight + 4, vx: rand(-8, 8), vy: -rand(14, 40), life: rand(3, 6), t: 0, col: Math.random() < 0.6 ? '#2b2b2b' : '#4a1018', s: 1, drag: 0 });   // slow ash rising
   g.clearRect(0, 0, W, H);
   for (let i = studio.parts.length - 1; i >= 0; i--) {
     const p = studio.parts[i];
@@ -113,56 +128,72 @@ function showSplash() {
   G.mode = 'splash';
   if (!splashEl) { showMenu(); return; }
   splashEl.hidden = false; splashEl.className = '';
-  studio.done = false; studio.parts.length = 0;
+  studio.done = false; studio.started = false; studio.parts.length = 0;
   studio.cv = document.getElementById('studio-fx'); studio.g = studio.cv.getContext('2d');
   if (!studio.raf) studio.raf = requestAnimationFrame(studioFrame);
   const nameEl = splashEl.querySelector('.studio-name');
   nameEl.textContent = '';
   for (const ch of STUDIO.name) { const sp = document.createElement('span'); sp.textContent = ch; nameEl.appendChild(sp); }
-  const S = STUDIO, written = S.typeAt + S.name.length * S.typeStep, split = written + S.wait, team = split + S.teamAfter;
-  studioAt(S.logoAt, () => {                       // the logo: a white flash of pixels, a deep boom
-    splashEl.classList.add('s-logo'); studioSound('logo');
-    const r = studioRect('.studio-logo'); if (r) studioBurst(r.left + r.width / 2, r.top + r.height / 2, 120, ['#ffffff', '#d7c6ff', '#8f5bff'], 520, { w: r.width * 0.25, h: r.height * 0.25 });
+  const pr = studioSound('boom');                 // the dark sound starts: the intro follows it
+  if (pr && pr.then) pr.then(studioRun, () => studioWaitClick());
+  else studioRun();
+}
+function studioWaitClick() {                      // the browser wants a click or a key before any sound
+  splashEl.classList.add('s-wait');
+  const go = e => {
+    if (e && e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab')) return;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    window.removeEventListener('keydown', go, true); window.removeEventListener('pointerdown', go, true);
+    splashEl.classList.remove('s-wait');
+    Sfx.init();
+    const p = studioSound('boom'); if (p && p.catch) p.catch(() => {});
+    studioRun();
+  };
+  window.addEventListener('keydown', go, true); window.addEventListener('pointerdown', go, true);
+}
+function studioRun() {                            // the timeline (from the start of the dark sound)
+  if (studio.started) return;
+  studio.started = true;
+  const S = STUDIO, nameEl = splashEl.querySelector('.studio-name');
+  studioAt(S.sounds.logo[2], () => studioSound('logo'));
+  studioAt(S.logoAt, () => {                       // the logo: a white flash of pixels
+    splashEl.classList.add('s-logo');
+    const r = studioRect('.studio-logo'); if (r) studioBurst(r.left + r.width / 2, r.top + r.height / 2, 120, ['#ffffff', '#d8d8d8', '#8a8a8a'], 520, { w: r.width * 0.25, h: r.height * 0.25 });
   });
   [...nameEl.children].forEach((sp, i) => studioAt(S.typeAt + i * S.typeStep, () => {
-    sp.classList.add('on');
-    const r = sp.getBoundingClientRect(); studioBurst(r.left + r.width / 2, r.bottom - 4, 4, ['#ffffff', '#b79cf2'], 90, { up: -30, life: 0.6 });
+    sp.classList.add('on'); studioSound('blip');
+    const r = sp.getBoundingClientRect(); studioBurst(r.left + r.width / 2, r.bottom - 4, 4, ['#ffffff', '#9a9a9a'], 90, { up: -30, life: 0.6 });
   }));
-  studioAt(split - 0.35, () => studioSound('whoosh'));
-  studioAt(split, () => {                          // logo and name glide to the left, leaving a trail
+  studioAt(S.splitAt - 0.3, () => studioSound('whoosh'));
+  studioAt(S.splitAt, () => {                      // logo and name glide to the left, leaving a trail
     splashEl.classList.add('s-split');
-    const r = studioRect('.studio-left'); if (r) studioBurst(r.left + r.width / 2, r.top + r.height / 2, 40, ['#ffffff', '#b79cf2', '#5a2bb0'], 260, { dir: 0, spread: 0.5, w: r.width * 0.3, h: r.height * 0.35 });
+    const r = studioRect('.studio-left'); if (r) studioBurst(r.left + r.width / 2, r.top + r.height / 2, 40, ['#ffffff', '#9a9a9a', '#555555'], 260, { dir: 0, spread: 0.5, w: r.width * 0.3, h: r.height * 0.35 });
   });
-  studioAt(split + S.lineAfter, () => {            // the line grows in the middle: sparks run up and down
-    splashEl.classList.add('s-line'); studioSound('hit');
+  studioAt(S.lineAt, () => {                       // the line grows in the middle: sparks run up and down
+    splashEl.classList.add('s-line');
     const r = studioRect('.studio-line'); if (!r) return;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    studioBurst(cx, cy, 50, ['#ffffff', '#d7c6ff', '#8f5bff'], 420, { h: r.height * 0.4, w: 2 });
-    studioBurst(cx, r.top, 16, ['#ffffff', '#d7c6ff'], 260, { dir: -Math.PI / 2, spread: 0.6 });
-    studioBurst(cx, r.bottom, 16, ['#ffffff', '#d7c6ff'], 260, { dir: Math.PI / 2, spread: 0.6 });
+    studioBurst(cx, cy, 50, ['#ffffff', '#d8d8d8', '#ff3a4c'], 420, { h: r.height * 0.4, w: 2 });
+    studioBurst(cx, r.top, 16, ['#ffffff', '#d8d8d8'], 260, { dir: -Math.PI / 2, spread: 0.6 });
+    studioBurst(cx, r.bottom, 16, ['#ffffff', '#d8d8d8'], 260, { dir: Math.PI / 2, spread: 0.6 });
   });
-  studioAt(team - 0.3, () => studioSound('whoosh', 0.7));
-  studioAt(team, () => {                           // DeadBorn Team comes out of the line: red embers behind it
+  studioAt(S.teamAt - 0.3, () => studioSound('whoosh', 0.8));
+  studioAt(S.teamAt, () => {                       // DeadBorn Team comes out of the line: red embers behind it
     splashEl.classList.add('s-team');
     const r = studioRect('.studio-line'); if (!r) return;
     studioBurst(r.left + 4, r.top + r.height / 2, 60, ['#ff3a4c', '#ff9a94', '#9e1c2b', '#ffffff'], 520, { dir: 0, spread: 0.35, h: r.height * 0.3 });
   });
-  studioAt(team + S.hold, () => studioEnd(false));
-  const skip = e => {
-    if (G.mode !== 'splash') return;
-    if (e && e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab')) return;
-    if (e) { e.preventDefault(); e.stopPropagation(); }   // (that key or click does nothing else in the menu)
-    studioEnd(true);
-  };
-  studio.skip = skip;
-  window.addEventListener('keydown', skip, true); window.addEventListener('pointerdown', skip, true);
+  studioAt(3.85, () => {                           // the hit of the dark sound: a flash of red embers from the line
+    const r = studioRect('.studio-line'); if (!r) return;
+    studioBurst(r.left + r.width / 2, r.top + r.height / 2, 70, ['#ff3a4c', '#9e1c2b', '#ffffff'], 600, { h: r.height * 0.45, w: 3 });
+  });
+  studioAt(S.fadeAt, () => { splashEl.classList.add('s-fade'); studio.done = true; });   // only black is left
+  studioAt(S.fadeAt + S.fade + S.black, studioEnd);
 }
-function studioEnd(fast) {                         // the intro is over (or skipped): fade, then the menu
+function studioEnd() {                            // the intro is over: the menu
   if (G.mode !== 'splash') return;
   for (const t of studio.timers) clearTimeout(t); studio.timers.length = 0;
-  window.removeEventListener('keydown', studio.skip, true); window.removeEventListener('pointerdown', studio.skip, true);
   studio.done = true;
-  splashEl.style.transition = 'opacity ' + (fast ? 0.45 : STUDIO.fade) + 's ease';
   splashGo();
 }
 function splashGo() {

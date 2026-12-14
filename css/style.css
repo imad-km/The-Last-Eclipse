@@ -69,8 +69,7 @@ html, body {
   inset: 0;
   z-index: 5;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 50%, #0d0914 0%, #040307 60%, #000 100%);
-  cursor: pointer;
+  background: #000;                           /* pure black */
   transition: opacity .9s ease;
   font-variant-ligatures: none;
 }
@@ -104,7 +103,7 @@ html, body {
   position: absolute; left: 50%; top: 50%;
   width: 3px; height: calc(var(--logo) * .95);
   background: linear-gradient(#fff0, #fff 18%, #fff 82%, #fff0);
-  box-shadow: 0 0 12px rgba(214, 196, 255, .9), 0 0 34px rgba(143, 91, 255, .7);
+  box-shadow: 0 0 10px rgba(255, 255, 255, .85), 0 0 30px rgba(255, 255, 255, .3);
   transform: translate(-50%, -50%) scaleY(0);
   transition: transform .5s cubic-bezier(.2, 1, .3, 1);
 }
@@ -124,14 +123,18 @@ html, body {
 .studio-caption {
   position: absolute; left: 0; right: 0; top: calc(50% - var(--logo) * .95);
   margin: 0; height: 1.2em; text-align: center;
-  font: 600 15px/1 var(--body); letter-spacing: .5em; text-transform: uppercase; color: #9f8cc9;
+  font: 600 15px/1 var(--body); letter-spacing: .5em; text-transform: uppercase; color: #8c8378;
 }
 .studio-caption span { position: absolute; left: 0; right: 0; opacity: 0; transition: opacity .6s ease; }
-.studio-skip { position: absolute; bottom: 22px; left: 0; right: 0; margin: 0; text-align: center; font: 400 12px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: #3d3650; opacity: 0; transition: opacity 1s ease 1.5s; }
+.studio-wait { position: absolute; top: 50%; left: 0; right: 0; margin: 0; text-align: center; font: 400 13px/1 var(--body); letter-spacing: .4em; text-transform: uppercase; color: #6b6560; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+#splash.s-wait { cursor: pointer; }
+#splash.s-wait .studio-wait { opacity: 1; animation: splashPulse 1.8s ease-in-out infinite; }
+@keyframes splashPulse { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
+.studio, #studio-fx { transition: opacity .7s ease; }
+#splash.s-fade .studio, #splash.s-fade #studio-fx { opacity: 0; }   /* the end of the dark sound: only black */
 /* the steps (classes added one after another by js/08b-menu.js) */
 #splash.s-logo .studio-logo { opacity: 1; transform: none; filter: none; }
 #splash.s-logo .cap-a { opacity: 1; }
-#splash.s-logo .studio-skip { opacity: 1; }
 #splash.s-split .studio-left { transform: translate(calc(-50% - var(--shift)), -50%); }
 #splash.s-split .cap-a { opacity: 0; }
 #splash.s-line .studio-line { transform: translate(-50%, -50%) scaleY(1); }
