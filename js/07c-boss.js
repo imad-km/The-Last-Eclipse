@@ -153,7 +153,7 @@ function bossFxLand(e) {                         // he lands: the floor shakes, 
 }
 function bossFxLaugh(e) {                        // he laughs: the blood whirls, rains on the hall, the screen turns red
   const x = bossCx(e);
-  addShake(5); e.scare = 0.5;
+  e.scare = 0.5;                                  // (no shaking: he just laughs)
   vfx('bossLaughRing', x, e.y + 60, { scale: 3.2 }); vfx('bossRoar', x, e.y + 80, { scale: 3.4, alpha: 0.7 }); vfx('bossMist', x - 120, MAP.ground + 6, { scale: 2.5, alpha: 0.8 });
   bloodBurst(x, e.y + 80, 30, 520, 260);
   BLOOD.rain = (e.laughLen || 2.2) * BOSS.blood.rainLife; BLOOD.red = Math.max(BLOOD.red, 0.6);
@@ -214,7 +214,7 @@ function bossUpdateDirector(dt) {               // called every step (js/09-main
       addWave(fx, MAP.ground - 2, 20, 640, 0.55, [PAL.black, '#5e0612', '#d0122c'], { thick: 3, spike: 6, squash: 0.16 });
       pixelBurst(fx, fy, 40, 600, BLOOD_COL, 600);
       bloodBurst(fx, fy, 70, 760, 380); Sfx.bloodSplash(0);
-      G.flash = 0.3; BLOOD.red = 1; addShake(22);
+      G.flash = 0.3; BLOOD.red = 1;
       bossStart(e, 'laugh'); bossLaughSound(e, 0, 0);   // the first, longer laugh for his entrance
     }
   }
@@ -297,7 +297,7 @@ function bossLaughSound(e, i, pan) {              // plays laugh i, and makes th
   e.laughLen = L.len; e.laughNo = i;
   BOSS_SPRITES.laugh.fps = BOSS_SPRITES.laugh.frames / Math.max(0.6, L.len - 0.15);
 }
-function bossLaughNow(e) {                       // the laugh: sound, a cold flicker, the ground trembles
+function bossLaughNow(e) {                       // the laugh: sound, a cold flicker
   bossLaughSound(e, (e.laughNo || 0) + 1, panOf(bossCx(e)));    // the two laughs take turns
   e.laughCd = rand(BOSS.laughEvery[0], BOSS.laughEvery[1]);
   bossFxLaugh(e);
@@ -427,7 +427,7 @@ function bossHurt(e, dmg, kx, heavy, magic) {    // from hitEnemy: he feels it, 
 //    He is never a still picture: the frames melt into each other, the lower part of
 //    his robe ripples like cloth in the wind (and trails behind him in a dash), he
 //    breathes, crouches before he jumps or dashes, stretches when he rises, squashes
-//    when he lands, leans into his dash, and his shoulders shake when he laughs.
+//    when he lands, leans into his dash.
 const BOSS_STRIPS = 26;                          // the picture is drawn in thin slices, so the robe can ripple
 function bossFrameInfo(name, t) {                // the frame now, the next one, and how far between them (0 to 1)
   const s = BOSS_SPRITES[name], n = s.frames, p = t * s.fps, i = Math.floor(p), u = p - i;
@@ -452,7 +452,7 @@ function bossPose(e) {                           // squash, stretch, lean, shive
     case 'jumpStart': { const k = smooth(clamp(t / 0.32, 0, 1)); o.sx = 1 + 0.1 * k; o.sy = 1 - 0.14 * k; o.wave = 4; break; }
     case 'jumpAir': { const k = clamp(Math.abs(e.vy) / 1000, 0, 1); o.sx = 1 - 0.06 * k; o.sy = 1 + 0.1 * k; o.rot = clamp(e.vx / 3000, -0.12, 0.12) * e.face; o.wave = 7; o.trail = e.vy < 0 ? 0 : -10; break; }
     case 'jumpLand': { const d = Math.exp(-t * 7) * Math.cos(t * 18); o.sx = 1 + 0.1 * d; o.sy = 1 - 0.15 * d; o.wave = 6; break; }
-    case 'laugh': { const k = e.anim === 'laugh' ? 1 : 0; o.jx = Math.sin(T * 34) * 1.6 * k; o.rot = Math.sin(T * 11) * 0.035 * k; o.sy += Math.abs(Math.sin(T * 17)) * 0.015 * k; o.wave = 4; break; }
+    case 'laugh': o.wave = 4; break;               // he laughs still: no trembling, no tilting
   }
   return o;
 }

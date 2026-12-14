@@ -11,7 +11,7 @@ screen, the map fades in, and a beam of light brings him down (`js/08e-intro.js`
 In multiplayer each player chooses Theron or Edrik in the lobby.
 After he arrives, the tutorial shows the moves one at a time (A D, W, J, K, L, U, I, O): each waits until you
 do it, the enemies wait, Enter skips it. The HUD shows the slots K L U I O. The main menu is the camp in the
-ruins: the knight sits by the fire (it moves, sparks and embers rise, his sword glows).
+ruins: the knight sits still by the fire (the fire moves, sparks and embers rise, his sword glows).
 Settings has the music switch and the difficulty (Easy, Medium, Hard). The first time, the game asks your
 name and gives you a player ID (Change in the menu). Multiplayer opens Host and Join (see "Multiplayer").
 

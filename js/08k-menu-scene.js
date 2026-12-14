@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------
 // 8k. THE MAIN MENU SCENE: the camp in the ruins (assets/menu/camp.jpg), the knight sitting by the fire
-//    (assets/menu/knight-sit.png, 6 frames: he breathes), the fire that moves, its sparks, smoke and light,
+//    (assets/menu/knight-sit.png: one still picture, its first frame), the fire that moves, its sparks, smoke and light,
 //    the violet glow of his sword, the fog in the valley, a far lightning now and then.
 //    Drawn on #menu-scene (index.html), behind the words of the menu, only while the menu is open.
 //    The pictures come from assets/menu/source/ (cut by tools/menu_cut.py).
@@ -10,7 +10,7 @@
 const MENU_SCENE = {
   w: 1344, h: 756,
   fire: { x: 987, y: 646 },                       // the foot of the fire
-  knight: { x: 1110, feet: 648, scale: 0.55, fps: 5, frames: 6, w: 244, h: 399, feetY: 395 },
+  knight: { x: 1110, feet: 648, scale: 0.55, frame: 0, w: 244, h: 399, feetY: 395 },   // frame: which picture of the sheet (he does not move)
   sword: { x: 1208, y: 585 },                     // the middle of the blade
 };
 const menuScene = {
@@ -60,16 +60,16 @@ function menuSceneFrame(dt) {                      // every frame while the main
   g.globalCompositeOperation = 'lighter';
   menuGlow(F.x, F.y - 30, 300, '255,120,40', 0.16 * fl);
   menuGlow(F.x, F.y - 30, 130, '255,170,80', 0.22 * fl);
-  menuGlow(S.knight.x - 30, S.knight.feet - 80, 120, '255,140,60', 0.07 * fl);
+  menuGlow(S.knight.x - 30, S.knight.feet - 80, 120, '255,140,60', 0.065 * (0.92 + 0.08 * Math.sin(t * 1.7)));
   g.globalCompositeOperation = 'source-over';
-  // the knight: he breathes
+  // the knight: still, by the fire
   const K = S.knight;
   if (M.knight.complete && M.knight.naturalWidth) {
-    const seq = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], f = seq[Math.floor(t * K.fps) % seq.length];
+    const f = K.frame;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(M.knight, f * K.w, 0, K.w, K.h, K.x - K.w * K.scale / 2, K.feet - K.feetY * K.scale, K.w * K.scale, K.h * K.scale);
     g.globalCompositeOperation = 'lighter';           // the fire lights his left side
-    g.globalAlpha = 0.16 * fl;
+    g.globalAlpha = 0.14 * (0.92 + 0.08 * Math.sin(t * 1.7));   // (a slow, soft light on him: he stays calm)
     g.filter = 'sepia(1) saturate(4) hue-rotate(-18deg) brightness(0.9)';
     g.drawImage(M.knight, f * K.w, 0, K.w * 0.5, K.h, K.x - K.w * K.scale / 2, K.feet - K.feetY * K.scale, K.w * 0.5 * K.scale, K.h * K.scale);
     g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';

@@ -485,7 +485,8 @@ function updateShots(dt) {
       if (gone || e.dead || s.hits.has(e) || !overlap(s.x - 20, s.y - 28, 40, 56, e.x, e.y, e.w, e.h)) continue;
       s.hits.add(e);
       hitEnemy(e, CFG.dmg1, s.face * 240, -120, 0.4, false, true);
-      Sfx.projHit(panOf(s.x)); addShake(4); G.hitstop = Math.max(G.hitstop, 0.04);
+      if (s.hits.size === 1) Sfx.projHit(panOf(s.x));   // its sound once per orb, even when it goes through several
+      addShake(4); G.hitstop = Math.max(G.hitstop, 0.04);
       struck = true; fxOrbHit(s.x + s.face * 8, s.y, s.face);
       if (--s.pierce <= 0) gone = true;
     }

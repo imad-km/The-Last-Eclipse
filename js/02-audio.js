@@ -53,6 +53,8 @@ const Sfx = (() => {
     hurt:        { src: 'damage.mp3',        volume: 0.6,  start: 0.02 },   // Alexander takes damage
     enemyDie:    { src: 'enemy_dead.mp3',    volume: 0.34, start: 0.03 },   // an enemy dies
     emote:       { src: 'sound_X.mp3',       volume: 1,    start: 0.1 },    // X: his voice, together with the words over his head
+    projHit:     { src: 'orb_hit.mp3',       volume: 0.5,  start: 0 },      // U: the orb hits an enemy        Pixabay: "Elemental Magic Spell Impact Outgoing" (cut to 1.5 s)
+    ultEnd:      { src: 'ult_end.mp3',       volume: 0.8,  start: 0 },      // O: the last great blow          Pixabay: "Supernatural Explosion" (cut to 2.5 s)
     // ultStart: { src: 'ult.mp3',           volume: 0.5,  start: 0 },      // O: put a file named ult.mp3 in assets/sounds and remove the // at the start of this line
   };
   // while a file above is in use, these code-made sounds stay silent (they would play twice otherwise)
