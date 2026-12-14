@@ -16,12 +16,19 @@
     <p id="loading-note"></p>
   </div>
 </div>
-<!-- after the loading: "press any key", then the music starts and the menu fades in (js/08b-menu.js) -->
-<div id="splash" hidden>
-  <div class="splash-inner">
-    <h1 class="splash-title">The Last Eclipse</h1>
-    <p class="splash-press">Press any key</p>
+<!-- after the loading: who made the game (InfoBrains x DeadBorn Team), then the menu fades in (js/08b-menu.js) -->
+<div id="splash" hidden aria-label="InfoBrains and DeadBorn Team present">
+  <canvas id="studio-fx" aria-hidden="true"></canvas>
+  <div class="studio">
+    <p class="studio-caption"><span class="cap-a">Presented by</span><span class="cap-b">A collaboration</span></p>
+    <div class="studio-left">
+      <img class="studio-logo" src="assets/intro/infobrains.png" alt="InfoBrains logo">
+      <p class="studio-name" aria-label="InfoBrains"></p>
+    </div>
+    <div class="studio-line"></div>
+    <div class="studio-right"><p class="studio-team"><span class="team-a">DeadBorn</span><span class="team-b">Team</span></p></div>
   </div>
+  <p class="studio-skip">any key to skip</p>
 </div>
 <!-- the main menu (js/08b-menu.js). Its background is the camp scene (js/08k-menu-scene.js, assets/menu/) -->
 <div id="menu" hidden>

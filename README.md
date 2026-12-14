@@ -12,8 +12,13 @@ Open `index.html` in a browser (double click). The main menu appears: choose
 Singleplayer: the opening story plays (Esc skips it), then the game starts with Theron: a black loading
 screen, the map fades in, and a beam of light brings him down (`js/08e-intro.js`, times in `INTRO`).
 In multiplayer each player chooses Theron or Edrik in the lobby.
-After the loading, "Press any key": the menu music ("Hide", `assets/sounds/hide.mp3`) starts and the camp fades in, then
-the words of the menu. The hero screen (Training) opens over the same camp, and the heroes on it only breathe
+After the loading the studio intro plays by itself (no key to press): the InfoBrains logo and its name in the middle,
+1 s after the name is written they glide to the left, a short line grows in the middle and "DeadBorn Team" comes out
+of the line to the right ("Presented by", then "A collaboration"), with pixel sparks and sounds (`assets/intro/`:
+the logo, `logo.mp3`, `whoosh.mp3`, `hit.mp3`; the original logo is in `assets/intro/source/`). Any key or click skips
+it. Times and sounds: `STUDIO` in `js/08b-menu.js`. Then the camp fades in with the menu music ("Hide",
+`assets/sounds/hide.mp3`), then the words of the menu. (A browser may keep a page silent until the first key or click:
+then the intro has no sound and the music starts at your first key or click.) The hero screen (Training) opens over the same camp, and the heroes on it only breathe
 (their idle animation; `SELECT_IDLE_ONLY` in `js/08c-select.js`). **Training** (main menu): choose Theron or Edrik, then the training ground under the blood moon
 (`assets/map/training.png`). Esc > **Training**: endless energy and no cooldowns, endless health, the enemy level (Easy /
 Medium / Hard), how many (1-8), which kind (mixed, axe knights, shield knights, archers), waves (a new wave when all fall);
