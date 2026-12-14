@@ -110,6 +110,7 @@ function netOnMessage(m) {
     case 'lobby': NET.lobby = m; NET.code = m.code; NET.leader = m.leader; if (NET.onMsg) NET.onMsg(m); lobbyShow(); break;
     case 'err': if (NET.onMsg) NET.onMsg(m); else lobbySay(m.msg, true); break;
     case 'start': netStartGame(m); break;
+    case 'chat': chatAdd(m); break;
     case 'closed': netRoomClosed(m.why || 'The room was closed.'); break;
     case 'gone': netPeerGone(m.id, m.name); break;
     case 'pong': if (m.n === NET.pingN) { NET.ping = Math.round(performance.now() - NET.pingAt); lobbyPing(); } break;
@@ -152,7 +153,7 @@ async function netHost() {                        // Host: a new room
   try { await netConnect(); } catch (e) { waitShow('Connection failed', 1, e.message); setTimeout(() => { if (G.mode === 'net' && !netWait.hidden) netBackToMenu(); }, 2600); return; }
   waitShow('Creating your room...', 0.8, '');
   NET.onMsg = m => { if (m.t === 'lobby') { NET.onMsg = null; waitShow('Room ready', 1, ''); } };
-  netSendRaw({ t: 'host', hero: NET.hero || SETTINGS.hero || 'alexander', diff: SETTINGS.difficulty });
+  netSendRaw({ t: 'host', hero: NET.hero || SETTINGS.hero || 'alexander', diff: SETTINGS.difficulty, mode: netModePref() });
 }
 function netJoinPage() {
   if (!profileOk()) { showProfile(); return; }
@@ -206,6 +207,7 @@ function lobbyShow() {                            // draws the table of the lobb
     NET.hero = me ? me.hero : NET.hero;
     lobbyHero.textContent = HEROES[NET.hero] ? HEROES[NET.hero].name : NET.hero;
     const amLeader = L.leader === NET.id;
+    lobbyModeShow(L, amLeader);
     lobbyDiffShow(L, amLeader);
     const others = L.players.filter(p => !p.leader), notReady = others.filter(p => !p.ready);
     if (amLeader) {
@@ -220,6 +222,7 @@ function lobbyShow() {                            // draws the table of the lobb
     }
     lobbyPing();
     if (!lobbyEl().contains(document.activeElement)) { try { lobbyMain.focus(); } catch (e) {} }
+    if (!NET.chatHello) { NET.chatHello = true; chatAdd({ sys: true, text: 'Press T to chat with the room.' }); }
   }, NET.lobbyShown ? 0 : 350);                   // the first time: let "Room ready" / "Joined!" show for a moment
   NET.lobbyShown = true;
 }
@@ -239,6 +242,70 @@ function lobbyDiffStep(dir) {
   SETTINGS.difficulty = n; saveSettings();       // also the difficulty of your games alone
   netSendRaw({ t: 'diff', diff: n });
 }
+// ---- the mode: the leader chooses, the others see it ----
+const NET_MODES = {
+  story:  { label: 'Story',  note: 'The maps of the story and THE REAPER, together. No cutscenes.' },
+  points: { label: 'Points', note: 'The arena: level 1 to forever. Every blow and every kill gives points, everybody sees them. Each level is harder, with more enemies.' },
+};
+const MODE_ORDER = Object.keys(NET_MODES);
+function netModePref() { try { const m = localStorage.getItem('alexander.netmode'); return NET_MODES[m] ? m : 'story'; } catch (e) { return 'story'; } }
+function lobbyModeShow(L, amLeader) {
+  const m = NET_MODES[L.mode] ? L.mode : 'story', name = document.getElementById('lobby-mode-name');
+  name.textContent = NET_MODES[m].label; name.className = 'mode-' + m;
+  for (const id of ['mode-prev', 'mode-next']) document.getElementById(id).hidden = !amLeader;
+  document.getElementById('lobby-mode-note').textContent = NET_MODES[m].note + (amLeader ? '' : '  (the leader chooses)');
+  const pts = m === 'points';                     // Points: the arena makes its own difficulty (it starts Easy and grows)
+  document.getElementById('lobby-diff-row').hidden = pts;
+  document.getElementById('lobby-diff-note').hidden = pts;
+}
+function lobbyModeStep(dir) {
+  const L = NET.lobby; if (!L || L.leader !== NET.id) return;
+  const i = Math.max(0, MODE_ORDER.indexOf(L.mode || 'story')), n = MODE_ORDER[(i + dir + MODE_ORDER.length) % MODE_ORDER.length];
+  if (n === L.mode) return;
+  try { localStorage.setItem('alexander.netmode', n); } catch (e) {}
+  netSendRaw({ t: 'mode', mode: n });
+}
+
+// ---- the chat of the lobby: T writes, Enter sends, Esc closes ----
+const chatLog = document.getElementById('chat-log'), chatInput = document.getElementById('chat-input');
+const CHAT_KEEP = 60;                              // messages kept in the box
+function chatAdd(m) {
+  if (!chatLog) return;
+  const li = document.createElement('li');
+  if (m.sys) { li.className = 'sys'; li.textContent = m.text; }
+  else {
+    if (m.id === NET.id) li.className = 'me';
+    const d = new Date(m.at || Date.now()), tm = document.createElement('span'); tm.className = 'tm';
+    tm.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const b = document.createElement('b'); b.textContent = (m.name || 'Player') + ':';
+    li.append(tm, b, document.createTextNode(m.text || ''));
+    if (m.id !== NET.id && Sfx.chat) Sfx.chat();
+  }
+  chatLog.appendChild(li);
+  while (chatLog.children.length > CHAT_KEEP) chatLog.removeChild(chatLog.firstChild);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+function chatClear() { if (chatLog) chatLog.textContent = ''; NET.chatHello = false; }
+function chatOpen() { try { chatInput.focus(); } catch (e) {} }
+function chatSend() {
+  const t = chatInput.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+  chatInput.value = '';
+  if (t && NET.lobby) netSendRaw({ t: 'chat', text: t });
+}
+if (chatInput) {
+  chatInput.addEventListener('focus', () => chatInput.parentElement.classList.add('typing'));
+  chatInput.addEventListener('blur', () => chatInput.parentElement.classList.remove('typing'));
+  chatInput.addEventListener('keydown', e => {
+    e.stopPropagation();                          // typing here never moves the lobby (Esc does not leave the room)
+    if (e.key === 'Enter') { e.preventDefault(); chatSend(); }
+    else if (e.key === 'Escape') { e.preventDefault(); chatInput.value = ''; chatInput.blur(); try { lobbyMain.focus(); } catch (err) {} }
+  });
+}
+window.addEventListener('keydown', e => {          // T in the lobby: write
+  if (G.mode !== 'net' || netLobby.hidden || e.ctrlKey || e.metaKey || e.altKey || e.code !== 'KeyT') return;
+  if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+  e.preventDefault(); chatOpen();
+});
 function lobbyHeroStep(dir) {
   const ids = SELECT_ORDER, i = Math.max(0, ids.indexOf(NET.hero));
   NET.hero = ids[(i + dir + ids.length) % ids.length];
@@ -246,9 +313,9 @@ function lobbyHeroStep(dir) {
   netSendRaw({ t: 'hero', hero: NET.hero });
   Sfx.selectSound && Sfx.selectSound(NET.hero);
 }
-function lobbyLeave() { netSendRaw({ t: 'leave' }); NET.lobby = null; NET.lobbyShown = false; netClose(); netBackToMenu(); }
+function lobbyLeave() { netSendRaw({ t: 'leave' }); NET.lobby = null; NET.lobbyShown = false; chatClear(); netClose(); netBackToMenu(); }
 function netRoomClosed(why) {
-  NET.lobby = null; NET.lobbyShown = false;
+  NET.lobby = null; NET.lobbyShown = false; chatClear();
   if (NET.on) { netLost(why); return; }
   if (G.mode === 'net') { netPage('join'); joinErr.textContent = why; }
 }
@@ -261,6 +328,8 @@ document.getElementById('hero-prev').addEventListener('click', () => lobbyHeroSt
 document.getElementById('hero-next').addEventListener('click', () => lobbyHeroStep(1));
 document.getElementById('diff-prev').addEventListener('click', () => lobbyDiffStep(-1));
 document.getElementById('diff-next').addEventListener('click', () => lobbyDiffStep(1));
+document.getElementById('mode-prev').addEventListener('click', () => lobbyModeStep(-1));
+document.getElementById('mode-next').addEventListener('click', () => lobbyModeStep(1));
 document.getElementById('lobby-copy').addEventListener('click', () => {
   const t = NET.code; try { navigator.clipboard.writeText(t).then(() => lobbySay('Room ID copied: ' + t)); } catch (e) { lobbySay('Room ID: ' + t); }
 });
@@ -284,6 +353,10 @@ profileEl.addEventListener('keydown', e => { if (e.key === 'Escape' && profileOk
 function netStartGame(m) {
   NET.onMsg = null; netHide();
   NET.on = true; NET.host = m.leader === NET.id; NET.leader = m.leader; NET.code = m.code; NET.diff = m.diff || 'medium';
+  NET.mode = NET_MODES[m.mode] ? m.mode : 'story';
+  NET.names = {}; for (const p of m.players) NET.names[p.id] = { name: p.name, hero: p.hero, slot: p.slot };
+  G.points = NET.mode === 'points' ? pointsNew() : null;   // Points: the arena (js/08m-points.js)
+  chatClear();
   NET.peers.clear(); NET.pendingFall = null; NET.sendT = NET.worldT = 0;
   const me = m.players.find(p => p.id === NET.id);
   NET.slot = me ? me.slot : 0; NET.hero = me ? me.hero : NET.hero;
@@ -304,6 +377,7 @@ function netLeaveGame() {                         // Q in the game menu: back to
   Sfx.music(false); showMenu();
 }
 function netEnd() {                               // multiplayer is over: the game is a normal game again
+  G.points = null; NET.mode = 'story';
   NET.on = false; NET.host = false; NET.lobby = null; NET.lobbyShown = false; NET.peers.clear(); NET.pendingFall = null;
   G.netMenu = false; G.netNote = null;
 }
@@ -373,6 +447,7 @@ function netOnRelay(from, d) {
     case 'exitReq': if (NET.host && !G.travel && MAP.exits && MAP.exits.length && foesLeft() === 0) netTravel(MAP.exits[0]); return;
     case 'fall': if (fall.phase === 'none') NET.pendingFall = d.hx; return;
     case 'fallReq': if (NET.host && MAP.name === FALL.map && fall.phase === 'none' && !G.travel) netFallStart(); return;
+    case 'pWave': case 'pWaveReq': case 'pClear': case 'pKill': pointsOnRelay(from, d); return;   // the Points mode (js/08m-points.js)
   }
 }
 function netPeerMove(q, from, to) {               // what a friend starts doing: a small effect where he is
@@ -448,10 +523,11 @@ function netWorld() {
     en.push(r);
   }
   return { k: 'w', m: MAP.name, en, ar: arrows.map(a => [Math.round(a.x), Math.round(a.y), Math.round(a.vx), Math.round(a.vy)]),
-    sl: [...slainSet()], op: (G.opened || {})[MAP.name] ? 1 : 0 };
+    sl: [...slainSet()], op: (G.opened || {})[MAP.name] ? 1 : 0, pt: G.points ? pointsWorld() : undefined };
 }
 function netApplyWorld(d) {
   if (d.m !== MAP.name || G.travel) return;
+  if (d.pt && !pointsApplyWorld(d.pt)) return;     // Points: the scores; a level I do not have yet waits (js/08m-points.js)
   for (const r of d.en) {
     const [key, x, y, face, state, anim, animT, hp, maxHp, dead, stunT] = r;
     let e = netFind(key);

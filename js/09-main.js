@@ -89,6 +89,7 @@ function step(dt) {
   introUpdate(dt);                                                     // the start of a game (js/08e-intro.js)
   tutorialUpdate(dt);                                                  // Singleplayer: the tutorial after the arrival (js/08j-tutorial.js)
   trainingUpdate(dt);                                                  // Training: endless energy / health, the waves (js/08l-training.js)
+  pointsUpdate(dt);                                                    // multiplayer Points: the levels of the arena (js/08m-points.js)
   fallUpdate(dt);                                                      // the ground of the cave breaks (js/07d-fall.js)
   potionsUpdate(scene ? 0 : dt);                                       // the red and blue potions (js/07f-potions.js)
   netTick(dt);                                                         // multiplayer: send and receive (js/08f-net.js)

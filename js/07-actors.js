@@ -46,7 +46,7 @@ function deny() { player.denyFlash = 0.4; Sfx.deny(); }
 function doJump() {
   const p = player;
   if (p.state !== 'normal') setState('normal');
-  p.vy = -CFG.jumpVel; p.onGround = false; p.coyote = 0; p.jumping = true; buf.up = 0;
+  p.vy = -CFG.jumpVel * (MAP.jumpMul || 1); p.onGround = false; p.coyote = 0; p.jumping = true; buf.up = 0;
   Sfx.jump(); if (!fxJump()) dust(pcx(), pfeet(), 3, 8);
 }
 function tryDash(move) {
@@ -273,7 +273,7 @@ function respawnPlayer() {
 }
 function restartGame() {
   G.travel = null; bossReset(); introAbort(); fallReset(); tutorialStop();
-  const first = G.training ? 'training' : FIRST_MAP;   // a new game always starts on the first map (training: on the training ground)
+  const first = G.training ? 'training' : G.points ? 'arena' : FIRST_MAP;   // a new game always starts on the first map (training: on the training ground; Points: the arena)
   if (MAP.name !== first) setMap(first);
   else Sfx.setAmbient(MAP.ambience === undefined ? 0.42 : MAP.ambience);   // its rain again (the menu silences it)
   for (const s of shrines) s.lit = false;
@@ -535,9 +535,10 @@ function resetEnemy(e) {
 }
 function spawnEnemies() {
   enemies.length = 0;
-  (MAP.name === 'training' ? trainingSpawnList() : MAP.enemies || ENEMY_SPAWNS).forEach(([type, x, y], idx) => {
+  (MAP.name === 'training' ? trainingSpawnList() : MAP.name === 'arena' ? pointsSpawnList() : MAP.enemies || ENEMY_SPAWNS).forEach(([type, x, y], idx) => {
     if (MAP.clear && slainSet().has(idx)) return;   // on a map to clear, the dead stay dead (even after you die)
     const d = ENEMY[type], e = { type, d, w: d.w, h: d.h, spawnX: x, spawnY: y, roam: 150, idx };
+    if (MAP.name === 'arena') e.arena = true;     // Points: they always see you and never rise again
     resetEnemy(e); enemies.push(e);
   });
 }
@@ -563,6 +564,7 @@ function hitEnemy(e, dmg, kx, ky, stun, heavy, magic) {
   if (e.dead) return;
   if (NET.on && !NET.host) { netClientHit(e, dmg, kx, ky, stun, heavy, magic); return; }   // multiplayer: the leader deals the damage (js/08f-net.js)
   if (e.boss) { bossHurt(e, dmg, kx, heavy, magic); return; }   // ORIOS (js/07c-boss.js)
+  if (G.points) pointsHit(e, Math.min(dmg, Math.max(0, e.hp)), e.hp - dmg <= 0);   // Points: who hit, how much (js/08m-points.js)
   e.hp -= dmg; e.flash = 0.12; e.showHp = 3;
   const ex = e.x + e.w / 2, ey = e.y + e.h * 0.4;
   floatText(ex + rand(-8, 8), e.y - 6, String(dmg), magic ? '#c9a8ff' : heavy ? '#ffe9c2' : '#f2efe6', heavy ? 22 : 16);
@@ -634,7 +636,7 @@ function updateEnemy(e, dt) {
     e.deadT += dt; e.flash = Math.max(0, e.flash - dt);
     if (!e.poofed && e.deadT > d.deathTime + 0.3) { e.poofed = true; fxSoul(e); }   // the body fades: a puff, and his soul rises
     if (e.deadT < 3) { e.vx = approach(e.vx, 0, 900 * dt); e.vy = Math.min(e.vy + CFG.gravity * dt, CFG.maxFall); moveEntity(e, dt); }   // the body still falls to the ground
-    if (!MAP.clear && !e.add && e.deadT > 14 && Math.abs(pcx() - e.spawnX) > 380 && p.state !== 'dead') {   // they rise again when you walk away (not on a map to clear)
+    if (!MAP.clear && !e.add && !e.arena && e.deadT > 14 && Math.abs(pcx() - e.spawnX) > 380 && p.state !== 'dead') {   // they rise again when you walk away (not on a map to clear)
       resetEnemy(e); e.born = 0.7;
       if (!fxRise(e)) for (let i = 0; i < 14; i++) addPart({ k: 'dust', x: e.spawnX + rand(-16, 16), y: e.spawnY - rand(0, e.h), vx: rand(-40, 40), vy: -rand(10, 60), g: -20, life: rand(0.4, 0.8), max: 0.8, r: rand(6, 12), color: '70,45,105' });
     }
@@ -644,7 +646,7 @@ function updateEnemy(e, dt) {
   e.turnCd = Math.max(0, e.turnCd - dt); e.showHp = Math.max(0, e.showHp - dt); e.born = Math.max(0, e.born - dt); e.fleeCd = Math.max(0, e.fleeCd - dt);
   e.t += dt;
   const ex = e.x + e.w / 2, dx = p.x + p.w / 2 - ex, adx = Math.abs(dx), dy = p.y + p.h - (e.y + e.h);
-  const sees = p.state !== 'dead' && adx < (e.add ? 3000 : d.sight * diff().sight) && Math.abs(dy) < (d.ranged ? 230 : 150);   // THE REAPER's servants always see you
+  const sees = p.state !== 'dead' && adx < (e.add || e.arena ? 3000 : d.sight * diff().sight) && Math.abs(dy) < (d.ranged ? 230 : 150);   // THE REAPER's servants always see you
   switch (e.state) {
     case 'patrol': {
       const blocked = !canAdvance(e, e.face), far = Math.abs(ex - e.homeX) > e.roam && sign(ex - e.homeX) === e.face;

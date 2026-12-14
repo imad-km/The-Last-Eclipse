@@ -114,7 +114,7 @@ function loadSettings() {
   } catch (e) {}
 }
 function saveSettings() { try { localStorage.setItem('alexander.settings', JSON.stringify(SETTINGS)); } catch (e) {} }
-function diff() { const n = typeof NET !== 'undefined' && NET.on && NET.diff ? NET.diff : G.training ? G.training.level : SETTINGS.difficulty; return DIFFICULTY[n] || DIFFICULTY.medium; }   // multiplayer: the leader's choice; training: its own level
+function diff() { if (G.points) return pointsDiff(); const n = typeof NET !== 'undefined' && NET.on && NET.diff ? NET.diff : G.training ? G.training.level : SETTINGS.difficulty; return DIFFICULTY[n] || DIFFICULTY.medium; }   // multiplayer: the leader's choice; training: its own level
 loadSettings();
 
 // J - light combo (3 hits). Times are in seconds from the start of the swing.

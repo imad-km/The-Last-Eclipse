@@ -142,7 +142,32 @@ const TRAINING_MAP = {
   exits: [],
   rain: false, ambience: 0.12, quiet: true, fogY: 560,
 };
-const MAPS = { ruins: Object.assign({}, MAP), cave: CAVE, lair: LAIR, training: TRAINING_MAP };
+// the arena of the Points mode (multiplayer > Mode: Points, js/08m-points.js): the walkway under the blood tree and
+// three floating stones. The floors follow the red lines you painted (assets/map/source/arena-floors-red.png,
+// 1665 x 937, scaled to 1280 x 720). Under the blood moon heroes jump higher here (jumpMul) to reach the stones.
+const ARENA_MAP = {
+  name: 'arena', w: 1280, h: 720,
+  sky: 'assets/map/arena.png',
+  pictures: [['assets/map/arena.png', 0, 0, 1280, 720]],
+  drawH: 720, ground: 619,
+  floors: [
+    [0, 1280, 619],            // the walkway
+  ],
+  platforms: [                 // [x from, x to, y]: thin, jump up through them, S drops down
+    [172, 456, 343],           // the left stone
+    [447, 829, 410],           // the middle stone (the lowest)
+    [823, 1108, 343],          // the right stone
+  ],
+  lights: [[47, 405, 90, '255,50,70', 0.5], [1237, 410, 90, '255,50,70', 0.5]],   // the two braziers
+  embers: { x: 1237, y: 410 },
+  moon: null,
+  spawn: { x: 560, y: 619 },
+  enemies: [],                 // the waves of the Points mode (js/08m-points.js)
+  exits: [],
+  jumpMul: 1.38,               // jump height x1.9: the stones are 210 and 280 pixels over the walkway
+  rain: false, ambience: 0.14, quiet: true, fogY: 600,
+};
+const MAPS = { ruins: Object.assign({}, MAP), cave: CAVE, lair: LAIR, training: TRAINING_MAP, arena: ARENA_MAP };
 const FIRST_MAP = 'ruins';
 let MAP_COLS = COLS;                                // how many columns the map in use has
 function useMap(name) {                             // MAP becomes MAPS[name]: the rest of the game always reads MAP

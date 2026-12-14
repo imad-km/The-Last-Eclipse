@@ -31,6 +31,7 @@ const Sfx = (() => {
     storyKneel: 0.9, storyHeart: 1, storyRune: 0.9, storyCharge: 1.1, storyFlash: 1.2, storyTitle: 1, storyChime: 0.8,   // the opening story (js/08g-story.js)
     finaleCurse: 1.2, finaleReach: 1, finaleWhisper: 1.2, finaleGroan: 1, finaleFall: 1.2, finaleDust: 1, finaleLight: 1, finaleChoir: 1, finaleWing: 0.9, finaleEnd: 1, finaleBlip: 0.8,   // the last cinematic (js/08h-finale.js)
     potionAppear: 1, potionBounce: 0.8, potionHeal: 1.2, potionMana: 1.2,   // the potions (js/07f-potions.js)
+    chat: 1, pointsLevel: 1.2, pointsClear: 1.2, pointsKill: 1,             // the lobby chat, the Points mode (js/08m-points.js)
     reaperWarn: 1.2, reaperSwing: 1.4, reaperHeavy: 1.3, reaperSlash: 1.3, reaperSpikes: 1.3, reaperStab: 0.9, reaperCharge: 1.2, reaperUlt: 1.3,
     fallRumble: 1.3, fallCrack: 1.2, fallBreak: 1.3, fallScream: 1.5, fallWind: 1.1, fallImpact: 1.4, fallSword: 1.1,
   };
@@ -797,6 +798,25 @@ const Sfx = (() => {
       voice({ t: 0.06, f0: 180, f1: 130, dur: 0.16, a: 0.02, gain: 0.06, F1: 400, F2: 900, pan });
       for (const [i, f] of [[0, 1047], [1, 1319], [2, 1568], [3, 2093]]) tone({ t: 0.12 + i * 0.045, type: 'triangle', f0: f, f1: f * 1.01, dur: 0.6, a: 0.005, gain: 0.05, pan, rev: 1 });
       noise({ t: 0.12, dur: 0.5, a: 0.05, gain: 0.07, type: 'bandpass', f0: 4000, f1: 8000, q: 2, pan, rev: 0.8 });
+    },
+    // ---- the lobby chat and the Points mode (js/08f-net.js, js/08m-points.js) ----
+    chat() {                                     // a message from a friend in the lobby: a small soft blip
+      tone({ type: 'sine', f0: 880, f1: 880, dur: 0.09, a: 0.004, gain: 0.05 });
+      tone({ t: 0.07, type: 'sine', f0: 1320, f1: 1320, dur: 0.12, a: 0.004, gain: 0.04, rev: 0.4 });
+    },
+    pointsKill(pan) {                            // points for a kill: a bright coin
+      tone({ type: 'square', f0: 988, f1: 988, dur: 0.06, gain: 0.03, lp: 3000, pan });
+      tone({ t: 0.06, type: 'square', f0: 1319, f1: 1319, dur: 0.16, gain: 0.03, lp: 3000, pan, rev: 0.4 });
+    },
+    pointsLevel() {                              // a new level begins: a deep horn and a drum
+      tone({ type: 'sawtooth', f0: 98, f1: 110, dur: 1.1, a: 0.12, gain: 0.12, lp: 700, rev: 0.6 });
+      tone({ t: 0.05, type: 'sawtooth', f0: 147, f1: 165, dur: 1.0, a: 0.12, gain: 0.07, lp: 900, rev: 0.6 });
+      tone({ type: 'sine', f0: 90, f1: 38, dur: 0.5, gain: 0.45 });
+      noise({ dur: 0.3, gain: 0.25, type: 'lowpass', f0: 500, f1: 120, q: 0.7, rev: 0.4 });
+    },
+    pointsClear() {                              // the level is cleared: a rising chord
+      [392, 494, 587, 784, 988].forEach((f, i) => tone({ t: i * 0.07, type: 'triangle', f0: f, f1: f, dur: 0.9, a: 0.01, gain: 0.06, rev: 0.9 }));
+      noise({ t: 0.2, dur: 0.8, a: 0.2, gain: 0.05, type: 'highpass', f0: 5000, q: 0.5, rev: 0.6 });
     },
     // ---- THE REAPER fights (js/07e-reaper.js) ----
     reaperWarn(pan) {                            // the glint before a blow: a cold ring, a breath

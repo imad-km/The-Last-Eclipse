@@ -1,5 +1,5 @@
-"""Theron's new J attacks (your sheets in assets/sprites/alexander/source/new/attack1.webp, attack2.webp, attack3.webp)
--> assets/sprites/alexander/attack1.png, attack2.png, attack3.png in the format of the game (js/05-sprites.js):
+"""Theron's new sheets (yours, in assets/sprites/alexander/source/new/: attack1, attack2, attack3, idle, heavy .webp)
+-> assets/sprites/alexander/<name>.png in the format of the game (js/05-sprites.js):
    equal frames side by side, facing right, his body in the middle of each frame, his feet SPRITE_FOOT (12) px above
    the bottom, the same size as his other animations (about 114 px from the horns to the feet before SPRITE_SCALE).
 The frames of your sheets touch each other (the arcs and the blades reach into the next one), so each pixel goes to
@@ -17,7 +17,8 @@ ROOT = os.path.join(os.path.dirname(__file__), '..')
 SRC = os.path.join(ROOT, 'assets/sprites/alexander/source/new')
 OUT = os.path.join(ROOT, 'assets/sprites/alexander')
 FOOT, BODY_H = 12, 114              # (the other sheets: feet 12 px over the bottom, about 114 px tall)
-SHEETS = {'attack1': 5, 'attack2': 6, 'attack3': 5}
+SHEETS = {'attack1': 5, 'attack2': 6, 'attack3': 5, 'idle': 6, 'heavy': 7}
+MEASURE = {'heavy': [4, 5]}                 # the frames that give his size (in the others his arms and blade are above his head)
 # where a blade or an arc of one frame touches the knight of the next one: in these boxes (pixels of your sheet) the bright
 # pixels (the blade, the arc) belong to this frame (0 = the first); the grey armour and the dark cape stay with their knight
 OWN = {
@@ -97,7 +98,8 @@ def cut(name, n):
         rows = (ys > top + (feet - top) * 0.25) & (ys < top + (feet - top) * 0.6)
         cx = float(np.median(xs[rows]))
         frames.append((fr, cx, top, feet))
-    k = BODY_H / float(np.median([f - t for _, _, t, f in frames]))     # one size for the whole sheet
+    pick = MEASURE.get(name, range(n))
+    k = BODY_H / float(np.median([frames[i][3] - frames[i][2] for i in pick]))   # one size for the whole sheet
     # the frame: wide enough for the farthest blade or arc on each side, tall enough for the highest
     ext_l = ext_r = up = down = 0
     for fr, cx, top, feet in frames:
@@ -132,5 +134,7 @@ def cut(name, n):
 
 
 if __name__ == '__main__':
-    info = {name: cut(name, n) for name, n in SHEETS.items()}
+    import sys
+    only = sys.argv[1:] or list(SHEETS)                 # python3 tools/theron_attacks_cut.py idle heavy  -> only these
+    info = {name: cut(name, SHEETS[name]) for name in only}
     print(json.dumps(info, indent=1))

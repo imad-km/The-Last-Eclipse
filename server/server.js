@@ -20,6 +20,9 @@ const PUBLIC = path.resolve(process.env.PUBLIC_DIR || path.join(__dirname, 'publ
 const MAX_PLAYERS = 4;                 // players in one room
 const HEROES = ['alexander', 'alex'];
 const DIFFS = ['easy', 'medium', 'hard'];       // how hard the game is (the leader chooses in the lobby)
+const MODES = ['story', 'points'];              // story: the maps and THE REAPER, no cutscenes; points: the arena, level 1 to forever
+const CHAT_LEN = 120;                           // letters in one chat message (T in the lobby)
+const CHAT_GAP = 600;                           // ms between two chat messages of one player
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0 / O / 1 / I: easy to read and type
 const MAX_MSG = 64 * 1024;             // bytes
 const MAX_RATE = 240;                  // messages per second per player (a game sends about 40)
@@ -83,7 +86,7 @@ function playerInfo(c, room, to) {               // the player ID is only sent t
   return o;
 }
 function lobbyMsg(room, c) {
-  return { t: 'lobby', code: room.code, leader: room.leader, you: c.id, started: room.started, max: MAX_PLAYERS, diff: room.diff,
+  return { t: 'lobby', code: room.code, leader: room.leader, you: c.id, started: room.started, max: MAX_PLAYERS, diff: room.diff, mode: room.mode,
     players: [...room.players.values()].sort((a, b) => a.slot - b.slot).map(p => playerInfo(p, room, c)) };
 }
 function sendLobby(room) { for (const p of room.players.values()) send(p, lobbyMsg(room, p)); }
@@ -114,7 +117,7 @@ function onMessage(c, msg) {
     case 'ping': send(c, { t: 'pong', n: msg.n }); return;
     case 'host': {                                // a new room, you are its leader
       if (c.room) leaveRoom(c);
-      const room = { code: newCode(), leader: c.id, players: new Map(), started: false, made: Date.now(), diff: DIFFS.includes(msg.diff) ? msg.diff : 'medium' };
+      const room = { code: newCode(), leader: c.id, players: new Map(), started: false, made: Date.now(), diff: DIFFS.includes(msg.diff) ? msg.diff : 'medium', mode: MODES.includes(msg.mode) ? msg.mode : 'story' };
       rooms.set(room.code, room);
       c.room = room; c.slot = 0; c.ready = false; c.hero = HEROES.includes(msg.hero) ? msg.hero : 'alexander';
       room.players.set(c.id, c);
@@ -143,6 +146,17 @@ function onMessage(c, msg) {
       if (!c.room || c.room.started || c.room.leader !== c.id || !DIFFS.includes(msg.diff)) return;
       c.room.diff = msg.diff; sendLobby(c.room); return;
     }
+    case 'mode': {                                // the leader chooses the mode: Story or Points
+      if (!c.room || c.room.started || c.room.leader !== c.id || !MODES.includes(msg.mode)) return;
+      c.room.mode = msg.mode; sendLobby(c.room); return;
+    }
+    case 'chat': {                                // T in the lobby: a message to everybody in the room
+      const room = c.room, now = Date.now(), text = clean(msg.text, CHAT_LEN);
+      if (!room || !text || now - (c.chatT || 0) < CHAT_GAP) return;
+      c.chatT = now;
+      for (const p of room.players.values()) send(p, { t: 'chat', id: c.id, name: c.name, text, at: now });
+      return;
+    }
     case 'ready': {                               // only the players who are not the leader say "ready"
       if (!c.room || c.room.started || c.room.leader === c.id) return;
       c.ready = !!msg.on; sendLobby(c.room); return;
@@ -155,8 +169,8 @@ function onMessage(c, msg) {
       if (waiting.length) return send(c, { t: 'err', why: 'start', msg: 'Waiting for ' + waiting.map(p => p.name).join(', ') + ' to be ready.' });
       room.started = true;
       const list = [...room.players.values()].sort((a, b) => a.slot - b.slot);
-      for (const p of room.players.values()) send(p, { t: 'start', code: room.code, leader: room.leader, you: p.id, players: list.map(q => playerInfo(q, room, p)), diff: room.diff });
-      log(`room ${room.code} started with ${list.length} player(s), ${room.diff}`);
+      for (const p of room.players.values()) send(p, { t: 'start', code: room.code, leader: room.leader, you: p.id, players: list.map(q => playerInfo(q, room, p)), diff: room.diff, mode: room.mode });
+      log(`room ${room.code} started with ${list.length} player(s), ${room.mode}, ${room.diff}`);
       return;
     }
     case 'leave': leaveRoom(c); send(c, { t: 'left' }); return;

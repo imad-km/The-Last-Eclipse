@@ -163,6 +163,14 @@ MAPS.training.ambient = [                                                     //
   ['ambient/falling-leaves', 300, 300, { scale: 2.4, alpha: 0.6 }], ['ambient/falling-leaves', 980, 280, { scale: 2.4, alpha: 0.6, shift: 0.5 }],
   ['ambient/fog-bank', 400, 600, { scale: 3, alpha: 0.3 }], ['ambient/fog-bank', 1000, 590, { scale: 3, alpha: 0.3, shift: 0.5 }],
 ];
+MAPS.arena.ambient = [                                                        // the arena of the Points mode: the two braziers, red leaves from the trees, fog on the walkway
+  ['ambient/wall-torch_crimson', 47, 425, { scale: 2 }], ['ambient/wall-torch_crimson', 1237, 428, { scale: 2, shift: 0.4 }],
+  ['ambient/rising-embers_crimson', 47, 405, { scale: 2, alpha: 0.8 }], ['ambient/rising-embers_crimson', 1237, 408, { scale: 2, alpha: 0.8, shift: 0.5 }],
+  ['ambient/falling-leaves', 230, 180, { scale: 1.8, alpha: 0.45 }], ['ambient/falling-leaves', 780, 230, { scale: 2, alpha: 0.4, shift: 0.5 }],
+  ['ambient/fog-bank', 320, 600, { scale: 3, alpha: 0.28 }], ['ambient/fog-bank', 960, 595, { scale: 3, alpha: 0.28, shift: 0.5 }],
+  ['ambient/magic-motes', 640, 380, { scale: 2, alpha: 0.4 }],
+];
+MAPS.arena.fires = [{ x: 47, y: 405, reach: 360 }, { x: 1237, y: 408, reach: 360 }];
 MAPS.lair.ambient = [                                                         // the hall of ORIOS: violet sparks around the throne, mist on the floor
   ['ambient/portal-idle_void', 640, 470, { scale: 2.4, alpha: 0.25 }],       // the dark gate behind the throne
   ['smoke/ash-drift', 640, 340, { scale: 3, alpha: 0.3 }],

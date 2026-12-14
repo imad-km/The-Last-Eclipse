@@ -16,7 +16,7 @@ const SPRITE_SCALE = 0.9;      // size of Alexander on screen (1 = the size he h
 const SPRITE_FOOT = 12;        // empty pixels under the feet in every frame
 
 const SPRITES = {
-  idle:       { src: 'alexander/idle.png',       frames: 4, fps: 4 },                  // made by tools/fix_sprites.py from one frame that breathes
+  idle:       { src: 'alexander/idle.png',       frames: 6, fps: 6, pingpong: true },  // your new sheet (tools/theron_attacks_cut.py); the old one: source/idle-old.png
   run:        { src: 'alexander/run.png',        frames: 4, fps: 8 },                  // the 2 frames without his sword are left out (tools/fix_sprites.py)
   jump:       { src: 'alexander/jump.png',       frames: 2, fps: 7,    loop: false },
   fall:       { src: 'alexander/fall.png',       frames: 2, fps: 6 },
@@ -24,7 +24,7 @@ const SPRITES = {
   attack1:    { src: 'alexander/attack1.png',    frames: 5, fps: 24,   loop: false },   // J, first hit (your new sheet, tools/theron_attacks_cut.py)
   attack2:    { src: 'alexander/attack2.png',    frames: 6, fps: 22,   loop: false },   // J, second hit (your new sheet)
   attack3:    { src: 'alexander/attack3.png',    frames: 5, fps: 16,   loop: false },   // J, third hit (your new sheet)
-  heavy:      { src: 'alexander/heavy.png',      frames: 6, fps: 11.1, loop: false },   // K on the ground
+  heavy:      { src: 'alexander/heavy.png',      frames: 7, fps: 11.1, loop: false },   // K on the ground: the blow lands on frame 4 (HEAVY.a0, your new sheet)
   plunge:     { src: 'alexander/plunge.png',     frames: 1 },                           // K in the air, falling
   plungeLand: { src: 'alexander/plungeLand.png', frames: 2, fps: 9,    loop: false },   // K in the air, landing
   cast1:      { src: 'alexander/cast1.png',      frames: 2, fps: 8.3,  loop: false },   // U

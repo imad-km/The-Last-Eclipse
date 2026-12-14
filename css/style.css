@@ -311,15 +311,16 @@ noscript {
   display: grid;
   place-items: center;
   overflow: auto;
-  background: var(--ink) url("../assets/menu-bg.jpg") center / cover no-repeat;
+  background: transparent;                /* the camp of the main menu moves behind it (js/08k-menu-scene.js) */
   font-variant-ligatures: none;
 }
 #select[hidden] { display: none; }
+#menu.behind .menu-panel { visibility: hidden; }   /* the hero screen is open over the menu: only its camp shows */
 #select::before {
   content: "";
   position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 45%, rgba(5, 4, 12, .55) 0%, rgba(5, 4, 12, .88) 70%, rgba(5, 4, 12, .96) 100%);
+  background: radial-gradient(ellipse at 50% 45%, rgba(5, 4, 12, .25) 0%, rgba(5, 4, 12, .45) 70%, rgba(5, 4, 12, .6) 100%);   /* light: the camp of the menu shows through */
 }
 .select-panel { position: relative; padding: 18px 16px 22px; display: flex; flex-direction: column; align-items: center; }
 .select-title {
@@ -421,7 +422,23 @@ noscript {
   box-shadow: 0 0 0 2px #000, 0 0 60px rgba(143, 91, 255, .2);
   text-align: center;
 }
-.lobby-panel { width: min(760px, 94vw); }
+.lobby-panel { width: min(1120px, 96vw); display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; }
+@media (max-width: 1000px) { .lobby-panel { grid-template-columns: 1fr; } }
+/* the chat of the lobby (T) */
+.lobby-chat { display: flex; flex-direction: column; min-height: 0; border-left: 2px solid #1a1924; padding-left: 20px; }
+.lobby-chat-title { margin: 6px 0 10px; font: 600 14px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: #b79cf2; }
+.lobby-chat-title span { margin-left: 8px; font-size: 11px; letter-spacing: .16em; color: #6f6a88; }
+.chat-log { flex: 1; min-height: 220px; max-height: 420px; margin: 0 0 10px; padding: 8px 10px; list-style: none; overflow-y: auto; background: #05040a; border: 1px solid #2a2638; font: 400 14px/1.35 var(--body); color: var(--bone); }
+.chat-log li { margin: 0 0 6px; overflow-wrap: anywhere; }
+.chat-log li b { color: #e6dcff; margin-right: 6px; }
+.chat-log li.me b { color: #ffd98a; }
+.chat-log li.sys { color: #6f6a88; font-style: italic; }
+.chat-log li .tm { margin-right: 6px; font-size: 11px; color: #4f4a66; }
+.net-input.chat-input { font: 400 14px/1.2 var(--body); letter-spacing: .02em; text-transform: none; text-align: left; padding: 8px 10px; }
+.lobby-chat.typing .chat-input { border-color: var(--violet); box-shadow: 0 0 14px rgba(143, 91, 255, .4); }
+#lobby-mode-name { min-width: 7em; font: 400 28px/1 var(--display); letter-spacing: 0; text-transform: none; color: #efe8da; }
+#lobby-mode-name.mode-points { color: #ffd98a; }
+.lobby-mode { margin-top: 10px; }
 .net-title { margin: 0 0 16px; font: 400 clamp(40px, 6vw, 60px)/1 var(--display); color: #efe8da; text-shadow: 0 0 28px rgba(143, 91, 255, .5), 0 3px 0 #000; }
 .net-label { display: block; margin: 10px 0 6px; font: 600 13px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: #b79cf2; }
 .net-input {

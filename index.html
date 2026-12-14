@@ -133,6 +133,7 @@
     <div class="net-actions"><button type="button" id="wait-cancel" class="select-btn">Cancel</button></div>
   </div>
   <div id="net-lobby" class="net-panel lobby-panel" hidden>
+   <div class="lobby-col">
     <h2 class="net-title">Lobby</h2>
     <p class="lobby-code">Room ID <b id="lobby-code"></b> <button type="button" id="lobby-copy" class="menu-chip">Copy</button></p>
     <table class="lobby-table">
@@ -144,7 +145,13 @@
       <span id="lobby-hero-name"></span>
       <button type="button" id="hero-next" class="menu-chip" aria-label="Next hero">&#9654;</button>
     </p>
-    <p class="lobby-hero lobby-diff">Difficulty
+    <p class="lobby-hero lobby-mode">Mode
+      <button type="button" id="mode-prev" class="menu-chip" aria-label="Previous mode">&#9664;</button>
+      <span id="lobby-mode-name"></span>
+      <button type="button" id="mode-next" class="menu-chip" aria-label="Next mode">&#9654;</button>
+    </p>
+    <p id="lobby-mode-note" class="lobby-diff-note"></p>
+    <p class="lobby-hero lobby-diff" id="lobby-diff-row">Difficulty
       <button type="button" id="diff-prev" class="menu-chip" aria-label="Easier">&#9664;</button>
       <span id="lobby-diff-name"></span>
       <button type="button" id="diff-next" class="menu-chip" aria-label="Harder">&#9654;</button>
@@ -156,6 +163,12 @@
       <button type="button" id="lobby-main" class="select-btn select-go">Ready</button>
     </div>
     <p id="lobby-ping" class="net-ping"></p>
+   </div>
+   <aside class="lobby-chat" aria-label="Lobby chat">
+    <h3 class="lobby-chat-title">Chat <span>press T</span></h3>
+    <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+    <input id="chat-input" class="net-input chat-input" maxlength="120" spellcheck="false" autocomplete="off" placeholder="Press T to write, Enter to send" aria-label="Chat message">
+   </aside>
   </div>
 </div>
 <!-- the black loading screen at the start of a game (js/08e-intro.js) -->
@@ -196,6 +209,7 @@
 <script src="js/08j-tutorial.js"></script>
 <script src="js/08k-menu-scene.js"></script>
 <script src="js/08l-training.js"></script>
+<script src="js/08m-points.js"></script>
 <script src="js/09-main.js"></script>
 </body>
 </html>

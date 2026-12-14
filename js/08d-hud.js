@@ -263,6 +263,7 @@ function drawBanner() {
 function drawHUD() {
   if (HUD_STYLE === 'classic') drawHUDClassic(); else drawPixelHUD();
   drawFoesLeft();
+  drawPointsHud();                                // multiplayer Points: the level and everybody's points (js/08m-points.js)
   drawBanner();
   drawHelpPanel();
   drawTutorial();                                 // the tutorial box (js/08j-tutorial.js)

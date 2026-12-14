@@ -3,6 +3,9 @@
 A 2D dark fantasy action game for the browser. No game engine and no libraries:
 only HTML, CSS and plain JavaScript (Canvas for the picture, Web Audio for the sound).
 
+The first frame of every character (Theron, Edrik, the enemies, THE REAPER, the Angel) was drawn by
+RedZed in **Adobe Illustrator**; the other frames of their animations were made from those first frames.
+
 ## How to run
 
 Open `index.html` in a browser (double click). The main menu appears: choose
@@ -10,7 +13,8 @@ Singleplayer: the opening story plays (Esc skips it), then the game starts with 
 screen, the map fades in, and a beam of light brings him down (`js/08e-intro.js`, times in `INTRO`).
 In multiplayer each player chooses Theron or Edrik in the lobby.
 After the loading, "Press any key": the menu music ("Hide", `assets/sounds/hide.mp3`) starts and the camp fades in, then
-the words of the menu. **Training** (main menu): choose Theron or Edrik, then the training ground under the blood moon
+the words of the menu. The hero screen (Training) opens over the same camp, and the heroes on it only breathe
+(their idle animation; `SELECT_IDLE_ONLY` in `js/08c-select.js`). **Training** (main menu): choose Theron or Edrik, then the training ground under the blood moon
 (`assets/map/training.png`). Esc > **Training**: endless energy and no cooldowns, endless health, the enemy level (Easy /
 Medium / Hard), how many (1-8), which kind (mixed, axe knights, shield knights, archers), waves (a new wave when all fall);
 "Apply" brings new enemies now. The settings are kept for next time.
@@ -83,11 +87,14 @@ js/08i-pause.js       the pause menu: Resume, Restart, Settings (music), Exit
 js/08j-tutorial.js    the tutorial after Theron arrives (Singleplayer): one move at a time, Enter skips it
 js/08k-menu-scene.js  the main menu scene: the camp in the ruins, the knight by the moving fire
 js/08l-training.js    Training: choose a hero, the training ground, Esc > Training (endless energy / health, enemies)
+js/08m-points.js      multiplayer Points mode: the arena, levels 1 to forever, the points and the board
 js/09-main.js         keyboard events and the main loop
 server/               the multiplayer server for your VPS (see server/README.md)
 assets/map/sky.png              the far background: sky, moon, cathedral (fixed on the screen)
 assets/map/map1.png, map2.png   the near parts of the two map pictures (they scroll)
 assets/map/cave.png             the second map: the cave (one picture, as big as the screen)
+assets/map/arena.png            the arena of the Points mode (your picture, 1280 x 720; the original and the one with
+                                your red floor lines are in assets/map/source/arena-original.png, arena-floors-red.png)
 assets/map/abyss.png            the abyss he falls through (not a map: only seen during the fall)
 assets/map/lair.png             the third map: the hall of THE REAPER, at the bottom of the abyss
 assets/map/source/              the map pictures as you made them
@@ -109,6 +116,10 @@ assets/sprites/reaper/          THE REAPER's animations; source/ = your six AI s
 tools/reaper_cut.py             cuts and repairs THE REAPER's sheets
 tools/reaper_data.json          what tools/reaper_cut.py measured (BOSS_SPRITES)
 assets/sprites/orios/           the old boss ORIOS (not used now); tools/orios_cut.py cut him
+tools/theron_attacks_cut.py     cuts Theron's new sheets (assets/sprites/alexander/source/new/: attack1-3, idle, heavy)
+                                into the game strips; `python3 tools/theron_attacks_cut.py idle heavy` cuts only those
+                                (idle: 6 frames, played forward and back; heavy K: 7 frames, the blow on frame 4;
+                                the old strips are source/idle-old.png, heavy-old.png)
 tools/fall_cut.py               cuts and repairs the two fall sheets (see "The fall")
 tools/fall_data.json            what tools/fall_cut.py measured (frame sizes, where the swords lie)
 tools/fix_vfx_edges.py          repairs effects whose pictures were cut at the edge (see "Effects cut at the edge")
@@ -356,6 +367,22 @@ everybody just opens `http://185.218.126.87:9898/`.
   his hero, name, ID and status, your hero (◀ ▶ to change it) and the **difficulty**: the leader
   changes it with ◀ ▶ (Easy, Medium, Hard), the others see it change. Only the leader starts,
   when everybody else is ready (he can also start alone).
+- **Mode** (the leader chooses with ◀ ▶, the others see it):
+  - **Story**: the maps of the story and THE REAPER together, without the cutscenes.
+  - **Points**: the arena under the blood tree (`assets/map/arena.png`). Level 1, 2, 3... it never ends. Each level
+    brings a wave of enemies; when the last one falls the level is cleared, every player alive gets 100 x the level,
+    and the next level comes after 3.4 s. Levels 1-3 are Easy, 4-6 Medium, 7 and after Hard, and from level 10 each
+    level makes them stronger again (health +15%, damage +5%, a little faster). Level 1 has 3 enemies, one more
+    each level (12 at most); archers come from level 2, shield knights from level 3. Points: 1 per point of damage,
+    and a bonus per kill (axe 50, archer 60, shield 80, x1.5 on Medium, x2 on Hard). The board at the top right shows
+    the level, how many enemies are left, and every player's points and kills (everybody sees it). Potions come on
+    the three stones and the walkway at the start of each level: Easy 2 red + 1 blue, Medium 1 red + 1 blue, Hard
+    1 red (+ 1 blue every second level), at most 6 waiting. The floors follow your red lines: the walkway and three
+    stones you can jump up through (S drops down); in the arena heroes jump higher to reach them (`jumpMul`).
+    Everything is in `POINTS` at the top of `js/08m-points.js` and `ARENA_MAP` in `js/03-level.js`.
+    The difficulty of the lobby is hidden in Points (the arena makes its own).
+- **Chat** (lobby): press **T** to write, **Enter** sends it to everybody in the room, **Esc** closes it. The
+  messages show with the time and the name (120 letters at most, one message every 0.6 s).
 - **Join**: type the room ID of your friend. A progress bar shows Connecting and Joining,
   then the lobby, or why not (no such room, room full, game already started). You can
   only press Ready; the leader starts.
@@ -378,6 +405,7 @@ everybody just opens `http://185.218.126.87:9898/`.
 
 ## Credits
 
+- Characters: the first frame of every character drawn by RedZed in Adobe Illustrator.
 - Fonts: Jacquard 24 and Pixelify Sans, both under the SIL Open Font License 1.1
   (license texts in `assets/fonts/`).
 - VFX from PVFX Foundry by Pixel VFX Studio, version 1.3.0, CC0 1.0

@@ -62,7 +62,7 @@ const HEROES = {
     moves: { j: 'sword combo', k: 'heavy strike, plunge in the air', l: 'dash through attacks', u: 'Shadow Orb', i: 'Umbral Burst', o: 'Eclipse' },
     icons: ['dash', 'edge', 'burst', 'eclipse'],          // the four slots of the ability bar: L U I O
     ultReady: 'ECLIPSE READY',
-    face: { x: 32, y: 2, size: 48 },                      // the part of his first idle frame shown in the HUD portrait
+    face: { x: 57, y: 8, size: 48 },                      // the part of his first idle frame shown in the HUD portrait
     emoteText: null,                                      // null = EMOTE.text ("Ohhh....")
     stats: { Power: 5, Speed: 3, Magic: 5, Defense: 3 },
   },

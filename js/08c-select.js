@@ -69,26 +69,29 @@ function selectPick(i, sound) {
 function showSelect() {
   buildSelectCards();
   G.mode = 'select'; clearInput();
-  hideMenu();
+  menuEl.hidden = false; menuEl.classList.add('behind');   // the camp by the fire stays behind the hero screen
   selectEl.hidden = false;
   for (const id in SELECT_AURA) vfxSheet(SELECT_AURA[id]);
   selectPick(Math.max(0, SELECT_ORDER.indexOf(SETTINGS.hero)), false);
   cancelAnimationFrame(selRaf); selLast = 0; selRaf = requestAnimationFrame(selectFrame);
 }
-function hideSelect() { selectEl.hidden = true; cancelAnimationFrame(selRaf); selRaf = 0; }
+function hideSelect() { selectEl.hidden = true; cancelAnimationFrame(selRaf); selRaf = 0; menuEl.classList.remove('behind'); }
 function selectStart() {                          // the chosen hero, a new game
   if (G.mode !== 'select') return;
   const id = SELECT_ORDER[selIndex];
   SETTINGS.hero = id; saveSettings();
   useHero(id);
-  hideSelect();
+  hideSelect(); hideMenu();
   if (G.selectFor === 'training') { trainingBegin(); return; }   // Training: the training ground (js/08l-training.js)
   beginGame();                                    // black loading screen, the map fades in, then the hero arrives (js/08e-intro.js)
 }
 function selectBackToMenu() { if (G.mode !== 'select') return; hideSelect(); showMenu(); }
 
 // ---- the moving heroes on the cards ----
-function selectAnim(id, t) {                      // which animation the chosen hero plays now, and how far in
+const SELECT_IDLE_ONLY = true;                    // false: he shows his moves one after another
+function selectAnim(id, t) {                      // which animation the chosen hero plays now: only his idle (he waits, calm)
+  const idle = HEROES[id].sprites.idle;
+  if (SELECT_IDLE_ONLY) return idle && idle.ready ? { s: idle, t } : null;
   const set = HEROES[id].sprites, list = SELECT_SHOW[id].filter(n => set[n] && set[n].ready);
   if (!list.length) return null;
   const len = n => n === 'idle' ? 1.8 : n === 'dash' ? 0.6 : Math.max(0.45, (set[n].frames || 1) / (set[n].fps || 10) + 0.12);
