@@ -16,8 +16,9 @@
     <p id="loading-note"></p>
   </div>
 </div>
-<!-- the main menu (js/08b-menu.js). To change its background, replace assets/menu-bg.jpg -->
+<!-- the main menu (js/08b-menu.js). Its background is the camp scene (js/08k-menu-scene.js, assets/menu/) -->
 <div id="menu" hidden>
+  <canvas id="menu-scene" aria-hidden="true"></canvas>
   <div class="menu-panel">
     <h1 class="menu-title">The Last Eclipse</h1>
     <p class="menu-sub">Knight of the Blood Moon</p>
@@ -61,6 +62,7 @@
     <p id="pause-sub" class="pause-sub"></p>
     <nav id="pause-main" class="menu-list pause-list" aria-label="Pause menu">
       <button type="button" data-pause="resume">Resume</button>
+      <button type="button" data-pause="restart">Restart</button>
       <button type="button" data-pause="settings">Settings</button>
       <button type="button" data-pause="exit">Exit</button>
     </nav>
@@ -177,6 +179,8 @@
 <script src="js/08g-story.js"></script>
 <script src="js/08h-finale.js"></script>
 <script src="js/08i-pause.js"></script>
+<script src="js/08j-tutorial.js"></script>
+<script src="js/08k-menu-scene.js"></script>
 <script src="js/09-main.js"></script>
 </body>
 </html>

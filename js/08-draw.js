@@ -419,7 +419,7 @@ function drawHelpPanel() {                        // the H panel and "sound off"
   ctx.textAlign = 'right';
   if (ha > 0.01) {
     const mv = HERO.moves;                       // the moves of the hero you play (js/05b-heroes.js)
-    const rows = [['A  D', 'move'], ['W', 'jump'], ['S', 'drop down, fall faster'], ['J', mv.j], ['K', mv.k], ['L', mv.l], ['U', mv.u], ['I', mv.i], ['O', mv.o + ', needs a full bar'], ['P  M  R  H', 'pause, mute, restart, hide this']];
+    const rows = [['A  D', 'move'], ['W', 'jump'], ['S', 'drop down, fall faster'], ['J', mv.j], ['K', mv.k], ['L', mv.l], ['U', mv.u], ['I', mv.i], ['O', mv.o + ', needs a full bar'], ['ESC  M  R  H', 'pause menu, mute, restart, hide this']];
     const px = VIEW_W - 336, py = 22, lh = 19;
     ctx.globalAlpha = ha;
     ctx.fillStyle = 'rgba(5,5,9,0.5)'; ctx.fillRect(px - 14, py - 4, 334, rows.length * lh + 14);

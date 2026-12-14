@@ -139,6 +139,7 @@ function storyFinish() {                          // the game begins: the ruins,
   S = null;
   useHero('alexander');
   beginGame();                                    // the loading screen, the map, the arrival of the hero (js/08e-intro.js)
+  tutorialArm();                                  // then the tutorial (js/08j-tutorial.js)
 }
 
 // ---- the script: one step per frame (a generator) ----

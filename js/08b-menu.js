@@ -41,6 +41,7 @@ function showMenu() {
   if (typeof NET !== 'undefined' && NET.on) { netSendRaw({ t: 'leave' }); netEnd(); netClose(); }   // leaving a multiplayer game
   G.mode = 'menu'; clearInput();
   if (typeof pauseEl !== 'undefined') pauseEl.hidden = true;
+  if (typeof tutorialStop === 'function') tutorialStop();
   Sfx.bossMusic(false);                           // ORIOS's music stops in the menu
   Sfx.setAmbient(0); Sfx.storyAmbience(false);    // no rain, no wind in the menu (the map gives them back when a game starts)
   if (typeof storySndStop === 'function') { storySndStop(); for (const k in STORY_SND) { try { STORY_SND[k].pause(); } catch (e) {} } }   // the sounds of the opening story too

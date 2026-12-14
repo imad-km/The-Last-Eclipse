@@ -126,6 +126,7 @@ function potionsUpdate(dt) {
   for (let i = potions.length - 1; i >= 0; i--) {
     const o = potions[i];
     o.t += dt;
+    if (o.t > 1 && Math.random() < dt * 0.45) vfx('potionGlint', o.x + rand(-6, 6), o.y - rand(16, 34), { scale: 1.2, life: 0.9, alpha: 0.85 });   // it glints now and then
     if (o.t < 0) continue;
     if (!o.shown) { o.shown = true; potAppearFx(o); }
     o.age += dt;
@@ -180,6 +181,7 @@ function potTakeFx(o, mine) {                     // drunk: a ring, a burst of l
   const col = o.kind === 'heal' ? ['#5e0612', '#ff3248', '#ffd0d6'] : ['#0b2e4a', '#3fb6ff', '#d8f4ff'];
   addWave(o.x, o.y - 20, 6, 70, 0.4, col, { thick: 3 });
   vfx(o.kind === 'heal' ? 'potionHealTake' : 'potionManaTake', o.x, o.y - 24, { scale: 1.1, alpha: 0.9 });
+  vfx(o.kind === 'heal' ? 'healPlus' : 'manaPlus', o.x, o.y - (o.kind === 'heal' ? 10 : 30), { scale: 2, alpha: 0.95 });   // crosses rise / a blue burst
   for (let i = 0; i < 22; i++) { const a = rand(0, TAU), s = rand(60, 200); addPart({ k: 'dot', x: o.x, y: o.y - 24, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, g: 120, life: rand(0.35, 0.7), max: 0.7, color: i % 3 ? col[1] : col[2], w: rand(1.5, 3.5) }); }
   if (mine) Sfx[o.kind === 'heal' ? 'potionHeal' : 'potionMana'](panOf(o.x)); else Sfx.potionAppear(panOf(o.x));
 }

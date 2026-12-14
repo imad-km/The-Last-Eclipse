@@ -154,7 +154,7 @@ function bossFxLand(e) {                         // he lands: the floor shakes, 
 function bossFxLaugh(e) {                        // he laughs: the blood whirls, rains on the hall, the screen turns red
   const x = bossCx(e);
   addShake(5); e.scare = 0.5;
-  vfx('bossLaughRing', x, e.y + 60, { scale: 3.2 }); vfx('bossMist', x - 120, MAP.ground + 6, { scale: 2.5, alpha: 0.8 });
+  vfx('bossLaughRing', x, e.y + 60, { scale: 3.2 }); vfx('bossRoar', x, e.y + 80, { scale: 3.4, alpha: 0.7 }); vfx('bossMist', x - 120, MAP.ground + 6, { scale: 2.5, alpha: 0.8 });
   bloodBurst(x, e.y + 80, 30, 520, 260);
   BLOOD.rain = (e.laughLen || 2.2) * BOSS.blood.rainLife; BLOOD.red = Math.max(BLOOD.red, 0.6);
 }

@@ -10,7 +10,7 @@
 //    3  HER TRUE FORM: a white light above him. The girl of the forest comes down from it with her wings,
 //       her crown, her golden-white light. He lifts his head: "You... It's you..." "You're... an angel?" "Yes."
 //    4  THE END: she comes near, her hand to him, her wings open, the view goes close, everything white.
-//       THE END - THERON WILL RETURN...  (Enter / click: the main menu)
+//       THE END  (Enter / click: the main menu)
 //    It plays in the hall, in a game alone; the keys of the game wait. In multiplayer the old ending plays (the earth
 //    shakes, white, THE END !), without Angel.
 //    Keys: Enter / Space / J = the next line, Esc = straight to THE END.
@@ -33,7 +33,7 @@ const FINALE = {
   heaven: { x: 582, y: 205 },   // where the white light opens above him
   typeSpeed: 30,         // letters per second
   title: 'THE END',
-  sub: 'THERON WILL RETURN...',
+  sub: '',               // a line under THE END (empty: none)
   keyAt: 7.2,            // seconds on THE END before Enter / click works
   colors: { theron: '#c9a8ff', reaper: '#ff5a6e', angel: '#fff1c4' },
   names: { theron: 'Theron', reaper: 'The Reaper', angel: 'Angel' },
@@ -653,7 +653,7 @@ function finaleBox() {                               // the dialogue: like the o
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   ctx.restore();
 }
-function finaleDrawEnd() {                           // white; THE END; the curse creeps in from the edges; THERON WILL RETURN...
+function finaleDrawEnd() {                           // white; THE END; the curse creeps in from the edges
   const t = FN.end.t, W = VIEW_W, H = VIEW_H;
   ctx.fillStyle = '#fffcf4'; ctx.fillRect(0, 0, W, H);
   const warm = ctx.createRadialGradient(W / 2, H / 2 - 30, 40, W / 2, H / 2, 700);
@@ -686,7 +686,7 @@ function finaleDrawEnd() {                           // white; THE END; the curs
     const lw = 280 * smooth(clamp((t - 1.4) / 1.6, 0, 1));
     ctx.fillStyle = 'rgba(170,130,70,0.7)'; ctx.fillRect(W / 2 - lw, H / 2 + 14, lw * 2, 1.5);
   }
-  const txt = FINALE.sub, n = Math.min(txt.length, Math.floor(Math.max(0, t - 3.4) * 11));
+  const txt = FINALE.sub || '', n = Math.min(txt.length, Math.floor(Math.max(0, t - 3.4) * 11));
   if (n > 0) {
     ctx.globalAlpha = 1;
     if ('letterSpacing' in ctx) ctx.letterSpacing = '8px';

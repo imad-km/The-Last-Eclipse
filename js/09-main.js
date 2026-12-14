@@ -25,19 +25,20 @@ window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (finaleKey(e)) return;                     // the last cinematic: Enter = next line, Esc = straight to THE END (js/08h-finale.js)
     if (k === 'enter' || k === ' ') { e.preventDefault(); if (endingCanLeave()) setTimeout(endingLeave, 0); return; }   // after this key (the menu must not take it too)
-    if (G.mode === 'paused' && (k === 'p' || k === 'escape')) { setPaused(false); return; }
+    if (G.mode === 'paused' && k === 'escape') { setPaused(false); return; }
     if (k === 'm') Sfx.toggleMute();
     return;
   }
   if (!e.repeat) {
+    if (G.mode === 'play' && tutorialKeyDown(k)) return;               // Enter: skip the tutorial (js/08j-tutorial.js)
     if (k === 'q' && G.mode === 'paused') { setPaused(false); Sfx.music(false); showMenu(); return; }   // back to the main menu
-    if (NET.on && G.mode === 'play') {                                  // multiplayer: P opens a menu, the game does not stop
-      if (k === 'p' || k === 'escape') { G.netMenu = !G.netMenu; clearInput(); return; }
+    if (NET.on && G.mode === 'play') {                                  // multiplayer: Esc opens the menu, the game does not stop
+      if (k === 'escape') { G.netMenu = !G.netMenu; clearInput(); return; }
       if (k === 'q' && G.netMenu) { netLeaveGame(); return; }
       if (k === 'r') return;                                            // no restart: the others are still playing
       if (G.netMenu && act) return;
     }
-    if (k === 'p' || k === 'escape') { setPaused(G.mode === 'play'); return; }
+    if (k === 'escape') { setPaused(G.mode === 'play'); return; }   // the pause menu (P does nothing)
     if (k === 'm') { Sfx.toggleMute(); return; }
     if (k === 'g') { G.debug = !G.debug; return; }                // developer view: collision boxes
     if (k === 'h') { G.showHelp = !(G.showHelp && G.helpT < 34); G.helpT = 0; return; }
@@ -47,7 +48,7 @@ window.addEventListener('keydown', e => {
   if (G.mode === 'paused') return;
   Sfx.init();
   heldKeys.set(e.code || 'k:' + k, act); refreshDown();
-  if (!e.repeat && act in buf) buf[act] = BUF_TIME[act];
+  if (!e.repeat && act in buf) { buf[act] = BUF_TIME[act]; tutorialAct(act); }
 });
 window.addEventListener('keyup', e => {
   heldKeys.delete(e.code || 'k:' + (e.key || '').toLowerCase()); refreshDown();
@@ -86,6 +87,7 @@ function step(dt) {
   G.fade = dying ? Math.min(1, G.fade + dt * 1.4) : Math.max(0, G.fade - dt * 1.2);
   if (G.travel) updateTravel(dt); else checkExits();                   // the exits of the map (js/07-actors.js)
   introUpdate(dt);                                                     // the start of a game (js/08e-intro.js)
+  tutorialUpdate(dt);                                                  // Singleplayer: the tutorial after the arrival (js/08j-tutorial.js)
   fallUpdate(dt);                                                      // the ground of the cave breaks (js/07d-fall.js)
   potionsUpdate(scene ? 0 : dt);                                       // the red and blue potions (js/07f-potions.js)
   netTick(dt);                                                         // multiplayer: send and receive (js/08f-net.js)
@@ -103,6 +105,7 @@ function frame(ts) {
   if (G.mode === 'loading') { updateLoading(); return; }             // nothing of the game is drawn until every file is here
   if (G.mode === 'story') { storyFrame(dt); return; }                // the opening story is a scene of its own (js/08g-story.js)
   pauseSync();                                    // the pause menu shows while the game is paused (js/08i-pause.js)
+  if (menuScene.cv && !menuScene.cv.parentElement.hidden) menuSceneFrame(dt);   // the camp by the fire behind the main menu (js/08k-menu-scene.js)
   if (G.mode === 'menu' || G.mode === 'select' || G.mode === 'net' || G.mode === 'profile') return;   // the main menu, the hero screen, the lobby and the name screen cover the screen
   if (G.intro && G.intro.phase === 'loading') introLoading(dt);          // the loading screen goes on even if the game is paused
   if (G.mode === 'paused') { render(); return; }

@@ -9,6 +9,9 @@ Open `index.html` in a browser (double click). The main menu appears: choose
 Singleplayer: the opening story plays (Esc skips it), then the game starts with Theron: a black loading
 screen, the map fades in, and a beam of light brings him down (`js/08e-intro.js`, times in `INTRO`).
 In multiplayer each player chooses Theron or Edrik in the lobby.
+After he arrives, the tutorial shows the moves one at a time (A D, W, J, K, L, U, I, O): each waits until you
+do it, the enemies wait, Enter skips it. The HUD shows the slots K L U I O. The main menu is the camp in the
+ruins: the knight sits by the fire (it moves, sparks and embers rise, his sword glows).
 Settings has the music switch and the difficulty (Easy, Medium, Hard). The first time, the game asks your
 name and gives you a player ID (Change in the menu). Multiplayer opens Host and Join (see "Multiplayer").
 
@@ -40,7 +43,7 @@ Keep the folders together: the game loads its files from `css/`, `js/` and `asse
 | U | ability 1 (Shadow Orb / Phantom Lance) |
 | I | ability 2 (Umbral Burst / Mirror Guard) |
 | O | the ultimate (Eclipse / Night Reaper), needs a full energy bar |
-| P / Esc | the pause menu in the middle: Resume, Settings (music on / off), Exit (back to the main menu) |
+| Esc | the pause menu in the middle: Resume, Restart (alone), Settings (music on / off), Exit (back to the main menu). P does nothing |
 | M / R / H | mute, restart, show or hide the controls |
 | G | developer view: shows the floor, the ledges and the hit boxes |
 
@@ -71,7 +74,9 @@ js/08c-select.js      the hero screen (not opened any more: Singleplayer is Ther
 js/08f-net.js         multiplayer: your name and ID, Host / Join, the lobby, and playing together
 js/08g-story.js       the opening story (Singleplayer)
 js/08h-finale.js      the last cinematic: THE REAPER'S CURSE (alone)
-js/08i-pause.js       the pause menu: Resume, Settings (music), Exit
+js/08i-pause.js       the pause menu: Resume, Restart, Settings (music), Exit
+js/08j-tutorial.js    the tutorial after Theron arrives (Singleplayer): one move at a time, Enter skips it
+js/08k-menu-scene.js  the main menu scene: the camp in the ruins, the knight by the moving fire
 js/09-main.js         keyboard events and the main loop
 server/               the multiplayer server for your VPS (see server/README.md)
 assets/map/sky.png              the far background: sky, moon, cathedral (fixed on the screen)
@@ -275,7 +280,7 @@ assets/fonts/                   the two game fonts and their licenses
   hand, he falls; the view goes slowly to his face. A white light opens above him (rays, falling gold, feathers), Angel
   comes down from it in her true form (wings, crown, golden-white light, a choir), he lifts his head: "You... It's
   you..." "You're... an angel?" "Yes." She comes near, her hand of light to him, the view goes close, everything white:
-  THE END, the curse creeps in from the edges, THERON WILL RETURN... Enter / Space / J = next line, Esc = straight to
+  THE END, the curse creeps in from the edges. Enter / Space / J = next line, Esc = straight to
   THE END, then Enter or a click = the main menu. Alone only: in multiplayer the old ending plays (the earth shakes,
   white, THE END !), without Angel. Your sheets: `assets/finale/source/`,
   cut by `tools/finale_cut.py`. Positions, sizes, light, words: `FINALE`; `FINALE.on = false` brings back the old ending.

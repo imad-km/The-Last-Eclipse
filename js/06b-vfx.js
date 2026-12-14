@@ -109,6 +109,21 @@ const VFX_USE = {
   bossBloodNova:  'shadow/blood-nova',
   bossBloodSlash: 'shadow/blood-slash',
   bossMist:       'shadow/crimson-mist',
+  // more effects of the gallery on the moments of the game
+  jumpLaunch:     'movement/super-jump-launch',   // W: a small rush of air under him
+  landRing:       'impacts/shockwave-ring_void',  // landing from high up: a ring on the stone
+  dashLines:      'movement/speed-lines',         // L: lines of speed around him
+  comboFlash:     'ui/combo-flash',               // the third J hit lands
+  castSigil:      'shadow/hex-sigil',             // U and I: a sigil under his feet
+  novaCore:       'explosions/implosion',         // I: the dark pulls in before it bursts
+  ultRoar:        'impacts/shockwave-ring_void',  // O: the wave when the Eclipse opens
+  rebirth:        'holy/resurrect',               // he comes back to life
+  soulHarvest:    'shadow/soul-harvest',          // an enemy dies: his soul is torn out
+  alert:          'telegraphs/danger-exclamation',// an enemy sees you
+  healPlus:       'ui/heal-plus',                 // a red potion: crosses rise
+  manaPlus:       'ui/mana-pickup',               // a blue potion: a blue burst
+  potionGlint:    'ui/treasure-glint',            // a potion on the ground glints now and then
+  bossRoar:       'telegraphs/boss-roar-wave',    // THE REAPER laughs: the wave of it
   // the fall into the abyss (js/07d-fall.js)
   fallCrater:     'impacts/crater-impact_slate',   // he hits the stone of the hall
   fallRing:       'impacts/shockwave-ring_void',
@@ -125,6 +140,12 @@ const VFX_AMBIENT = [
   ['ambient/candle-flame', 2127, 487, { scale: 1, shift: 0.1 }], ['ambient/candle-flame', 2134, 480, { scale: 1, shift: 0.5 }], ['ambient/candle-flame', 2143, 486, { scale: 1, shift: 0.8 }],   // and its candles
 ];
 for (let x = 0; x < 1700; x += 256) VFX_AMBIENT.push(['shadow/crimson-mist', x, MAP.ground + 6, { scale: 2, alpha: 0.4, front: true }]);   // blood mist creeping over the walkway
+VFX_AMBIENT.push(                                                                                                   // more of the gallery: dust in the air, fireflies at the statue, the fog
+  ['ambient/dust-motes', 420, 470, { scale: 2, alpha: 0.6 }], ['ambient/dust-motes', 980, 450, { scale: 2, alpha: 0.6, shift: 0.5 }], ['ambient/dust-motes', 1640, 460, { scale: 2, alpha: 0.6, shift: 0.2 }],
+  ['ambient/dust-motes', 2200, 430, { scale: 2, alpha: 0.6, shift: 0.7 }],
+  ['ambient/fireflies', 250, 470, { scale: 2, alpha: 0.8 }], ['ambient/fireflies', 1250, 520, { scale: 2, alpha: 0.7, shift: 0.4 }],
+  ['ambient/fog-bank', 700, 560, { scale: 3, alpha: 0.25 }], ['ambient/fog-bank', 1900, 540, { scale: 3, alpha: 0.25, shift: 0.6 }],
+);
 const VFX_FIRES = [{ x: 1208, y: 396, reach: 520 }, { x: 1447, y: 477, reach: 360 }, { x: 2325, y: 370, reach: 360 }];   // fires you can hear when Alexander is near
 
 // every map has its own fires and mist: MAP.ambient and MAP.fires. The two lists above belong to the ruins, here is the cave:
@@ -132,9 +153,14 @@ MAP.ambient = MAPS.ruins.ambient = VFX_AMBIENT; MAP.fires = MAPS.ruins.fires = V
 MAPS.cave.ambient = [
   ['ambient/wall-torch_crimson', 133, 415, { scale: 2 }],                    // the brazier on the pillar
   ['ambient/rising-embers_crimson', 133, 400, { scale: 2, alpha: 0.8 }],
+  ['smoke/ash-drift', 640, 360, { scale: 3, alpha: 0.35 }],                  // ash falling in the dark
+  ['ambient/dust-motes', 420, 480, { scale: 2, alpha: 0.5 }], ['ambient/dust-motes', 900, 470, { scale: 2, alpha: 0.5, shift: 0.5 }],
 ];
 MAPS.cave.fires = [{ x: 133, y: 400, reach: 420 }];
 MAPS.lair.ambient = [                                                         // the hall of ORIOS: violet sparks around the throne, mist on the floor
+  ['ambient/portal-idle_void', 640, 470, { scale: 2.4, alpha: 0.25 }],       // the dark gate behind the throne
+  ['smoke/ash-drift', 640, 340, { scale: 3, alpha: 0.3 }],
+  ['ambient/rising-embers_crimson', 330, 640, { scale: 2, alpha: 0.6 }], ['ambient/rising-embers_crimson', 950, 640, { scale: 2, alpha: 0.6, shift: 0.5 }],
   ['ambient/magic-motes', 640, 600, { scale: 3, alpha: 0.7 }],
   ['ambient/magic-motes', 300, 640, { scale: 2, alpha: 0.5, shift: 0.5 }], ['ambient/magic-motes', 1000, 640, { scale: 2, alpha: 0.5, shift: 0.2 }],
 ];
@@ -250,10 +276,11 @@ function fxSkid() {                               // he turns around at full spe
   const dir = sign(player.vx) || 1;
   if (vfx('skid', pcx() + dir * 16, pfeet(), { face: dir, life: 0.42 })) Sfx.skid();
 }
-function fxJump() { const x = pcx(), y = pfeet(); vfx('jump', x - 4, y, { face: 1 }); return !!vfx('jump', x + 4, y, { face: -1 }); }
-function fxLand(hard) { const x = pcx(), y = pfeet(); if (hard) vfx('landHard', x, y); return !!vfx('land', x, y); }
+function fxJump() { const x = pcx(), y = pfeet(); vfx('jumpLaunch', x, y + 2, { scale: 1.6, alpha: 0.7 }); vfx('jump', x - 4, y, { face: 1 }); return !!vfx('jump', x + 4, y, { face: -1 }); }
+function fxLand(hard) { const x = pcx(), y = pfeet(); if (hard) { vfx('landHard', x, y); vfx('landRing', x, y - 2, { scale: 1.6, alpha: 0.7 }); } return !!vfx('land', x, y); }
 function fxDash() {
   const p = player;
+  vfx('dashLines', 0, 0, { at: () => [pcx(), pcy()], face: p.dashDir, life: CFG.dashTime + 0.05, scale: 1.6, alpha: 0.75 });
   if (p.onGround) return !!vfx('dashGround', pcx() - p.dashDir * 12, pfeet(), { face: p.dashDir });
   return !!vfx('dashAir', pcx() - p.dashDir * 8, pcy(), { face: p.dashDir });
 }
@@ -281,9 +308,9 @@ function fxPlungeLand() {                         // K in the air: a crater wher
 }
 
 // ---- Alexander: U, I, O ----
-function fxCast1() { const p = player; return !!vfx('cast', 0, 0, { at: () => [pcx() + p.face * 30, p.y + p.h * 0.34], hitIn: 0.12, keep: () => p.state === 'cast1' }); }
+function fxCast1() { const p = player; vfx('castSigil', pcx(), pfeet() + 4, { scale: 1.6, back: true, alpha: 0.85 }); return !!vfx('cast', 0, 0, { at: () => [pcx() + p.face * 30, p.y + p.h * 0.34], hitIn: 0.12, keep: () => p.state === 'cast1' }); }
 function fxOrbHit(x, y, face) { return !!vfx('orbHit', x, y, { face }); }
-function fxCast2() { const p = player; return !!vfx('cast', 0, 0, { at: () => [pcx(), pcy()], hitIn: 0.24, scale: 3, back: true, keep: () => p.state === 'cast2' }); }
+function fxCast2() { const p = player; vfx('castSigil', pcx(), pfeet() + 4, { scale: 2.4, back: true }); vfx('novaCore', 0, 0, { at: () => [pcx(), pcy()], scale: 1.6, alpha: 0.8 }); return !!vfx('cast', 0, 0, { at: () => [pcx(), pcy()], hitIn: 0.24, scale: 3, back: true, keep: () => p.state === 'cast2' }); }
 function fxNova(onGround) {
   const x = pcx(), y = pcy(), g = pfeet();
   vfx('burst', x, y, { scale: 3 });
@@ -293,7 +320,7 @@ function fxNova(onGround) {
     vfx('spikes', x + 150, g + 2, { delay: 0.07 });
   }
 }
-function fxUltStart() { return !!vfx('circle', pcx(), pfeet() + 6, { scale: 3, back: true }); }
+function fxUltStart() { vfx('ultRoar', pcx(), pcy(), { scale: 4.5, alpha: 0.85 }); vfx('ultRoar', pcx(), pfeet() - 4, { scale: 3, alpha: 0.6, delay: 0.12 }); vfx('castSigil', pcx(), pfeet() + 6, { scale: 3.4, back: true, delay: 0.1 }); return !!vfx('circle', pcx(), pfeet() + 6, { scale: 3, back: true }); }
 function fxUltSlash(e, i) { return !!vfx('claw', e.x + e.w / 2 + rand(-14, 14), e.y + e.h * 0.42 + rand(-12, 12), { face: i % 2 ? -1 : 1, scale: 3 }); }
 function fxUltFinale(list) {
   for (const e of list) {                         // on every enemy still standing
@@ -308,13 +335,13 @@ function fxUltFinale(list) {
 // ---- Alexander: life and death ----
 function fxHurt(dir) { return !!vfx('blood', pcx(), pcy() - 6, { face: dir || 1 }); }
 function fxDeath() { return !!vfx('deathBlood', pcx(), pcy(), { scale: 3 }); }
-function fxRespawn() { if (vfx('respawn', pcx(), pfeet(), { scale: 3 })) Sfx.respawn(); }
+function fxRespawn() { vfx('rebirth', pcx(), pfeet(), { scale: 2.6, alpha: 0.9 }); if (vfx('respawn', pcx(), pfeet(), { scale: 3 })) Sfx.respawn(); }
 function fxUltReady() { return !!vfx('ready', 0, 0, { at: () => [pcx(), pfeet()] }); }
 
 // ---- enemies ----
 function fxHit(e, x, y, dir, heavy, magic) {      // something hit an enemy
   if (magic) vfx('hitMagic', x, y, { scale: 3 });
-  else if (heavy) vfx('hitHeavy', x, y, { face: dir });
+  else if (heavy) { vfx('hitHeavy', x, y, { face: dir }); vfx('comboFlash', x, y - 6, { scale: 2, alpha: 0.85 }); }
   else vfx('hit', x, y, { rot: ((Math.random() * 4) | 0) * Math.PI / 2 });
   if (e.d.armor && !magic) { vfx('hitArmor', x - dir * 8, y + 6, { face: dir }); Sfx.clang(panOf(x)); }
 }
@@ -329,7 +356,7 @@ function fxGuardBreak(e) {                        // K stops his swing
   floatText(x, e.y - 30, 'GUARD BREAK', '#ffd9a0', 15);
   Sfx.guardBreak(panOf(x));
 }
-function fxKill(e, x, y, dir) { vfx('blood', x, y, { face: dir, scale: 3 }); }
+function fxKill(e, x, y, dir) { vfx('blood', x, y, { face: dir, scale: 3 }); vfx('soulHarvest', x, y - 10, { scale: 1.8, alpha: 0.85, delay: 0.12 }); }
 function fxStun(e) {                              // stars turn over his head while he cannot move
   if (e.fxStun && vfxList.indexOf(e.fxStun) >= 0) { e.fxStun.life = e.fxStun.age + e.stunT; return; }
   e.fxStun = vfx('stun', 0, 0, { at: () => [e.x + e.w / 2, e.y - 14], life: e.stunT, keep: () => e.state === 'stun' && !e.dead });
@@ -344,6 +371,11 @@ function fxRise(e) {                              // an enemy comes back out of 
   if (!vfx('rise', e.spawnX, e.spawnY + 2, { scale: 3 })) return false;
   Sfx.rise(panOf(e.spawnX));
   return true;
+}
+function fxAlert(e) {                             // an enemy sees you: a red "!" over his head (not again for a while)
+  if ((e.alertT || 0) > G.time) return;
+  e.alertT = G.time + 6;
+  vfx('alert', 0, 0, { at: () => [e.x + e.w / 2, e.y - 22], scale: 1.6, keep: () => !e.dead });
 }
 function fxWarn(e) {                              // red star over an enemy: its flash comes just before he strikes
   return !!vfx('warn', 0, 0, { at: () => [e.x + e.w / 2 + e.face * e.w * 0.2, e.y - 12], hitIn: Math.max(0.05, e.d.windup / diff().speed - 0.2), keep: () => e.state === 'windup' && !e.dead });

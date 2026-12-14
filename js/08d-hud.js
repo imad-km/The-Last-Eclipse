@@ -6,7 +6,7 @@
 //      - a portrait of the hero you play (HEROES.<id>.face in js/05b-heroes.js)
 //      - health: blood red, the part just lost stays pale for a moment
 //      - energy: four violet chambers of 25
-//      - L U I O: stone slots with pixel icons (ICONS below), the cost on a tab,
+//      - K L U I O: stone slots with pixel icons (ICONS below), the cost on a tab,
 //        the cooldown falls from the top, the ultimate's frame is circled by light when ready
 //    HUD_STYLE = 'classic' brings back the first HUD (drawHUDClassic in js/08-draw.js).
 // ---------------------------------------------------------------------
@@ -61,6 +61,14 @@ const ICON_ART = {
     '................', '..............##', '.............###', '............###.', '++++.......###..', '..........###...',
     '+++++....###....', '........###.....', '++++...###......', '......###.......', '....+.##........', '.....++.........',
     '....+.++........', '...+............', '..+.............', '................'],
+  heavy: [
+    '.......##.......', '......####......', '...##########...', '......+##+......', '.......##.......', '.......##.......',
+    '.......##.......', '.......##.......', '.......##.......', '.......##.......', '.......##.......', '..+....##....+..',
+    '...+...##...+...', '.+..+..##..+..+.', '....+++##+++....', '################'],          // K: the heavy strike (a great sword driven into the ground)
+  rift: [
+    '................', '........#.......', '.......##.......', '.......#........', '......##........', '.......##.......',
+    '........##......', '.......##.......', '......##........', '.......##.......', '........#.......', '..+....##....+..',
+    '...+..##+...+...', '.+..+.#..+.+..+.', '....+++##+++....', '################'],           // K for Edrik: Rift Cleave (the ground split open)
 };
 const ICON_FN = {                                 // icons drawn by a rule: (x, y) -> 0 empty, 1 colour, 2 shade
   dash(x, y) { for (let k = 0; k < 3; k++) { const a = Math.abs(y + 0.5 - 8), d = x + 0.5 - (1.5 + k * 4.6) - (4 - a); if (a <= 4.5 && d >= 0 && d < 2.2) return 1; } return 0; },
@@ -100,7 +108,7 @@ function drawPxIcon(name, x, y, col, shade) {
 const GLYPHS = {
   0: '###|#.#|#.#|#.#|###', 1: '.#.|##.|.#.|.#.|###', 2: '###|..#|###|#..|###', 3: '###|..#|.##|..#|###', 4: '#.#|#.#|###|..#|..#',
   5: '###|#..|###|..#|###', 6: '###|#..|###|#.#|###', 7: '###|..#|.#.|.#.|.#.', 8: '###|#.#|###|#.#|###', 9: '###|#.#|###|..#|###',
-  '/': '..#|..#|.#.|#..|#..', L: '#..|#..|#..|#..|###', U: '#.#|#.#|#.#|#.#|###', I: '###|.#.|.#.|.#.|###', O: '###|#.#|#.#|#.#|###',
+  '/': '..#|..#|.#.|#..|#..', L: '#..|#..|#..|#..|###', K: '#.#|#.#|##.|#.#|#.#', J: '..#|..#|..#|#.#|###', A: '.#.|#.#|###|#.#|#.#', D: '##.|#.#|#.#|#.#|##.', W: '#.#|#.#|#.#|###|#.#', U: '#.#|#.#|#.#|#.#|###', I: '###|.#.|.#.|.#.|###', O: '###|#.#|#.#|#.#|###',
 };
 function pxNumWidth(text, s) { return String(text).length * 4 * s - s; }
 function pxNum(text, x, y, col, s, align) {      // y = top. align: 'left' | 'center' | 'right'
@@ -183,15 +191,17 @@ function drawPixelHUD() {
   if (full) { if (Math.floor(T * 2.5) % 3) pxText(HERO.ultReady || 'ULTIMATE READY', X + 326, Y + 53, HC.violet[3], 12, 700, 'left', 2); }
   else if (p.denyFlash > 0) pxText('NOT ENOUGH ENERGY', X + 326, Y + 53, HC.red, 12, 700, 'left', 2);
 
-  // the four slots: L U I O
+  // the five slots: K L U I O
   const ic = HERO.icons || ['dash', 'edge', 'burst', 'eclipse'];
+  const tk = typeof tutorialKey === 'function' ? tutorialKey() : null;   // the key the tutorial asks for (js/08j-tutorial.js)
   const slots = [
+    { key: 'K', icon: HERO.iconK || 'heavy', cd: 0, ok: true },
     { key: 'L', icon: ic[0], cd: p.dashCd / CFG.dashCooldown, ok: true },
     { key: 'U', icon: ic[1], cost: CFG.cost1, cd: p.cd1 / CFG.cd1, ok: p.energy >= CFG.cost1 },
     { key: 'I', icon: ic[2], cost: CFG.cost2, cd: p.cd2 / CFG.cd2, ok: p.energy >= CFG.cost2 },
     { key: 'O', icon: ic[3], cost: CFG.costUlt, cd: 0, ok: full, ult: true },
   ];
-  const S = 48, gap = 16, x0 = ev(VIEW_W / 2 - (S * 4 + gap * 3) / 2), y0 = VIEW_H - 86;
+  const S = 48, gap = 16, x0 = ev(VIEW_W / 2 - (S * slots.length + gap * (slots.length - 1)) / 2), y0 = VIEW_H - 86;
   slots.forEach((s, i) => {
     const x = x0 + i * (S + gap), ready = s.ok && s.cd <= 0;
     const rim = s.ult && s.ok ? [HC.violet[3], HC.violet[1], HC.violet[0]] : null;
@@ -204,6 +214,7 @@ function drawPixelHUD() {
       if (h > 0 && h < 40) hr(x + 4, y0 + 4 + h, 40, 2, HC.stoneL);
     }
     if (s.ult && s.ok) pxChase(x, y0, S, S, 3, '#ffffff', T * 1.3);
+    if (tk === s.key) { pxChase(x - 4, y0 - 4, S + 8, S + 8, 4, '#ffd98a', T * 1.6); if (Math.floor(T * 3) % 2) hr(x + 22, y0 - 14, 4, 4, '#ffd98a'); }   // the tutorial points at it
     // the key on a small stone under the slot
     pxBox(x + 14, y0 + S - 2, 20, 18, ready ? HC.stone : HC.stoneD);
     pxNum(s.key, x + 24, y0 + S + 2, ready ? HC.bone : HC.boneD, 2, 'center');
@@ -254,4 +265,5 @@ function drawHUD() {
   drawFoesLeft();
   drawBanner();
   drawHelpPanel();
+  drawTutorial();                                 // the tutorial box (js/08j-tutorial.js)
 }

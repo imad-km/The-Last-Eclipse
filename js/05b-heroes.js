@@ -86,7 +86,7 @@ const HEROES = {
     heavy: { total: 0.70, a0: 0.33, a1: 0.45, dmg: 30, lunge: 380, range: 118, h: 80, kx: 420, ky: -220, stun: 0.55 },
     plunge: { dmg: 28 },
     moves: { j: 'three quick cuts', k: 'Rift Cleave, plunge in the air', l: 'Shadow Step, cuts what it passes', u: 'Phantom Lance', i: 'Mirror Guard', o: 'Night Reaper' },
-    icons: ['step', 'lance', 'guard', 'reaper'],
+    icons: ['step', 'lance', 'guard', 'reaper'], iconK: 'rift',
     ultReady: 'NIGHT REAPER READY',
     face: { x: 29, y: 1, size: 48 },
     emoteText: 'Hmm....',

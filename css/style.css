@@ -114,10 +114,19 @@ noscript {
   z-index: 3;
   display: flex;
   align-items: center;
-  background: var(--ink) url("../assets/menu-bg.jpg") center / cover no-repeat;
+  background: var(--ink) url("../assets/menu/camp.jpg") 62% center / cover no-repeat;
   font-variant-ligatures: none;            /* the pixel font joins "fi" into a sign that reads like "A" */
 }
 #menu[hidden], #menu [hidden] { display: none; }
+#menu-scene {                              /* the camp by the fire, moving (js/08k-menu-scene.js), under the darkness of the words */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
 #menu::before {                            /* darkness behind the words, clear picture on the right */
   content: "";
   position: absolute;

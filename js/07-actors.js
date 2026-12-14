@@ -263,7 +263,7 @@ function respawnPlayer() {
   fxRespawn();
 }
 function restartGame() {
-  G.travel = null; bossReset(); introAbort(); fallReset();
+  G.travel = null; bossReset(); introAbort(); fallReset(); tutorialStop();
   if (MAP.name !== FIRST_MAP) setMap(FIRST_MAP);  // a new game always starts on the first map
   else Sfx.setAmbient(MAP.ambience === undefined ? 0.42 : MAP.ambience);   // its rain again (the menu silences it)
   for (const s of shrines) s.lit = false;
@@ -613,6 +613,11 @@ function enemyAnimName(e) {                       // which animation fits what t
 }
 function updateEnemy(e, dt) {
   if (e.boss) { updateBoss(e, dt); return; }      // ORIOS has his own moves (js/07c-boss.js)
+  if (!e.dead && tutorialHolds(e)) {              // the tutorial: he waits where he stands (js/08j-tutorial.js)
+    e.vx = 0; e.anim = 'idle'; e.animT += dt; e.flash = Math.max(0, e.flash - dt);
+    e.vy = Math.min(e.vy + CFG.gravity * dt, CFG.maxFall); moveEntity(e, dt);
+    return;
+  }
   const d = e.d, p = enemyTarget(e);              // the player he goes for (alone: you; in multiplayer: the nearest, js/08f-net.js)
   if (e.dead) {
     e.deadT += dt; e.flash = Math.max(0, e.flash - dt);
@@ -634,7 +639,7 @@ function updateEnemy(e, dt) {
       const blocked = !canAdvance(e, e.face), far = Math.abs(ex - e.homeX) > e.roam && sign(ex - e.homeX) === e.face;
       if ((blocked || far) && e.turnCd <= 0) { e.face = -e.face; e.turnCd = 0.5; }
       e.vx = canAdvance(e, e.face) ? approach(e.vx, e.face * d.walk, 600 * dt) : approach(e.vx, 0, 900 * dt);
-      if (sees) { e.state = 'chase'; e.t = 0; e.lost = 0; }
+      if (sees) { e.state = 'chase'; e.t = 0; e.lost = 0; fxAlert(e); }
       break;
     }
     case 'chase': {
