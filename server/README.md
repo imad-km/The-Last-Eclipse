@@ -51,6 +51,11 @@ enemies and THE REAPER, the others follow it.
 The game files are in `public/`. Replace them with the new version of the game, then
 `sudo systemctl restart alexander`. Players only need to reload the page.
 
+Check that the NEW server is the one running: `curl http://127.0.0.1:9898/health` must show `"version":3`
+(or more). If it shows no version, an old `node server.js` is still running (started by hand) and holds the port:
+stop it with `pkill -f "node.*server.js"`, then `sudo systemctl restart alexander`. With an old server the lobby
+says "The server is an old version" and Mode (Story / Points) and the chat do not work.
+
 ## Playing from the game files on your computer
 
 If you open `index.html` from your computer (not from the server), the game

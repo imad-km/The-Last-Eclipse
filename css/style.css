@@ -456,17 +456,17 @@ noscript {
   display: grid;
   place-items: center;
   overflow: auto;
-  background: var(--ink) url("../assets/menu-bg.jpg") center / cover no-repeat;
+  background: transparent;                    /* the camp of the main menu moves behind it (js/08k-menu-scene.js) */
   font-variant-ligatures: none;
 }
 .net-screen[hidden], .net-screen [hidden] { display: none; }
-.net-screen::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(5, 4, 12, .6) 0%, rgba(5, 4, 12, .9) 70%, rgba(5, 4, 12, .97) 100%); }
+.net-screen::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(5, 4, 12, .25) 0%, rgba(5, 4, 12, .45) 70%, rgba(5, 4, 12, .6) 100%); }
 .net-panel {
   position: relative;
   width: min(440px, 88vw);
   padding: 22px 28px 20px;
   border: 2px solid var(--stone);
-  background: rgba(10, 9, 17, .92);
+  background: rgba(10, 9, 17, .84);
   box-shadow: 0 0 0 2px #000, 0 0 60px rgba(143, 91, 255, .2);
   text-align: center;
 }

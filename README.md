@@ -388,6 +388,9 @@ everybody just opens `http://185.218.126.87:9898/`.
     stones you can jump up through (S drops down); in the arena heroes jump higher to reach them (`jumpMul`).
     Everything is in `POINTS` at the top of `js/08m-points.js` and `ARENA_MAP` in `js/03-level.js`.
     The difficulty of the lobby is hidden in Points (the arena makes its own).
+- The Join, Connecting and Lobby screens show the camp of the main menu behind them.
+- Mode and Chat need the new server (`server/server.js` version 3; `/health` shows it). With an old server the lobby
+  says so in red.
 - **Chat** (lobby): press **T** to write, **Enter** sends it to everybody in the room, **Esc** closes it. The
   messages show with the time and the name (120 letters at most, one message every 0.6 s).
 - **Join**: type the room ID of your friend. A progress bar shows Connecting and Joining,

@@ -17,6 +17,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = parseInt(process.env.PORT || '9898', 10);
 const PUBLIC = path.resolve(process.env.PUBLIC_DIR || path.join(__dirname, 'public'));
+const VERSION = 3;                      // 3: modes (Story / Points) and the lobby chat. The game checks it
 const MAX_PLAYERS = 4;                 // players in one room
 const HEROES = ['alexander', 'alex'];
 const DIFFS = ['easy', 'medium', 'hard'];       // how hard the game is (the leader chooses in the lobby)
@@ -40,7 +41,7 @@ const MIME = {
 function serveFile(req, res) {
   let url;
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400); return res.end('bad request'); }
-  if (url === '/health') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: true, rooms: rooms.size, players: clients.size })); }
+  if (url === '/health') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: true, version: VERSION, rooms: rooms.size, players: clients.size })); }
   if (url.endsWith('/')) url += 'index.html';
   const file = path.resolve(PUBLIC, '.' + url);
   if (!file.startsWith(PUBLIC + path.sep) && file !== PUBLIC) { res.writeHead(403); return res.end('forbidden'); }
@@ -112,7 +113,7 @@ function onMessage(c, msg) {
     case 'hello':                                 // who you are: the name and the id from your profile
       c.name = clean(msg.name, 16) || 'Player';
       c.uid = clean(msg.uid, 16) || 'AX-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-      send(c, { t: 'welcome', id: c.id });
+      send(c, { t: 'welcome', id: c.id, v: VERSION });
       return;
     case 'ping': send(c, { t: 'pong', n: msg.n }); return;
     case 'host': {                                // a new room, you are its leader
@@ -210,7 +211,7 @@ setInterval(() => {                               // a player whose connection d
 }, 15000);
 
 server.listen(PORT, '0.0.0.0', () => {
-  log(`The Last Eclipse server on port ${PORT}`);
+  log(`The Last Eclipse server on port ${PORT} (version ${VERSION})`);
   log(`  the game:      http://<this-server>:${PORT}/`);
   log(`  the websocket: ws://<this-server>:${PORT}/ws`);
   if (!fs.existsSync(path.join(PUBLIC, 'index.html'))) log(`  (no game in ${PUBLIC}: only the websocket works)`);

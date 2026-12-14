@@ -80,7 +80,7 @@ menuProfileShow();
 // ---------------------------------------------------------------------
 // the connection
 // ---------------------------------------------------------------------
-function netSendRaw(m) { const ws = NET.ws; if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(m)); } catch (e) {} } }
+function netSendRaw(m) { const ws = NET.ws; if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(m)); return true; } catch (e) {} } return false; }
 function netSend(d, to) { const m = { t: 'r', d }; if (to !== undefined) m.to = to; netSendRaw(m); }   // a message of the game
 function netConnect() {                           // resolves when the server knows who you are
   return new Promise((ok, fail) => {
@@ -93,7 +93,7 @@ function netConnect() {                           // resolves when the server kn
     ws.onopen = () => netSendRaw({ t: 'hello', name: profile.name, uid: profile.uid });
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'welcome' && !done) { done = true; clearTimeout(timer); NET.id = m.id; NET.ok = true; ok(); return; }
+      if (m.t === 'welcome' && !done) { done = true; clearTimeout(timer); NET.id = m.id; NET.ok = true; NET.serverV = +m.v || 1; ok(); return; }
       netOnMessage(m);
     };
     ws.onerror = () => {};
@@ -133,11 +133,11 @@ let waitTimer = 0, waitTo = 0, waitAt = 0;
 
 function netPage(page) {                          // 'join', 'wait' or 'lobby'
   G.mode = 'net'; clearInput();
-  menuEl.hidden = true; netEl.hidden = false;
+  menuEl.hidden = false; menuEl.classList.add('behind'); netEl.hidden = false;   // the camp of the menu stays behind
   netJoin.hidden = page !== 'join'; netWait.hidden = page !== 'wait'; netLobby.hidden = page !== 'lobby';
   if (page === 'join') setTimeout(() => { try { joinCode.focus(); joinCode.select(); } catch (e) {} }, 30);
 }
-function netHide() { netEl.hidden = true; clearInterval(waitTimer); }
+function netHide() { netEl.hidden = true; clearInterval(waitTimer); menuEl.classList.remove('behind'); if (G.mode !== 'menu') menuEl.hidden = true; }
 function waitShow(title, to, note) {              // the progress bar: it glides to "to" (0..1)
   netPage('wait');
   waitTitle.textContent = title; waitNote.textContent = note || '';
@@ -222,7 +222,9 @@ function lobbyShow() {                            // draws the table of the lobb
     }
     lobbyPing();
     if (!lobbyEl().contains(document.activeElement)) { try { lobbyMain.focus(); } catch (e) {} }
-    if (!NET.chatHello) { NET.chatHello = true; chatAdd({ sys: true, text: 'Press T to chat with the room.' }); }
+    if (!NET.chatHello) { NET.chatHello = true; chatAdd({ sys: true, text: netServerOld() ? NET_OLD_TEXT : 'Press T to chat with the room.' }); }
+    if (netServerOld()) { lobbySay(NET_OLD_TEXT, true); chatInput.disabled = true; chatInput.placeholder = 'Update the server to chat'; }
+    else { chatInput.disabled = false; chatInput.placeholder = 'Press T to write, Enter to send'; }
   }, NET.lobbyShown ? 0 : 350);                   // the first time: let "Room ready" / "Joined!" show for a moment
   NET.lobbyShown = true;
 }
@@ -242,6 +244,10 @@ function lobbyDiffStep(dir) {
   SETTINGS.difficulty = n; saveSettings();       // also the difficulty of your games alone
   netSendRaw({ t: 'diff', diff: n });
 }
+// ---- the server must be the new one (server/server.js VERSION) for the modes and the chat ----
+const NET_SERVER_NEED = 3;
+const NET_OLD_TEXT = 'The server is an old version: Mode and Chat need the new server.js. Update the VPS (alexander-server.zip) and restart it.';
+function netServerOld() { return (NET.serverV || 1) < NET_SERVER_NEED; }
 // ---- the mode: the leader chooses, the others see it ----
 const NET_MODES = {
   story:  { label: 'Story',  note: 'The maps of the story and THE REAPER, together. No cutscenes.' },
@@ -260,6 +266,7 @@ function lobbyModeShow(L, amLeader) {
 }
 function lobbyModeStep(dir) {
   const L = NET.lobby; if (!L || L.leader !== NET.id) return;
+  if (netServerOld()) { lobbySay(NET_OLD_TEXT, true); return; }
   const i = Math.max(0, MODE_ORDER.indexOf(L.mode || 'story')), n = MODE_ORDER[(i + dir + MODE_ORDER.length) % MODE_ORDER.length];
   if (n === L.mode) return;
   try { localStorage.setItem('alexander.netmode', n); } catch (e) {}
@@ -290,7 +297,9 @@ function chatOpen() { try { chatInput.focus(); } catch (e) {} }
 function chatSend() {
   const t = chatInput.value.replace(/\s+/g, ' ').trim().slice(0, 120);
   chatInput.value = '';
-  if (t && NET.lobby) netSendRaw({ t: 'chat', text: t });
+  if (!t || !NET.lobby) return;
+  if (netServerOld()) { chatAdd({ sys: true, text: NET_OLD_TEXT }); return; }
+  if (!netSendRaw({ t: 'chat', text: t })) chatAdd({ sys: true, text: 'Not sent: no connection to the server.' });
 }
 if (chatInput) {
   chatInput.addEventListener('focus', () => chatInput.parentElement.classList.add('typing'));
